@@ -70,6 +70,10 @@ defmodule Console.Deployments.Pr.Impl.Gitlab do
     end
   end
 
+  def merge(_, _, _), do: {:error, "merge not implemented for bitbucket"}
+
+  def files(_, _), do: {:error, "not implemented"}
+
   defp mr_content(mr), do: "#{mr["branch"]}\n#{mr["title"]}\n#{mr["description"]}"
 
   defp post(conn, url, body) do

@@ -8,4 +8,6 @@ defmodule Console.Deployments.Pr.Impl.Pass do
   def pr(_), do: :ignore
 
   def review(_, _, _), do: {:ok, ""}
+
+  def merge(_, _, _, _), do: {:error, "not implemented"}
 end

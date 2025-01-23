@@ -31,6 +31,16 @@ defmodule Console.Deployments.Pr.Dispatcher do
 
 
   @doc """
+  Merges a PR for this SCM provider
+  """
+  @callback merge(conn :: ScmConnection.t, url :: binary, attrs :: map) :: :ok | Console.error
+
+  @doc """
+  Enumerates the files for a PR
+  """
+  @callback files(conn :: ScmConnection.t, url :: binary) :: {:ok, [binary]} | Console.error
+
+  @doc """
   Fully creates a pr against the working dispatcher implementation
   """
   @spec create(PrAutomation.t, binary, map) :: pr_resp

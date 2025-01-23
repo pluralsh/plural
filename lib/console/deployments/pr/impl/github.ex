@@ -67,9 +67,30 @@ defmodule Console.Deployments.Pr.Impl.Github do
     end
   end
 
+  def merge(conn, url, _body) do
+    with {:ok, client} <- client(conn),
+         {:ok, owner, repo, number} <- get_pull_id(url) do
+      case Tentacat.Pulls.merge(client, owner, repo, number, %{}) do
+         {_, %{"sha" => _}, _} -> :ok
+         {_, body, _} -> {:error, "failed to merge pr: #{Jason.encode!(body)}"}
+      end
+    end
+  end
+
+  def files(conn, url) do
+    with {:ok, client} <- client(conn),
+         {:ok, owner, repo, number} <- get_pull_id(url) do
+      case Tentacat.Pulls.Files.list(client, owner, repo, number) do
+         {_, files _} when is_list(files) -> {:ok, Enum.map(files, & &1["filename"])}
+         {_, body, _} -> {:error, "failed to merge pr: #{Jason.encode!(body)}"}
+      end
+    end
+  end
+
   defp pr_content(pr), do: "#{pr["head"]["ref"]}\n#{pr["title"]}\n#{pr["body"] || ""}"
 
-  defp identifier(%PrAutomation{identifier: id}) when is_binary(id) do
+  defp identifier(%PrAutomation{identifier: id}), do: identifier(id)
+  defp identifier(id) when is_binary(id) do
     case String.split(id, "/") do
       [owner, repo] -> {:ok, owner, repo}
       _ -> {:error, "could not parse repo identifier #{id}"}

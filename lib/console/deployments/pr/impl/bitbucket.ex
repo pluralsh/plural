@@ -63,6 +63,10 @@ defmodule Console.Deployments.Pr.Impl.BitBucket do
     end
   end
 
+  def merge(_, _, _, _), do: {:error, "merge not implemented for bitbucket"}
+
+  def files(_, _), do: {:error, "not implemented"}
+
   defp post(conn, url, body) do
     HTTPoison.post("#{conn.host}#{url}", Jason.encode!(body), Connection.headers(conn))
     |> handle_response()

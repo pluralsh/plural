@@ -284,6 +284,9 @@ type RootMutationType {
 
   deleteTrustRelationship(id: ID!): OidcTrustRelationship
 
+  "records ai token usage for the current user's account, returning the credits charged"
+  recordAiUsage(attributes: AiUsageAttributes!): Int
+
   createCard(source: String!, address: AddressAttributes): Account
 
   setupIntent(address: AddressAttributes): SetupIntent
@@ -1831,24 +1834,46 @@ input MeetingAttributes {
 
 type Account {
   id: ID!
+
   name: String
+
   billingCustomerId: String
+
   workosConnectionId: String
+
   clusterCount: String
+
   userCount: String
+
   delinquentAt: DateTime
+
   grandfatheredUntil: DateTime
+
+  "when this account's ai usage was cut off: after exhausting its trial usage without enabling billing, or as soon as it went delinquent"
+  cutoffAt: DateTime
+
   billingAddress: Address
+
   trialed: Boolean
+
   consumerEmailDomains: [String]
+
   icon: String
+
   paymentMethods(after: String, first: Int, before: String, last: Int): PaymentMethodConnection
+
   rootUser: User
+
   domainMappings: [DomainMapping]
+
   subscription: PlatformSubscription
+
   backgroundColor: String
+
   availableFeatures: PlanFeatures
+
   insertedAt: DateTime
+
   updatedAt: DateTime
 }
 
@@ -3137,6 +3162,21 @@ input LineItemAttributes {
   cost: Int!
   period: String!
   type: PlanType
+}
+
+"ai usage from a plural cloud console, in credits of 1m tokens normalized to the benchmark model's price"
+input AiUsageAttributes {
+  "an idempotency key for this report, retries must reuse it"
+  id: String!
+
+  "input token credits used"
+  input: Int!
+
+  "output (non-reasoning) token credits used"
+  output: Int!
+
+  "reasoning token credits used"
+  reasoning: Int
 }
 
 input SubscriptionAttributes {

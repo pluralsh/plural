@@ -1217,4 +1217,126 @@ defmodule Core.Services.PaymentsTest do
   defp mk_summary(id, start, value) do
     %Stripe.Billing.MeterEventSummary{id: id, start_time: start, end_time: start + 86_400, aggregated_value: value}
   end
+
+  describe "#record_ai_usage/2" do
+    test "it sends each line item's credits to its meter, keyed by the report id" do
+      account = insert(:account, billing_customer_id: "cus_id")
+      user = insert(:user, account: account)
+
+      expect(Stripe.API, :request, 2, fn
+        %{event_name: "plural_ai_input_credits", identifier: "report-1:input", payload: %{stripe_customer_id: "cus_id", value: 2}},
+          :post, "/v1/billing/meter_events", %{}, _ -> {:ok, %{}}
+        %{event_name: "plural_ai_reasoning_credits", identifier: "report-1:reasoning", payload: %{stripe_customer_id: "cus_id", value: 3}},
+          :post, "/v1/billing/meter_events", %{}, _ -> {:ok, %{}}
+      end)
+
+      {:ok, 5} = Payments.record_ai_usage(%{id: "report-1", input: 2, output: 0, reasoning: 3}, user)
+    end
+
+    test "it fails if a meter event fails, so the console retries the report" do
+      account = insert(:account, billing_customer_id: "cus_id")
+      user = insert(:user, account: account)
+
+      expect(Stripe.API, :request, 2, fn
+        %{identifier: "report-1:input"}, _, _, _, _ -> {:ok, %{}}
+        %{identifier: "report-1:output"}, _, _, _, _ -> {:error, %Stripe.Error{source: :stripe, code: :network_error, message: "down"}}
+      end)
+
+      {:error, _} = Payments.record_ai_usage(%{id: "report-1", input: 1, output: 1}, user)
+    end
+
+    test "it will provision a stripe customer for accounts without one" do
+      root = insert(:user)
+      account = insert(:account, root_user: root)
+      user = insert(:user, account: account)
+
+      expect(Stripe.Customer, :create, fn %{email: _} -> {:ok, %Stripe.Customer{id: "cus_new"}} end)
+      expect(Stripe.API, :request, fn %{payload: %{stripe_customer_id: "cus_new", value: 1}}, :post, _, _, _ ->
+        {:ok, %{}}
+      end)
+
+      {:ok, 1} = Payments.record_ai_usage(%{id: "report-1", input: 1, output: 0}, user)
+
+      assert refetch(account).billing_customer_id == "cus_new"
+    end
+
+    test "it will ignore empty reports" do
+      user = insert(:user)
+      reject(Stripe.API, :request, 5)
+
+      {:ok, 0} = Payments.record_ai_usage(%{id: "report-1", input: 0, output: 0, reasoning: 0}, user)
+    end
+  end
+
+  describe "#usage_alert/2" do
+    setup do
+      Application.put_env(:core, :ai_alert_ids, ["alrt_input", "alrt_ai"])
+      on_exit(fn -> Application.put_env(:core, :ai_alert_ids, []) end)
+      :ok
+    end
+
+    test "it will cut off the customer's account" do
+      account = insert(:account, billing_customer_id: "cus_id")
+
+      {:ok, updated} = Payments.usage_alert("cus_id", "alrt_ai")
+
+      assert updated.id == account.id
+      assert updated.cutoff_at
+    end
+
+    test "it will not move an existing cutoff" do
+      at = Timex.now() |> Timex.shift(days: -1)
+      insert(:account, billing_customer_id: "cus_id", cutoff_at: at)
+
+      {:ok, updated} = Payments.usage_alert("cus_id", "alrt_ai")
+
+      assert Timex.equal?(updated.cutoff_at, at)
+    end
+
+    test "it will ignore other alerts" do
+      account = insert(:account, billing_customer_id: "cus_id")
+
+      {:ok, nil} = Payments.usage_alert("cus_id", "alrt_other")
+
+      refute refetch(account).cutoff_at
+    end
+  end
+
+  describe "#cutoff_at/1" do
+    test "trial or unsubscribed accounts stay cut off" do
+      account = insert(:account, cutoff_at: Timex.now())
+      assert Payments.cutoff_at(account)
+
+      trial = insert(:account, cutoff_at: Timex.now())
+      insert(:platform_subscription, account: trial, external_id: "sub_id", plan: build(:platform_plan, trial: true))
+      assert Payments.cutoff_at(trial)
+    end
+
+    test "accounts with billing enabled are not cut off" do
+      account = insert(:account, cutoff_at: Timex.now())
+      insert(:platform_subscription, account: account, external_id: "sub_id")
+      refute Payments.cutoff_at(account)
+
+      enterprise = insert(:account, cutoff_at: Timex.now())
+      insert(:platform_subscription, account: enterprise, plan: build(:platform_plan, enterprise: true))
+      refute Payments.cutoff_at(enterprise)
+    end
+
+    test "paying accounts are cut off as soon as they go delinquent" do
+      delinquent_at = Timex.now() |> Timex.shift(minutes: -5)
+      account = insert(:account, delinquent_at: delinquent_at)
+      insert(:platform_subscription, account: account, external_id: "sub_id", status: :delinquent)
+
+      assert Timex.equal?(Payments.cutoff_at(account), delinquent_at)
+    end
+
+    test "paying off a delinquency restores access" do
+      account = insert(:account, delinquent_at: Timex.now(), billing_customer_id: "cus_id")
+      insert(:platform_subscription, account: account, external_id: "sub_id", status: :delinquent)
+
+      {:ok, account} = Payments.toggle_delinquent("cus_id", nil)
+
+      refute Payments.cutoff_at(account)
+    end
+  end
 end

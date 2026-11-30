@@ -215,6 +215,10 @@ crons:
   cronModule: Task.Metering
   cronTab: "30 1 * * *"
   envVars: []
+- cronName: plrl-ai-billing
+  cronModule: Task.AiBilling
+  cronTab: "0 2 * * *"
+  envVars: []
 - cronName: plrl-digest
   cronModule: Digest.Pending
   cronTab: "0 12 * * 1"
@@ -223,6 +227,23 @@ crons:
   cronModule: Prune.Cloud
   cronTab: "45 1 * * *"
   envVars: []
+
+# stripe wiring for ai token billing from plural cloud consoles, see docs/ai-billing.md.  Each line item
+# is a stripe meter (credits of 1m tokens, normalized to the benchmark model's price) and the metered
+# price invoicing it, both created manually in stripe.  trialAlertIds are the stripe usage alerts that
+# cut off trial accounts.
+aiBilling:
+  lineItems:
+    input:
+      meterName: plural_ai_input_credits
+      priceId: ''
+    output:
+      meterName: plural_ai_output_credits
+      priceId: ''
+    reasoning:
+      meterName: plural_ai_reasoning_credits
+      priceId: ''
+  trialAlertIds: []
 
 hydraSecrets:
   dsn: memory

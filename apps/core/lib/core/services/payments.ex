@@ -191,7 +191,7 @@ defmodule Core.Services.Payments do
         %{price: plan.base_price_id, quantity: 1},
         %{price: plan.metered_price_id},
         %{price: plan.ingest_meter_price_id}
-      ]
+      ] ++ Enum.map(ai_prices(), & %{price: &1})
     }
     |> add_customer_details(account)
     |> Stripe.Checkout.Session.create()
@@ -582,15 +582,149 @@ defmodule Core.Services.Payments do
     end
   end
 
-  defp send_meter(cus_id, meter, quantity) do
-    Stripe.API.request(%{
+  @ai_line_items ~w(input output reasoning)a
+
+  @doc """
+  Records ai usage reported by a Plural Cloud console.  Usage arrives as credits per line item (input, output and
+  reasoning), each credit being 1m tokens normalized to the benchmark model's price, and every line item is sent
+  to its own stripe meter, which the matching metered price on the subscription invoices.
+
+  `id` is the console's idempotency key for the report.  Each meter event is identified by `{id}:{line item}`, so
+  stripe dedupes a report the console retries, even if it partially succeeded before.
+
+  Accounts without a stripe customer (eg trials) get one provisioned, so their usage is still tracked against the
+  trial usage alerts.  Returns the total credits recorded.
+  """
+  @spec record_ai_usage(%{id: binary, input: integer, output: integer, reasoning: integer}, User.t) :: {:ok, integer} | error
+  def record_ai_usage(%{id: id} = attrs, %User{} = user) when is_binary(id) do
+    case Enum.filter(Enum.map(@ai_line_items, &{&1, max(attrs[&1] || 0, 0)}), fn {_, n} -> n > 0 end) do
+      [] -> {:ok, 0}
+      credits ->
+        %{account: account} = force_preload(user)
+        with {:ok, %Account{billing_customer_id: cus_id}} <- ensure_customer(account),
+             :ok <- send_ai_meters(cus_id, credits, id),
+          do: {:ok, Enum.reduce(credits, 0, fn {_, n}, acc -> acc + n end)}
+    end
+  end
+
+  defp send_ai_meters(cus_id, credits, id) do
+    Enum.reduce_while(credits, :ok, fn {item, n}, :ok ->
+      case send_meter(cus_id, ai_line_item(item).meter, n, "#{id}:#{item}") do
+        {:ok, _} -> {:cont, :ok}
+        err -> {:halt, err}
+      end
+    end)
+  end
+
+  @doc """
+  The stripe meter and metered price for an ai credit line item
+  """
+  @spec ai_line_item(:input | :output | :reasoning) :: %{meter: binary, price: binary | nil}
+  def ai_line_item(item) when item in @ai_line_items, do: Map.fetch!(Core.conf(:ai_line_items), item)
+
+  defp ensure_customer(%Account{billing_customer_id: cus_id} = account) when is_binary(cus_id), do: {:ok, account}
+  defp ensure_customer(%Account{id: id}) do
+    # lock the account so concurrent reports from multiple console nodes don't create duplicate customers
+    start_transaction()
+    |> add_operation(:account, fn _ -> {:ok, Core.Repo.get!(Account.with_lock(), id)} end)
+    |> add_operation(:customer, fn %{account: account} -> provision_customer(account, %{}) end)
+    |> execute(extract: :customer)
+  end
+
+  @doc """
+  Handles a triggered stripe usage alert.  If it's one of the configured ai trial alerts, the customer's account is
+  marked as cut off.  This only takes effect while the account doesn't have billing enabled, see `cutoff_at/1`.
+  """
+  @spec usage_alert(binary, binary | nil) :: {:ok, Account.t | nil} | error
+  def usage_alert(cus_id, alert_id) when is_binary(cus_id) and is_binary(alert_id) do
+    case {alert_id in Core.conf(:ai_alert_ids), get_account(cus_id)} do
+      {true, %Account{cutoff_at: nil} = account} ->
+        Account.payment_changeset(account, %{cutoff_at: Timex.now()})
+        |> Core.Repo.update()
+      {true, %Account{} = account} -> {:ok, account}
+      _ -> {:ok, nil}
+    end
+  end
+  def usage_alert(_, _), do: {:ok, nil}
+
+  @doc """
+  The effective time an account's ai usage was cut off, if it is.  An account is cut off when either:
+
+  * it is delinquent, until its invoices are paid.  Unlike other paid features there's no grace period, since
+    usage keeps accruing real token spend while invoices go unpaid
+  * it has tripped an ai trial usage alert, until it has billing enabled (a paid stripe subscription or an
+    enterprise plan)
+  """
+  @spec cutoff_at(Account.t) :: DateTime.t | nil
+  def cutoff_at(%Account{delinquent_at: at}) when not is_nil(at), do: at
+  def cutoff_at(%Account{} = account), do: trial_cutoff_at(account)
+
+  defp trial_cutoff_at(%Account{cutoff_at: nil}), do: nil
+  defp trial_cutoff_at(%Account{cutoff_at: at} = account) do
+    case billing_enabled?(account) do
+      true -> nil
+      false -> at
+    end
+  end
+
+  @doc """
+  Whether an account has properly enabled billing, eg it is on a paid stripe subscription or an enterprise plan
+  """
+  @spec billing_enabled?(Account.t) :: boolean
+  def billing_enabled?(%Account{} = account) do
+    case Core.Repo.preload(account, [subscription: :plan]) do
+      %Account{subscription: %PlatformSubscription{plan: %PlatformPlan{enterprise: true}}} -> true
+      %Account{subscription: %PlatformSubscription{external_id: ext, plan: %PlatformPlan{trial: trial}}}
+        when is_binary(ext) -> !trial
+      _ -> false
+    end
+  end
+
+  @doc """
+  Ensures a stripe subscription has a line item for every configured ai credit metered price, returning the ones added.
+  """
+  @spec ensure_ai_items(PlatformSubscription.t) :: {:ok, [Stripe.SubscriptionItem.t]} | error
+  def ensure_ai_items(%PlatformSubscription{external_id: sub_id}) when is_binary(sub_id) do
+    with [_ | _] = prices <- ai_prices(),
+         {:ok, %Stripe.List{data: items}} <- Stripe.SubscriptionItem.list(%{subscription: sub_id, limit: 100}) do
+      existing = MapSet.new(items, &item_price/1)
+      prices
+      |> Enum.reject(&MapSet.member?(existing, &1))
+      |> Enum.reduce_while({:ok, []}, fn price, {:ok, acc} ->
+        case Stripe.SubscriptionItem.create(%{subscription: sub_id, price: price, proration_behavior: "none"}) do
+          {:ok, item} -> {:cont, {:ok, [item | acc]}}
+          err -> {:halt, err}
+        end
+      end)
+    else
+      [] -> {:ok, []}
+      err -> err
+    end
+  end
+  def ensure_ai_items(_), do: {:ok, []}
+
+  defp item_price(%{price: %{id: id}}), do: id
+  defp item_price(_), do: nil
+
+  defp ai_prices() do
+    Enum.map(@ai_line_items, & ai_line_item(&1).price)
+    |> Enum.filter(& is_binary(&1) and byte_size(&1) > 0)
+  end
+
+  defp send_meter(cus_id, meter, quantity, identifier \\ nil) do
+    %{
       event_name: meter,
       payload: %{
         stripe_customer_id: cus_id,
         value: quantity
       }
-    }, :post, "/v1/billing/meter_events", %{}, api_version: @meter_api_version)
+    }
+    |> maybe_identifier(identifier)
+    |> Stripe.API.request(:post, "/v1/billing/meter_events", %{}, api_version: @meter_api_version)
   end
+
+  defp maybe_identifier(event, id) when is_binary(id), do: Map.put(event, :identifier, id)
+  defp maybe_identifier(event, _), do: event
 
   @type usage_meter :: :ingest | :clusters
   @type usage_bucket :: %{start_time: DateTime.t, end_time: DateTime.t, value: number}

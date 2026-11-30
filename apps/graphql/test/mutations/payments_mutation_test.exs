@@ -590,4 +590,20 @@ defmodule GraphQl.PaymentsMutationsTest do
       """, %{}, %{current_user: user})
     end
   end
+
+  describe "recordAiUsage" do
+    test "it will meter ai credits for the user's account" do
+      user = insert(:user, account: build(:account, billing_customer_id: "cus_id"))
+      expect(Stripe.API, :request, 2, fn
+        %{identifier: "report:input", payload: %{stripe_customer_id: "cus_id", value: 2}}, :post, _, _, _ -> {:ok, %{}}
+        %{identifier: "report:output", payload: %{stripe_customer_id: "cus_id", value: 1}}, :post, _, _, _ -> {:ok, %{}}
+      end)
+
+      {:ok, %{data: %{"recordAiUsage" => 3}}} = run_query("""
+        mutation Record($attrs: AiUsageAttributes!) {
+          recordAiUsage(attributes: $attrs)
+        }
+      """, %{"attrs" => %{"id" => "report", "input" => 2, "output" => 1}}, %{current_user: user})
+    end
+  end
 end

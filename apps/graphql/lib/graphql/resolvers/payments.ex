@@ -61,6 +61,9 @@ defmodule GraphQl.Resolvers.Payments do
     Payments.billing_usage(user, start_at, end_at, args[:meters] || [:ingest, :clusters])
   end
 
+  def record_ai_usage(%{attributes: attrs}, %{context: %{current_user: user}}),
+    do: Payments.record_ai_usage(attrs, user)
+
   def list_cards(%User{id: uid} = user, args, %{context: %{current_user: %User{id: uid}}}) do
     Payments.list_cards(user, to_stripe_args(args))
     |> to_connection()

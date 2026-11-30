@@ -160,6 +160,12 @@ config :core,
   base_stripe_product: "test-base",
   metered_stripe_product: "test-metered",
   cluster_meter_name: "pro_clusters",
+  ai_line_items: %{
+    input: %{meter: "plural_ai_input_credits", price: nil},
+    output: %{meter: "plural_ai_output_credits", price: nil},
+    reasoning: %{meter: "plural_ai_reasoning_credits", price: nil}
+  },
+  ai_alert_ids: [],
   initial_user: "admin@plural.sh",
   stage: "prod"
 

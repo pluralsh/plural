@@ -187,7 +187,8 @@ config :mime, :types, %{
   "text/event-stream" => ["sse"]
 }
 
-config :mcp_sse, :mcp_server, Core.MCP.Server
+# anubis hardcodes warning/error levels per category, so this is the only effective way to quiet it
+config :anubis_mcp, log: false
 
 
 config :hammer,

@@ -76,7 +76,7 @@ defmodule Core.MixProject do
       {:bamboo, "~> 2.3"},
       {:parallax, "~> 1.0"},
       {:bourne, "~> 1.1"},
-      {:mcp_sse, "~> 0.1.0"},
+      {:anubis_mcp, "~> 2.1"},
       {:flow, "~> 1.2"},
       {:gen_stage, "~> 1.0", override: true},
       {:joken, "~> 2.6"},

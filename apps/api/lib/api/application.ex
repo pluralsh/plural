@@ -8,6 +8,8 @@ defmodule Api.Application do
     ApiWeb.Plugs.MetricsExporter.setup()
     children = [
       ApiWeb.Endpoint,
+      # started explicitly since anubis can't detect bandit as a running http server
+      {Core.MCP.Server, transport: {:streamable_http, start: true}},
       {Bandit, plug: Core.MCP.Router, port: 3000},
       {FT.K8S.TrafficDrainHandler, Core.drain_config()},
       {Cluster.Supervisor, [topologies, [name: Api.ClusterSupervisor]]},

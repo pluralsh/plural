@@ -1,5 +1,12 @@
 defmodule Core.MCP.Server do
-  use MCPServer
+  use Anubis.Server,
+    name: "Plural MCP Server",
+    version: "0.2.0",
+    capabilities: [:tools]
+
+  alias Anubis.MCP.Error
+  alias Anubis.Server.Response
+  alias Anubis.Server.Component.Tool, as: MCPTool
   alias Core.MCP.Tools.{
     Account,
     AccountUsers,
@@ -33,63 +40,32 @@ defmodule Core.MCP.Server do
   ]
   @by_name Map.new(@tools, & {&1.name(), &1})
 
-  @protocol_version "2024-11-05"
-
+  # the components are built directly since anubis treats :input_schema as a peri schema,
+  # and a nil validate_input would make it drop the arguments; the tools validate their own.
   @impl true
-  def handle_ping(request_id) do
-    {:ok, %{jsonrpc: "2.0", id: request_id, result: %{}}}
-  end
-
-  @impl true
-  def handle_initialize(request_id, _params) do
-    {:ok, %{
-      jsonrpc: "2.0",
-      id: request_id,
-      result: %{
-        protocolVersion: @protocol_version,
-        capabilities: %{
-          tools: %{
-            listChanged: true
-          }
-        },
-        serverInfo: %{
-          name: "Plural MCP Server",
-          version: "0.1.0"
-        }
-      }
-    }}
-  end
-
-  @impl true
-  def handle_list_tools(request_id, _params) do
-    tools = Enum.map(@tools, & %{
+  def server_tools(tools, _frame) do
+    Enum.map(@tools, & %MCPTool{
       name: &1.name(),
       description: &1.description(),
-      inputSchema: &1.schema()
-    })
-    {:ok, %{jsonrpc: "2.0", id: request_id, result: %{tools: tools}}}
+      input_schema: &1.schema(),
+      validate_input: fn args -> {:ok, args} end
+    }) ++ tools
   end
 
   @impl true
-  def handle_call_tool(request_id, %{"name" => name} = params) do
+  def handle_tool_call(name, args, frame) do
     with {:tool, t} when not is_nil(t) <- {:tool, @by_name[name]},
-         {:ok, result} <- t.invoke(params["arguments"]) do
-       {:ok, %{jsonrpc: "2.0", id: request_id, result: %{content: [%{type: "text", text: result}]}}}
+         {:ok, result} <- t.invoke(args) do
+      {:reply, Response.text(Response.tool(), result), frame}
     else
       {:tool, _} ->
-        {:error, %{
-          jsonrpc: "2.0",
-          id: request_id,
-          error: %{
-            code: -32601,
-            message: "Method not found",
-            data: %{
-              name: "no tool with name #{name}"
-            }
-          }
-        }}
+        {:error, Error.protocol(:invalid_params, %{message: "no tool with name #{name}"}), frame}
+      # tool failures are isError results rather than protocol errors so the model can adapt
       {:error, err} ->
-        {:ok, %{jsonrpc: "2.0", id: request_id, result: %{isError: true, content: [%{type: "text", text: inspect(err)}]}}}
+        {:reply, Response.error(Response.tool(), stringify(err)), frame}
     end
   end
+
+  defp stringify(err) when is_binary(err), do: err
+  defp stringify(err), do: inspect(err)
 end

@@ -38,6 +38,15 @@ defmodule Core.MCP.RouterTest do
       end
     end
 
+    test "unauthenticated bodies are rejected before they are parsed" do
+      conn =
+        conn(:post, "https://localhost/mcp", "{not json")
+        |> put_req_header("content-type", "application/json")
+        |> Router.call(@opts)
+
+      assert conn.status == 403
+    end
+
     test "every request is authorized, not just initialize" do
       session = initialize!()
       expect(Jwt, :exchange, fn "token" -> {:ok, %{"groups" => []}} end)
@@ -264,10 +273,12 @@ defmodule Core.MCP.RouterTest do
     end)
   end
 
-  # responses may come back as a json body or a single sse event depending on the transport
+  # responses come back as a json body or an sse stream; on a stream, skip any notifications
+  # (no id) and return the json-rpc response
   defp decode(%{resp_body: "{" <> _ = body}), do: Jason.decode!(body)
   defp decode(%{resp_body: body}) do
-    [_, data] = Regex.run(~r/^data: (.*)$/m, body)
-    Jason.decode!(data)
+    Regex.scan(~r/^data: (.*)$/m, body, capture: :all_but_first)
+    |> Enum.map(fn [data] -> Jason.decode!(data) end)
+    |> Enum.find(&Map.has_key?(&1, "id"))
   end
 end

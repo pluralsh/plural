@@ -69,7 +69,7 @@ defmodule Api.MixProject do
       {:postgrex, ">= 0.0.0"},
       {:phoenix_html, "~> 4.1"},
       {:phoenix_html_helpers, "~> 1.0"},
-      {:bandit, "~> 1.5"},
+      {:bandit, "~> 1.15"},
       {:mimic, "~> 1.1", only: :test},
       {:basic_auth, "~> 2.2.2"},
       {:phoenix_live_reload, "~> 1.2", only: :dev},

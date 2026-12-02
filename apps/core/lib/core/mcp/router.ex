@@ -2,11 +2,6 @@ defmodule Core.MCP.Router do
   use Plug.Router
   alias Core.MCP.Jwt
 
-  plug Plug.Parsers,
-   parsers: [:urlencoded, :json],
-   pass: ["text/*"],
-   json_decoder: Jason
-
   plug Plug.Logger, log: :info
   plug Plug.SSL, rewrite_on: [
     :x_forwarded_proto,
@@ -14,8 +9,15 @@ defmodule Core.MCP.Router do
     :x_forwarded_port
   ]
 
-  plug :match
+  # authorize before parsing so unauthenticated bodies are never read
   plug :authorize
+
+  plug Plug.Parsers,
+   parsers: [:urlencoded, :json],
+   pass: ["text/*"],
+   json_decoder: Jason
+
+  plug :match
   plug :dispatch
 
   forward "/mcp", to: Anubis.Server.Transport.StreamableHTTP.Plug, init_opts: [server: Core.MCP.Server]

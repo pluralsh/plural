@@ -1,12 +1,6 @@
 defmodule Core.MCP.Router do
   use Plug.Router
-  alias Plug.Conn
   alias Core.MCP.Jwt
-
-  plug Plug.Parsers,
-   parsers: [:urlencoded, :json],
-   pass: ["text/*"],
-   json_decoder: Jason
 
   plug Plug.Logger, log: :info
   plug Plug.SSL, rewrite_on: [
@@ -15,24 +9,23 @@ defmodule Core.MCP.Router do
     :x_forwarded_port
   ]
 
-  plug :match
-  plug :ensure_session_id
+  # authorize before parsing so unauthenticated bodies are never read
   plug :authorize
+
+  plug Plug.Parsers,
+   parsers: [:urlencoded, :json],
+   pass: ["text/*"],
+   json_decoder: Jason
+
+  plug :match
   plug :dispatch
 
-  forward "/sse", to: SSE.ConnectionPlug
-  forward "/message", to: SSE.ConnectionPlug
+  forward "/mcp", to: Anubis.Server.Transport.StreamableHTTP.Plug, init_opts: [server: Core.MCP.Server]
+  # the pre-anubis url, kept so existing client configs work; it serves streamable http, not legacy sse
+  forward "/sse", to: Anubis.Server.Transport.StreamableHTTP.Plug, init_opts: [server: Core.MCP.Server]
 
   match _ do
    send_resp(conn, 404, "Not found")
-  end
-
-  # Middleware to ensure session ID exists
-  def ensure_session_id(%Conn{query_params: %{"sessionId" => id}} = conn, _) when is_binary(id),
-    do: conn
-  def ensure_session_id(conn, _opts) do
-    session_id = Base.encode16(:crypto.strong_rand_bytes(8), case: :lower)
-    put_in(conn.query_params["sessionId"], session_id)
   end
 
   def authorize(conn, _) do

@@ -3,7 +3,8 @@ defmodule RtcWeb.ErrorHelpers do
   Conveniences for translating and building error messages.
   """
 
-  use Phoenix.HTML
+  import Phoenix.HTML.Form, only: [input_id: 2]
+  use PhoenixHTMLHelpers
 
   @doc """
   Generates tag for inlined form input errors.

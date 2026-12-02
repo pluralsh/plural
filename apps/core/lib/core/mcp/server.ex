@@ -55,7 +55,7 @@ defmodule Core.MCP.Server do
   @impl true
   def handle_tool_call(name, args, frame) do
     with {:tool, t} when not is_nil(t) <- {:tool, @by_name[name]},
-         {:ok, result} <- t.invoke(args) do
+         {:ok, result} <- invoke(t, args) do
       {:reply, Response.text(Response.tool(), result), frame}
     else
       {:tool, _} ->
@@ -64,6 +64,14 @@ defmodule Core.MCP.Server do
       {:error, err} ->
         {:reply, Response.error(Response.tool(), stringify(err)), frame}
     end
+  end
+
+  # several tools use bang lookups (eg get_user_by_email!), so a miss raises; anubis would
+  # only report "Tool execution crashed", which gives the model nothing to act on
+  defp invoke(tool, args) do
+    tool.invoke(args)
+  rescue
+    e -> {:error, Exception.message(e)}
   end
 
   defp stringify(err) when is_binary(err), do: err

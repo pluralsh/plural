@@ -41,6 +41,5 @@ Mimic.copy(Core.Clients.Console)
 Mimic.copy(Core.Services.Cloud.Poller)
 Mimic.copy(Stripe.Checkout.Session)
 Mimic.copy(Req)
-Mimic.copy(Core.MCP.Jwt)
 
 {:ok, _} = Application.ensure_all_started(:ex_machina)

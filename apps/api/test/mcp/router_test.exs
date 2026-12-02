@@ -161,6 +161,43 @@ defmodule Core.MCP.RouterTest do
       assert error["code"] == -32602
     end
 
+    # lookups that miss: every tool must answer with text and leave the session usable,
+    # and none of these paths reach stripe or the cloud apis
+    @misses [
+      {"account", %{"email" => "nobody@plural.sh"}},
+      {"account_users", %{"account_id" => Ecto.UUID.generate()}},
+      {"add_enterprise_plan", %{"account_id" => Ecto.UUID.generate()}},
+      {"console_cluster", %{"name" => "nope"}},
+      {"reap_cloud_cluster", %{"name" => "nope"}},
+      {"remove_enterprise_plan", %{"account_id" => Ecto.UUID.generate()}},
+      {"add_oidc_binding", %{"instance_name" => "nope", "email" => "nobody@plural.sh"}},
+      {"setup_trial", %{"account_id" => "not-a-uuid"}},
+      {"list_plans", %{}},
+      {"modify_pro_plan", %{"base_price_id" => "price_1", "metered_price_id" => "price_2"}},
+      {"add_domain_mapping", %{"account_id" => Ecto.UUID.generate(), "domain" => "nope.plural.sh"}},
+      {"delete_user", %{"email" => "nobody@plural.sh"}},
+      {"wire_subscription", %{"email" => "nobody@plural.sh", "customer_id" => "cus_1", "subscription_id" => "sub_1"}}
+    ]
+
+    test "the miss table covers every tool" do
+      assert Enum.sort(Enum.map(@misses, &elem(&1, 0))) == Enum.sort(Enum.map(tool_modules(), & &1.name()))
+    end
+
+    for {name, args} <- @misses do
+      test "#{name} answers with text when nothing matches" do
+        session = initialize!()
+
+        # isError is fine here (eg bang lookups raising), a json-rpc error is not
+        %{"result" => %{"content" => [%{"type" => "text", "text" => text}]}} =
+          rpc("tools/call", %{"name" => unquote(name), "arguments" => unquote(Macro.escape(args))}, session)
+          |> Router.call(@opts)
+          |> decode()
+
+        assert is_binary(text) and text != ""
+        assert %{"result" => %{}} = Router.call(rpc("ping", %{}, session), @opts) |> decode()
+      end
+    end
+
     test "requests without a session are rejected" do
       allow_sales()
 

@@ -19,6 +19,8 @@ defmodule Core.MCP.Router do
   plug :dispatch
 
   forward "/mcp", to: Anubis.Server.Transport.StreamableHTTP.Plug, init_opts: [server: Core.MCP.Server]
+  # the pre-anubis url, kept so existing client configs work; it serves streamable http, not legacy sse
+  forward "/sse", to: Anubis.Server.Transport.StreamableHTTP.Plug, init_opts: [server: Core.MCP.Server]
 
   match _ do
    send_resp(conn, 404, "Not found")

@@ -68,10 +68,25 @@ defmodule Core.MCP.RouterTest do
       assert conn.status == 200
     end
 
-    test "the legacy sse endpoints are gone" do
+    test "the legacy /sse url serves streamable http" do
+      allow_sales()
+      url = "https://localhost/sse"
+
+      conn = Router.call(rpc("initialize", init_params(), nil, url: url), @opts)
+      assert decode(conn)["result"]["serverInfo"]["name"] == "Plural MCP Server"
+      [session] = get_resp_header(conn, "mcp-session-id")
+      Router.call(rpc("notifications/initialized", nil, session, url: url), @opts)
+
+      %{"result" => %{"tools" => tools}} =
+        Router.call(rpc("tools/list", %{}, session, url: url), @opts)
+        |> decode()
+
+      assert length(tools) == 13
+    end
+
+    test "the legacy /message endpoint is gone" do
       allow_sales()
 
-      assert Router.call(rpc("initialize", init_params(), nil, url: "https://localhost/sse"), @opts).status == 404
       assert Router.call(rpc("initialize", init_params(), nil, url: "https://localhost/message"), @opts).status == 404
     end
   end

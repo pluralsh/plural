@@ -1195,6 +1195,7 @@ defmodule Core.Services.PaymentsTest do
     test "users without billing access can't see usage" do
       account = insert(:account, billing_customer_id: "cus_id")
       user = insert(:user, account: account)
+      insert(:cluster, account: account, owner: user)
 
       {:error, :forbidden} = Payments.billing_usage(user, ~U[2026-10-01 00:00:00Z], ~U[2026-10-31 00:00:00Z], [:ingest])
     end
@@ -1222,6 +1223,7 @@ defmodule Core.Services.PaymentsTest do
     test "it sends each line item's credits to its meter, keyed by the report id" do
       account = insert(:account, billing_customer_id: "cus_id")
       user = insert(:user, account: account)
+      insert(:cluster, account: account, owner: user)
 
       expect(Stripe.API, :request, 2, fn
         %{event_name: "plural_ai_input_credits", identifier: "report-1:input", payload: %{stripe_customer_id: "cus_id", value: 2}},
@@ -1236,6 +1238,7 @@ defmodule Core.Services.PaymentsTest do
     test "it fails if a meter event fails, so the console retries the report" do
       account = insert(:account, billing_customer_id: "cus_id")
       user = insert(:user, account: account)
+      insert(:cluster, account: account, owner: user)
 
       expect(Stripe.API, :request, 2, fn
         %{identifier: "report-1:input"}, _, _, _, _ -> {:ok, %{}}
@@ -1249,6 +1252,7 @@ defmodule Core.Services.PaymentsTest do
       root = insert(:user)
       account = insert(:account, root_user: root)
       user = insert(:user, account: account)
+      insert(:cluster, account: account, owner: user)
 
       expect(Stripe.Customer, :create, fn %{email: _} -> {:ok, %Stripe.Customer{id: "cus_new"}} end)
       expect(Stripe.API, :request, fn %{payload: %{stripe_customer_id: "cus_new", value: 1}}, :post, _, _, _ ->
@@ -1258,6 +1262,15 @@ defmodule Core.Services.PaymentsTest do
       {:ok, 1} = Payments.record_ai_usage(%{id: "report-1", input: 1, output: 0}, user)
 
       assert refetch(account).billing_customer_id == "cus_new"
+    end
+
+    test "users without a cluster cannot report usage" do
+      account = insert(:account, billing_customer_id: "cus_id")
+      user = insert(:user, account: account)
+      insert(:cluster, account: account, owner: insert(:user, account: account))
+      reject(Stripe.API, :request, 5)
+
+      {:error, _} = Payments.record_ai_usage(%{id: "report-1", input: 1, output: 0}, user)
     end
 
     test "it will ignore empty reports" do
@@ -1312,9 +1325,15 @@ defmodule Core.Services.PaymentsTest do
       assert Payments.cutoff_at(trial)
     end
 
+    test "unfinished stripe subscriptions don't lift the cutoff" do
+      account = insert(:account, cutoff_at: Timex.now())
+      insert(:platform_subscription, account: account, external_id: "sub_id", status: :open)
+      assert Payments.cutoff_at(account)
+    end
+
     test "accounts with billing enabled are not cut off" do
       account = insert(:account, cutoff_at: Timex.now())
-      insert(:platform_subscription, account: account, external_id: "sub_id")
+      insert(:platform_subscription, account: account, external_id: "sub_id", status: :current)
       refute Payments.cutoff_at(account)
 
       enterprise = insert(:account, cutoff_at: Timex.now())

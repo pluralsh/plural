@@ -14,6 +14,7 @@ defmodule Core.Services.Payments do
     Plan,
     Subscription,
     Installation,
+    Cluster,
     PlatformPlan,
     PlatformSubscription
   }
@@ -600,10 +601,19 @@ defmodule Core.Services.Payments do
     case Enum.filter(Enum.map(@ai_line_items, &{&1, max(attrs[&1] || 0, 0)}), fn {_, n} -> n > 0 end) do
       [] -> {:ok, 0}
       credits ->
-        %{account: account} = force_preload(user)
-        with {:ok, %Account{billing_customer_id: cus_id}} <- ensure_customer(account),
+        %{account: account} = user = force_preload(user)
+        with :ok <- ensure_cluster_access(user),
+             {:ok, %Account{billing_customer_id: cus_id}} <- ensure_customer(account),
              :ok <- send_ai_meters(cus_id, credits, id),
           do: {:ok, Enum.reduce(credits, 0, fn {_, n}, acc -> acc + n end)}
+    end
+  end
+
+  # only users associated with a console cluster in the account can report usage, so ordinary members can't invent charges
+  defp ensure_cluster_access(%User{} = user) do
+    case Core.Repo.exists?(Cluster.for_user(user)) do
+      true -> :ok
+      false -> {:error, "you must be associated with a console cluster to report ai usage"}
     end
   end
 
@@ -623,11 +633,9 @@ defmodule Core.Services.Payments do
   def ai_line_item(item) when item in @ai_line_items, do: Map.fetch!(Core.conf(:ai_line_items), item)
 
   defp ensure_customer(%Account{billing_customer_id: cus_id} = account) when is_binary(cus_id), do: {:ok, account}
-  defp ensure_customer(%Account{id: id}) do
-    # lock the account so concurrent reports from multiple console nodes don't create duplicate customers
+  defp ensure_customer(%Account{} = account) do
     start_transaction()
-    |> add_operation(:account, fn _ -> {:ok, Core.Repo.get!(Account.with_lock(), id)} end)
-    |> add_operation(:customer, fn %{account: account} -> provision_customer(account, %{}) end)
+    |> add_operation(:customer, fn _ -> provision_customer(account, %{}) end)
     |> execute(extract: :customer)
   end
 
@@ -674,7 +682,7 @@ defmodule Core.Services.Payments do
   def billing_enabled?(%Account{} = account) do
     case Core.Repo.preload(account, [subscription: :plan]) do
       %Account{subscription: %PlatformSubscription{plan: %PlatformPlan{enterprise: true}}} -> true
-      %Account{subscription: %PlatformSubscription{external_id: ext, plan: %PlatformPlan{trial: trial}}}
+      %Account{subscription: %PlatformSubscription{external_id: ext, status: :current, plan: %PlatformPlan{trial: trial}}}
         when is_binary(ext) -> !trial
       _ -> false
     end
@@ -1209,7 +1217,21 @@ defmodule Core.Services.Payments do
   defp metered_plan(_), do: []
 
 
-  defp provision_customer(%Account{billing_customer_id: nil} = account, args) do
+  defp provision_customer(%Account{billing_customer_id: nil, id: id}, args) do
+    # lock a fresh copy of the account so racing paths (usage reports, setup intents, subscriptions) can't create
+    # duplicate customers.  A loser of the race sees the winner's customer and skips creation.
+    case Core.Repo.get!(Account.with_lock(), id) do
+      %Account{billing_customer_id: nil} = account -> create_customer(account, args)
+      %Account{} = account -> provision_customer(account, args)
+    end
+  end
+  defp provision_customer(%Account{} = account, %{payment_method: method}) when is_binary(method) do
+    with {:ok, _} <- default_payment_method(account, method),
+      do: {:ok, account}
+  end
+  defp provision_customer(%Account{} = account, _), do: {:ok, account}
+
+  defp create_customer(%Account{} = account, args) do
     account = Core.Repo.preload(account, [:root_user])
     start_transaction()
     |> add_operation(:account, fn _ ->
@@ -1237,11 +1259,6 @@ defmodule Core.Services.Payments do
     end)
     |> execute(extract: :customer)
   end
-  defp provision_customer(%Account{} = account, %{payment_method: method}) when is_binary(method) do
-    with {:ok, _} <- default_payment_method(account, method),
-      do: {:ok, account}
-  end
-  defp provision_customer(%Account{} = account, _), do: {:ok, account}
 
   @doc """
   Cancels a user's subscription in stripe and wipes the reference to it in our db.  This effectively converts the

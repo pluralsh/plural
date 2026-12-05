@@ -30,7 +30,5 @@ defmodule Core.Stripe.Handler do
   defp alert_id(%{} = alert), do: get(alert, :id)
   defp alert_id(_), do: nil
 
-  defp to_plural_status("active"), do: :current
-  defp to_plural_status(s) when s in ~w(incomplete_expired past_due unpaid), do: :delinquent
-  defp to_plural_status(_), do: :open
+  defp to_plural_status(status), do: Payments.plural_status(status)
 end

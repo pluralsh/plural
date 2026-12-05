@@ -255,6 +255,41 @@ defmodule Core.Services.PaymentsTest do
   end
 
   describe "#create_platform_susbcription" do
+    test "it includes the ai credit prices on new subscriptions" do
+      items = Application.get_env(:core, :ai_line_items)
+      Application.put_env(:core, :ai_line_items, %{
+        input: %{meter: "in", price: "price_in"},
+        output: %{meter: "out", price: "price_out"},
+        reasoning: %{meter: "reasoning", price: "price_reasoning"}
+      })
+      on_exit(fn -> Application.put_env(:core, :ai_line_items, items) end)
+
+      account = insert(:account, billing_customer_id: "cus_id", user_count: 1, cluster_count: 0)
+      user = insert(:user, roles: %{admin: true}, account: account)
+      plan = insert(:platform_plan,
+        external_id: "plan_id",
+        service_plan: "service_plan",
+        line_items: [%{name: "user", dimension: :user, external_id: "id_user", period: :monthly}]
+      )
+
+      expect(Stripe.Subscription, :create, fn %{items: items} ->
+        assert %{price: "price_in"} in items
+        assert %{price: "price_out"} in items
+        assert %{price: "price_reasoning"} in items
+        {:ok, %{
+          id: "sub_id",
+          items: %{data: [
+            %{id: "metered_id", plan: %{id: "service_plan"}},
+            %{id: "user_id", plan: %{id: "id_user"}},
+            %{id: "in_id", plan: %{id: "price_in"}}
+          ]}
+        }}
+      end)
+
+      {:ok, subscription} = Payments.create_platform_subscription(%{}, plan, user)
+      assert subscription.external_id == "sub_id"
+    end
+
     test "A user can create a subscription for a platform plan" do
       account = insert(:account, billing_customer_id: "cus_id", user_count: 2, cluster_count: 0)
       user = insert(:user, roles: %{admin: true}, account: account)
@@ -1085,6 +1120,7 @@ defmodule Core.Services.PaymentsTest do
       expect(Stripe.Checkout.Session, :retrieve, fn "session_id" ->
         {:ok, %Stripe.Checkout.Session{customer: "cus_id", subscription: "sub_id"}}
       end)
+      expect(Stripe.Subscription, :retrieve, fn "sub_id" -> {:ok, %Stripe.Subscription{id: "sub_id", status: "active"}} end)
 
       {:ok, subscription} = Payments.finalize_checkout("session_id", user)
 
@@ -1092,6 +1128,7 @@ defmodule Core.Services.PaymentsTest do
       assert subscription.external_id == "sub_id"
       assert subscription.plan_id == plan.id
       assert subscription.billing_version == 1
+      assert subscription.status == :current
 
       %{account: account} = Repo.preload(subscription, [:account])
 
@@ -1106,6 +1143,7 @@ defmodule Core.Services.PaymentsTest do
       expect(Stripe.Checkout.Session, :retrieve, fn "session_id" ->
         {:ok, %Stripe.Checkout.Session{customer: "cus_id", subscription: "sub_id"}}
       end)
+      expect(Stripe.Subscription, :retrieve, fn "sub_id" -> {:ok, %Stripe.Subscription{id: "sub_id", status: "active"}} end)
 
       {:ok, subscription} = Payments.finalize_checkout("session_id", user)
 
@@ -1125,9 +1163,11 @@ defmodule Core.Services.PaymentsTest do
       account = insert(:account)
       user = insert(:user, account: account)
       plan = pro_plan()
+      expect(Stripe.Subscription, :retrieve, fn "sub_id" -> {:ok, %Stripe.Subscription{id: "sub_id", status: "active"}} end)
 
       {:ok, subscription} = Payments.backfill_subscription(user.email, "cus_id", "sub_id")
 
+      assert subscription.status == :current
       assert subscription.account_id == account.id
       assert subscription.external_id == "sub_id"
       assert subscription.plan_id == plan.id

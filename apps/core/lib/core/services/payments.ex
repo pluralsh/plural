@@ -238,6 +238,7 @@ defmodule Core.Services.Payments do
         plan_id: plan.id,
         billing_version: 1
       })
+      |> PlatformSubscription.stripe_changeset(%{status: stripe_status(sub_id)})
       |> Core.Repo.insert_or_update()
     end)
     |> execute(extract: :subscription)
@@ -273,6 +274,7 @@ defmodule Core.Services.Payments do
           plan_id: plan.id,
           billing_version: 1,
         })
+        |> PlatformSubscription.stripe_changeset(%{status: stripe_status(subscription_id)})
         |> Core.Repo.insert()
       end)
       |> execute(extract: :subscription)
@@ -449,6 +451,23 @@ defmodule Core.Services.Payments do
     case Core.Repo.get_by(PlatformSubscription, external_id: id) do
       nil -> {:ok, nil}
       sub -> PlatformSubscription.stripe_changeset(sub, attrs) |> Core.Repo.update()
+    end
+  end
+
+  @doc """
+  Maps a stripe subscription status onto a platform subscription status
+  """
+  @spec plural_status(binary) :: PlatformSubscription.Status.t
+  def plural_status("active"), do: :current
+  def plural_status(s) when s in ~w(incomplete_expired past_due unpaid), do: :delinquent
+  def plural_status(_), do: :open
+
+  # Status events can arrive before a checkout is linked to a subscription (and `update_subscription_status/2` drops
+  # them), so read stripe's current status when linking.  If stripe can't be reached, leave it for the next event.
+  defp stripe_status(sub_id) do
+    case Stripe.Subscription.retrieve(sub_id) do
+      {:ok, %Stripe.Subscription{status: status}} when is_binary(status) -> plural_status(status)
+      _ -> nil
     end
   end
 
@@ -738,6 +757,8 @@ defmodule Core.Services.Payments do
 
   defp item_price(%{price: %{id: id}}), do: id
   defp item_price(_), do: nil
+
+  defp ai_items(), do: Enum.map(ai_prices(), & %{price: &1})
 
   defp ai_prices() do
     Enum.map(@ai_line_items, & ai_line_item(&1).price)
@@ -1211,7 +1232,7 @@ defmodule Core.Services.Payments do
     |> add_operation(:stripe, fn %{account: %Account{billing_customer_id: cust_id}, db: db} ->
       Stripe.Subscription.create(%{
         customer: cust_id,
-        items: sub_line_items(plan, db) ++ metered_plan(plan),
+        items: sub_line_items(plan, db) ++ metered_plan(plan) ++ ai_items(),
         payment_behavior: "default_incomplete",
         off_session: true
       })

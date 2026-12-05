@@ -1135,6 +1135,24 @@ defmodule Core.Services.PaymentsTest do
       assert account.billing_customer_id == "cus_id"
     end
 
+    test "it keeps an existing status if stripe can't be reached" do
+      account = insert(:account)
+      user = insert(:user, account: account)
+      insert(:platform_subscription, account: account, status: :current)
+      pro_plan()
+      expect(Stripe.Checkout.Session, :retrieve, fn "session_id" ->
+        {:ok, %Stripe.Checkout.Session{customer: "cus_id", subscription: "sub_id"}}
+      end)
+      expect(Stripe.Subscription, :retrieve, fn "sub_id" ->
+        {:error, %Stripe.Error{source: :stripe, code: :network_error, message: "down"}}
+      end)
+
+      {:ok, subscription} = Payments.finalize_checkout("session_id", user)
+
+      assert subscription.external_id == "sub_id"
+      assert subscription.status == :current
+    end
+
     test "it will finalize even if a subscription exists" do
       account = insert(:account)
       user = insert(:user, account: account)

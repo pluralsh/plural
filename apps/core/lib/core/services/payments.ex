@@ -238,7 +238,7 @@ defmodule Core.Services.Payments do
         plan_id: plan.id,
         billing_version: 1
       })
-      |> PlatformSubscription.stripe_changeset(%{status: stripe_status(sub_id)})
+      |> put_stripe_status(sub_id)
       |> Core.Repo.insert_or_update()
     end)
     |> execute(extract: :subscription)
@@ -274,7 +274,7 @@ defmodule Core.Services.Payments do
           plan_id: plan.id,
           billing_version: 1,
         })
-        |> PlatformSubscription.stripe_changeset(%{status: stripe_status(subscription_id)})
+        |> put_stripe_status(subscription_id)
         |> Core.Repo.insert()
       end)
       |> execute(extract: :subscription)
@@ -463,11 +463,13 @@ defmodule Core.Services.Payments do
   def plural_status(_), do: :open
 
   # Status events can arrive before a checkout is linked to a subscription (and `update_subscription_status/2` drops
-  # them), so read stripe's current status when linking.  If stripe can't be reached, leave it for the next event.
-  defp stripe_status(sub_id) do
+  # them), so read stripe's current status when linking.  If stripe can't be reached the existing status is preserved
+  # rather than overwritten, so a failed lookup can't erase a status a concurrent webhook or retry already saved.
+  defp put_stripe_status(changeset, sub_id) do
     case Stripe.Subscription.retrieve(sub_id) do
-      {:ok, %Stripe.Subscription{status: status}} when is_binary(status) -> plural_status(status)
-      _ -> nil
+      {:ok, %Stripe.Subscription{status: status}} when is_binary(status) ->
+        PlatformSubscription.stripe_changeset(changeset, %{status: plural_status(status)})
+      _ -> changeset
     end
   end
 

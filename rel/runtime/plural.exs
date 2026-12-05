@@ -103,6 +103,12 @@ config :core,
   base_stripe_product: get_env("STRIPE_PRO_PRODUCT"),
   metered_stripe_product: get_env("STRIPE_PRO_CLUSTER_PRODUCT"),
   cluster_meter_name: get_env("CLUSTER_METER_NAME") || "pro_clusters",
+  ai_line_items: %{
+    input: %{meter: get_env("AI_INPUT_METER_NAME") || "plural_ai_input_credits", price: get_env("AI_INPUT_PRICE_ID")},
+    output: %{meter: get_env("AI_OUTPUT_METER_NAME") || "plural_ai_output_credits", price: get_env("AI_OUTPUT_PRICE_ID")},
+    reasoning: %{meter: get_env("AI_REASONING_METER_NAME") || "plural_ai_reasoning_credits", price: get_env("AI_REASONING_PRICE_ID")}
+  },
+  ai_alert_ids: String.split(get_env("AI_TRIAL_ALERT_IDS") || "", ",", trim: true) |> Enum.map(&String.trim/1),
   initial_user: get_env("ADMIN_EMAIL") || "admin@plural.sh",
   stage: get_env("PLURAL_STAGE") || "prod"
 

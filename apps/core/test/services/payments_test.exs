@@ -255,6 +255,41 @@ defmodule Core.Services.PaymentsTest do
   end
 
   describe "#create_platform_susbcription" do
+    test "it includes the ai credit prices on new subscriptions" do
+      items = Application.get_env(:core, :ai_line_items)
+      Application.put_env(:core, :ai_line_items, %{
+        input: %{meter: "in", price: "price_in"},
+        output: %{meter: "out", price: "price_out"},
+        reasoning: %{meter: "reasoning", price: "price_reasoning"}
+      })
+      on_exit(fn -> Application.put_env(:core, :ai_line_items, items) end)
+
+      account = insert(:account, billing_customer_id: "cus_id", user_count: 1, cluster_count: 0)
+      user = insert(:user, roles: %{admin: true}, account: account)
+      plan = insert(:platform_plan,
+        external_id: "plan_id",
+        service_plan: "service_plan",
+        line_items: [%{name: "user", dimension: :user, external_id: "id_user", period: :monthly}]
+      )
+
+      expect(Stripe.Subscription, :create, fn %{items: items} ->
+        assert %{price: "price_in"} in items
+        assert %{price: "price_out"} in items
+        assert %{price: "price_reasoning"} in items
+        {:ok, %{
+          id: "sub_id",
+          items: %{data: [
+            %{id: "metered_id", plan: %{id: "service_plan"}},
+            %{id: "user_id", plan: %{id: "id_user"}},
+            %{id: "in_id", plan: %{id: "price_in"}}
+          ]}
+        }}
+      end)
+
+      {:ok, subscription} = Payments.create_platform_subscription(%{}, plan, user)
+      assert subscription.external_id == "sub_id"
+    end
+
     test "A user can create a subscription for a platform plan" do
       account = insert(:account, billing_customer_id: "cus_id", user_count: 2, cluster_count: 0)
       user = insert(:user, roles: %{admin: true}, account: account)
@@ -1085,6 +1120,7 @@ defmodule Core.Services.PaymentsTest do
       expect(Stripe.Checkout.Session, :retrieve, fn "session_id" ->
         {:ok, %Stripe.Checkout.Session{customer: "cus_id", subscription: "sub_id"}}
       end)
+      expect(Stripe.Subscription, :retrieve, fn "sub_id" -> {:ok, %Stripe.Subscription{id: "sub_id", status: "active"}} end)
 
       {:ok, subscription} = Payments.finalize_checkout("session_id", user)
 
@@ -1092,10 +1128,30 @@ defmodule Core.Services.PaymentsTest do
       assert subscription.external_id == "sub_id"
       assert subscription.plan_id == plan.id
       assert subscription.billing_version == 1
+      assert subscription.status == :current
 
       %{account: account} = Repo.preload(subscription, [:account])
 
       assert account.billing_customer_id == "cus_id"
+    end
+
+    test "it fails rather than keep a stale status if stripe can't be reached" do
+      account = insert(:account)
+      user = insert(:user, account: account)
+      existing = insert(:platform_subscription, account: account, external_id: "sub_old", status: :current)
+      pro_plan()
+      expect(Stripe.Checkout.Session, :retrieve, fn "session_id" ->
+        {:ok, %Stripe.Checkout.Session{customer: "cus_id", subscription: "sub_id"}}
+      end)
+      expect(Stripe.Subscription, :retrieve, fn "sub_id" ->
+        {:error, %Stripe.Error{source: :stripe, code: :network_error, message: "down"}}
+      end)
+
+      {:error, error} = Payments.finalize_checkout("session_id", user)
+
+      assert is_binary(error)
+      assert refetch(existing).external_id == "sub_old"
+      refute refetch(account).billing_customer_id
     end
 
     test "it will finalize even if a subscription exists" do
@@ -1106,6 +1162,7 @@ defmodule Core.Services.PaymentsTest do
       expect(Stripe.Checkout.Session, :retrieve, fn "session_id" ->
         {:ok, %Stripe.Checkout.Session{customer: "cus_id", subscription: "sub_id"}}
       end)
+      expect(Stripe.Subscription, :retrieve, fn "sub_id" -> {:ok, %Stripe.Subscription{id: "sub_id", status: "active"}} end)
 
       {:ok, subscription} = Payments.finalize_checkout("session_id", user)
 
@@ -1125,9 +1182,11 @@ defmodule Core.Services.PaymentsTest do
       account = insert(:account)
       user = insert(:user, account: account)
       plan = pro_plan()
+      expect(Stripe.Subscription, :retrieve, fn "sub_id" -> {:ok, %Stripe.Subscription{id: "sub_id", status: "active"}} end)
 
       {:ok, subscription} = Payments.backfill_subscription(user.email, "cus_id", "sub_id")
 
+      assert subscription.status == :current
       assert subscription.account_id == account.id
       assert subscription.external_id == "sub_id"
       assert subscription.plan_id == plan.id
@@ -1195,6 +1254,7 @@ defmodule Core.Services.PaymentsTest do
     test "users without billing access can't see usage" do
       account = insert(:account, billing_customer_id: "cus_id")
       user = insert(:user, account: account)
+      insert(:cluster, account: account, owner: user)
 
       {:error, :forbidden} = Payments.billing_usage(user, ~U[2026-10-01 00:00:00Z], ~U[2026-10-31 00:00:00Z], [:ingest])
     end
@@ -1216,5 +1276,186 @@ defmodule Core.Services.PaymentsTest do
 
   defp mk_summary(id, start, value) do
     %Stripe.Billing.MeterEventSummary{id: id, start_time: start, end_time: start + 86_400, aggregated_value: value}
+  end
+
+  describe "#record_ai_usage/2" do
+    test "it sends each line item's credits to its meter, keyed by the report id" do
+      account = insert(:account, billing_customer_id: "cus_id")
+      user = insert(:user, account: account)
+      insert(:cluster, account: account, owner: user)
+
+      expect(Stripe.API, :request, 2, fn
+        %{event_name: "plural_ai_input_credits", identifier: "cus_id:report-1:input", payload: %{stripe_customer_id: "cus_id", value: 2}},
+          :post, "/v1/billing/meter_events", %{}, _ -> {:ok, %{}}
+        %{event_name: "plural_ai_reasoning_credits", identifier: "cus_id:report-1:reasoning", payload: %{stripe_customer_id: "cus_id", value: 3}},
+          :post, "/v1/billing/meter_events", %{}, _ -> {:ok, %{}}
+      end)
+
+      {:ok, 5} = Payments.record_ai_usage(%{id: "report-1", input: 2, output: 0, reasoning: 3}, user)
+    end
+
+    test "it fails if a meter event fails, so the console retries the report" do
+      account = insert(:account, billing_customer_id: "cus_id")
+      user = insert(:user, account: account)
+      insert(:cluster, account: account, owner: user)
+
+      expect(Stripe.API, :request, 2, fn
+        %{identifier: "cus_id:report-1:input"}, _, _, _, _ -> {:ok, %{}}
+        %{identifier: "cus_id:report-1:output"}, _, _, _, _ -> {:error, %Stripe.Error{source: :stripe, code: :network_error, message: "down"}}
+      end)
+
+      {:error, _} = Payments.record_ai_usage(%{id: "report-1", input: 1, output: 1}, user)
+    end
+
+    test "it will provision a stripe customer for accounts without one" do
+      root = insert(:user)
+      account = insert(:account, root_user: root)
+      user = insert(:user, account: account)
+      insert(:cluster, account: account, owner: user)
+
+      expect(Stripe.Customer, :create, fn %{email: _} -> {:ok, %Stripe.Customer{id: "cus_new"}} end)
+      expect(Stripe.API, :request, fn %{payload: %{stripe_customer_id: "cus_new", value: 1}}, :post, _, _, _ ->
+        {:ok, %{}}
+      end)
+
+      {:ok, 1} = Payments.record_ai_usage(%{id: "report-1", input: 1, output: 0}, user)
+
+      assert refetch(account).billing_customer_id == "cus_new"
+    end
+
+    test "users without a cluster cannot report usage" do
+      account = insert(:account, billing_customer_id: "cus_id")
+      user = insert(:user, account: account)
+      insert(:cluster, account: account, owner: insert(:user, account: account))
+      reject(Stripe.API, :request, 5)
+
+      {:error, _} = Payments.record_ai_usage(%{id: "report-1", input: 1, output: 0}, user)
+    end
+
+    test "it rejects negative credits" do
+      account = insert(:account, billing_customer_id: "cus_id")
+      user = insert(:user, account: account)
+      insert(:cluster, account: account, owner: user)
+      reject(Stripe.API, :request, 5)
+
+      {:error, _} = Payments.record_ai_usage(%{id: "report-1", input: 2, output: -1}, user)
+    end
+
+    test "it will ignore empty reports" do
+      user = insert(:user)
+      reject(Stripe.API, :request, 5)
+
+      {:ok, 0} = Payments.record_ai_usage(%{id: "report-1", input: 0, output: 0, reasoning: 0}, user)
+    end
+  end
+
+  describe "#backfill_ai_items/0" do
+    test "it will add missing ai line items to stripe subscriptions" do
+      items = Application.get_env(:core, :ai_line_items)
+      Application.put_env(:core, :ai_line_items, %{
+        input: %{meter: "in", price: "price_in"},
+        output: %{meter: "out", price: "price_out"},
+        reasoning: %{meter: "reasoning", price: "price_reasoning"}
+      })
+      on_exit(fn -> Application.put_env(:core, :ai_line_items, items) end)
+
+      insert(:platform_subscription, external_id: "sub_missing")
+      insert(:platform_subscription, external_id: "sub_present")
+      insert(:platform_subscription)
+
+      expect(Stripe.SubscriptionItem, :list, 2, fn
+        %{subscription: "sub_missing"} ->
+          {:ok, %Stripe.List{data: [
+            %Stripe.SubscriptionItem{id: "si_1", price: %Stripe.Price{id: "price_base"}},
+            %Stripe.SubscriptionItem{id: "si_2", price: %Stripe.Price{id: "price_in"}}
+          ]}}
+        %{subscription: "sub_present"} ->
+          {:ok, %Stripe.List{data: Enum.map(~w(price_in price_out price_reasoning), &%Stripe.SubscriptionItem{price: %Stripe.Price{id: &1}})}}
+      end)
+      expect(Stripe.SubscriptionItem, :create, 2, fn
+        %{subscription: "sub_missing", price: "price_out"} -> {:ok, %Stripe.SubscriptionItem{id: "si_3"}}
+        %{subscription: "sub_missing", price: "price_reasoning"} -> {:ok, %Stripe.SubscriptionItem{id: "si_4"}}
+      end)
+
+      %{updated: 1, failed: 0} = Payments.backfill_ai_items()
+    end
+  end
+
+  describe "#usage_alert/2" do
+    setup do
+      Application.put_env(:core, :ai_alert_ids, ["alrt_input", "alrt_ai"])
+      on_exit(fn -> Application.put_env(:core, :ai_alert_ids, []) end)
+      :ok
+    end
+
+    test "it will cut off the customer's account" do
+      account = insert(:account, billing_customer_id: "cus_id")
+
+      {:ok, updated} = Payments.usage_alert("cus_id", "alrt_ai")
+
+      assert updated.id == account.id
+      assert updated.cutoff_at
+    end
+
+    test "it will not move an existing cutoff" do
+      at = Timex.now() |> Timex.shift(days: -1)
+      insert(:account, billing_customer_id: "cus_id", cutoff_at: at)
+
+      {:ok, updated} = Payments.usage_alert("cus_id", "alrt_ai")
+
+      assert Timex.equal?(updated.cutoff_at, at)
+    end
+
+    test "it will ignore other alerts" do
+      account = insert(:account, billing_customer_id: "cus_id")
+
+      {:ok, nil} = Payments.usage_alert("cus_id", "alrt_other")
+
+      refute refetch(account).cutoff_at
+    end
+  end
+
+  describe "#cutoff_at/1" do
+    test "trial or unsubscribed accounts stay cut off" do
+      account = insert(:account, cutoff_at: Timex.now())
+      assert Payments.cutoff_at(account)
+
+      trial = insert(:account, cutoff_at: Timex.now())
+      insert(:platform_subscription, account: trial, external_id: "sub_id", plan: build(:platform_plan, trial: true))
+      assert Payments.cutoff_at(trial)
+    end
+
+    test "unfinished stripe subscriptions don't lift the cutoff" do
+      account = insert(:account, cutoff_at: Timex.now())
+      insert(:platform_subscription, account: account, external_id: "sub_id", status: :open)
+      assert Payments.cutoff_at(account)
+    end
+
+    test "accounts with billing enabled are not cut off" do
+      account = insert(:account, cutoff_at: Timex.now())
+      insert(:platform_subscription, account: account, external_id: "sub_id", status: :current)
+      refute Payments.cutoff_at(account)
+
+      enterprise = insert(:account, cutoff_at: Timex.now())
+      insert(:platform_subscription, account: enterprise, plan: build(:platform_plan, enterprise: true))
+      refute Payments.cutoff_at(enterprise)
+    end
+
+    test "paying accounts are cut off as soon as they go delinquent" do
+      delinquent_at = Timex.now() |> Timex.shift(minutes: -5)
+      account = insert(:account, delinquent_at: delinquent_at)
+      insert(:platform_subscription, account: account, external_id: "sub_id", status: :delinquent)
+
+      assert Timex.equal?(Payments.cutoff_at(account), delinquent_at)
+    end
+
+    test "paying off a delinquency restores access" do
+      account = insert(:account, delinquent_at: Timex.now(), billing_customer_id: "cus_id")
+      insert(:platform_subscription, account: account, external_id: "sub_id", status: :delinquent)
+
+      {:ok, account} = Payments.toggle_delinquent("cus_id", nil)
+
+      refute Payments.cutoff_at(account)
+    end
   end
 end

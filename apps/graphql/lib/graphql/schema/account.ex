@@ -94,6 +94,10 @@ defmodule GraphQl.Schema.Account do
     field :billing_address,      :address
     field :trialed,              :boolean
 
+    field :cutoff_at, :datetime,
+      description: "when this account's ai usage was cut off: after exhausting its trial usage without enabling billing, or as soon as it went delinquent",
+      resolve: fn account, _, _ -> {:ok, Core.Services.Payments.cutoff_at(account)} end
+
     field :consumer_email_domains, list_of(:string), resolve: fn
       _, _, _ -> {:ok, Core.Schema.DomainMapping.restricted()}
     end

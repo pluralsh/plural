@@ -612,6 +612,8 @@ defmodule Core.Services.Payments do
 
   # only users associated with a console cluster in the account can report usage, so ordinary members can't invent charges
   defp ensure_cluster_access(%User{} = user) do
+    # Cluster.for_user needs the user's groups and account loaded
+    user = Core.Repo.preload(user, [:groups, :account])
     case Core.Repo.exists?(Cluster.for_user(user)) do
       true -> :ok
       false -> {:error, "you must be associated with a console cluster to report ai usage"}

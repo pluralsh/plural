@@ -12,13 +12,20 @@ usage turns into credits, and the Stripe setup that prices those credits and cut
    (see "Credits" below). It buffers the credits per node, and every minute it reports whole credits to the
    `recordAiUsage` mutation. Fractions of a credit stay in the buffer for the next report.
 3. **Plural sends each line item to its own Stripe meter** as a meter event for the account's Stripe customer.
-   Trial accounts without a customer get one created. Each event is identified by `{report id}:{line item}`,
-   so Stripe dedupes reports that a console retries.
+   Trial accounts without a customer get one created. Each event is identified by
+   `{customer id}:{report id}:{line item}`, so Stripe dedupes reports that a console retries. The customer prefix
+   matters because Stripe enforces identifier uniqueness across the whole Stripe account, so report ids from
+   different accounts must not collide. Only users associated with one of the account's clusters (owners,
+   impersonators of an owner, and the account's root user and admins) can report usage, and negative credits
+   are rejected.
 4. **The metered price for each line item invoices the meter.** Every Stripe-backed subscription carries those
-   prices: new checkouts include them, and `Core.Services.Payments.backfill_ai_items/0` adds them to existing subscriptions (see "Backfill" below).
+   prices: new checkouts and `createPlatformSubscription` include them, and
+   `Core.Services.Payments.backfill_ai_items/0` adds them to existing subscriptions (see "Backfill" below).
 5. **Accounts get cut off in two cases**, both exposed as `Account.cutoffAt`:
    - **Trial exhausted:** a Stripe usage alert fires and Plural sets the account's `cutoff_at`. This applies
-     until the account has a paid subscription or an enterprise plan.
+     until the account has a paid subscription or an enterprise plan. A subscription counts as paid only once
+     Stripe reports it `active`. Plural reads the status when it links a checkout or backfilled subscription,
+     then keeps it current from `customer.subscription.*` webhooks.
    - **Delinquent:** an invoice payment failed. This applies immediately, with none of the 14-day grace other
      paid features get, because usage keeps generating real token spend while invoices go unpaid. It lasts
      until an invoice is paid, which clears `delinquent_at`.

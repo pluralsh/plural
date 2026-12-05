@@ -1135,10 +1135,10 @@ defmodule Core.Services.PaymentsTest do
       assert account.billing_customer_id == "cus_id"
     end
 
-    test "it keeps an existing status if stripe can't be reached" do
+    test "it fails rather than keep a stale status if stripe can't be reached" do
       account = insert(:account)
       user = insert(:user, account: account)
-      insert(:platform_subscription, account: account, status: :current)
+      existing = insert(:platform_subscription, account: account, external_id: "sub_old", status: :current)
       pro_plan()
       expect(Stripe.Checkout.Session, :retrieve, fn "session_id" ->
         {:ok, %Stripe.Checkout.Session{customer: "cus_id", subscription: "sub_id"}}
@@ -1147,10 +1147,11 @@ defmodule Core.Services.PaymentsTest do
         {:error, %Stripe.Error{source: :stripe, code: :network_error, message: "down"}}
       end)
 
-      {:ok, subscription} = Payments.finalize_checkout("session_id", user)
+      {:error, error} = Payments.finalize_checkout("session_id", user)
 
-      assert subscription.external_id == "sub_id"
-      assert subscription.status == :current
+      assert is_binary(error)
+      assert refetch(existing).external_id == "sub_old"
+      refute refetch(account).billing_customer_id
     end
 
     test "it will finalize even if a subscription exists" do
@@ -1284,9 +1285,9 @@ defmodule Core.Services.PaymentsTest do
       insert(:cluster, account: account, owner: user)
 
       expect(Stripe.API, :request, 2, fn
-        %{event_name: "plural_ai_input_credits", identifier: "report-1:input", payload: %{stripe_customer_id: "cus_id", value: 2}},
+        %{event_name: "plural_ai_input_credits", identifier: "cus_id:report-1:input", payload: %{stripe_customer_id: "cus_id", value: 2}},
           :post, "/v1/billing/meter_events", %{}, _ -> {:ok, %{}}
-        %{event_name: "plural_ai_reasoning_credits", identifier: "report-1:reasoning", payload: %{stripe_customer_id: "cus_id", value: 3}},
+        %{event_name: "plural_ai_reasoning_credits", identifier: "cus_id:report-1:reasoning", payload: %{stripe_customer_id: "cus_id", value: 3}},
           :post, "/v1/billing/meter_events", %{}, _ -> {:ok, %{}}
       end)
 
@@ -1299,8 +1300,8 @@ defmodule Core.Services.PaymentsTest do
       insert(:cluster, account: account, owner: user)
 
       expect(Stripe.API, :request, 2, fn
-        %{identifier: "report-1:input"}, _, _, _, _ -> {:ok, %{}}
-        %{identifier: "report-1:output"}, _, _, _, _ -> {:error, %Stripe.Error{source: :stripe, code: :network_error, message: "down"}}
+        %{identifier: "cus_id:report-1:input"}, _, _, _, _ -> {:ok, %{}}
+        %{identifier: "cus_id:report-1:output"}, _, _, _, _ -> {:error, %Stripe.Error{source: :stripe, code: :network_error, message: "down"}}
       end)
 
       {:error, _} = Payments.record_ai_usage(%{id: "report-1", input: 1, output: 1}, user)
@@ -1329,6 +1330,15 @@ defmodule Core.Services.PaymentsTest do
       reject(Stripe.API, :request, 5)
 
       {:error, _} = Payments.record_ai_usage(%{id: "report-1", input: 1, output: 0}, user)
+    end
+
+    test "it rejects negative credits" do
+      account = insert(:account, billing_customer_id: "cus_id")
+      user = insert(:user, account: account)
+      insert(:cluster, account: account, owner: user)
+      reject(Stripe.API, :request, 5)
+
+      {:error, _} = Payments.record_ai_usage(%{id: "report-1", input: 2, output: -1}, user)
     end
 
     test "it will ignore empty reports" do

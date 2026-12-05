@@ -6,7 +6,7 @@ defmodule Core.Stripe.Handler do
 
   @impl true
   def handle_event(%Stripe.Event{type: e, data: %{object: %Stripe.Subscription{id: id, status: status}}}) when e in @sub_events do
-    Payments.update_subscription_status(%{status: to_plural_status(status)}, id)
+    Payments.update_subscription_status(%{status: Payments.plural_status(status)}, id)
   end
 
   def handle_event(%Stripe.Event{type: "invoice.payment_failed", data: %{object: %Stripe.Invoice{customer: id}}}),
@@ -23,12 +23,11 @@ defmodule Core.Stripe.Handler do
 
   def handle_event(_), do: :ok
 
-  # stripity_stripe has no struct for `billing.alert_triggered`, so it's left as a string-keyed map
+  # stripity_stripe has no struct for `billing.alert.triggered`, so it's left as a string-keyed map
   defp get(map, key), do: Map.get(map, key) || Map.get(map, to_string(key))
 
   defp alert_id(id) when is_binary(id), do: id
   defp alert_id(%{} = alert), do: get(alert, :id)
   defp alert_id(_), do: nil
 
-  defp to_plural_status(status), do: Payments.plural_status(status)
 end

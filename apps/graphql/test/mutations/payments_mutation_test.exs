@@ -596,8 +596,8 @@ defmodule GraphQl.PaymentsMutationsTest do
       user = insert(:user, account: build(:account, billing_customer_id: "cus_id"))
       insert(:cluster, account: user.account, owner: user)
       expect(Stripe.API, :request, 2, fn
-        %{identifier: "report:input", payload: %{stripe_customer_id: "cus_id", value: 2}}, :post, _, _, _ -> {:ok, %{}}
-        %{identifier: "report:output", payload: %{stripe_customer_id: "cus_id", value: 1}}, :post, _, _, _ -> {:ok, %{}}
+        %{identifier: "cus_id:report:input", payload: %{stripe_customer_id: "cus_id", value: 2}}, :post, _, _, _ -> {:ok, %{}}
+        %{identifier: "cus_id:report:output", payload: %{stripe_customer_id: "cus_id", value: 1}}, :post, _, _, _ -> {:ok, %{}}
       end)
 
       {:ok, %{data: %{"recordAiUsage" => 3}}} = run_query("""

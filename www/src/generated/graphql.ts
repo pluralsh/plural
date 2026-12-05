@@ -37,6 +37,8 @@ export type Account = {
   billingCustomerId?: Maybe<Scalars['String']['output']>;
   clusterCount?: Maybe<Scalars['String']['output']>;
   consumerEmailDomains?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  /** when this account's ai usage was cut off: after exhausting its trial usage without enabling billing, or as soon as it went delinquent */
+  cutoffAt?: Maybe<Scalars['DateTime']['output']>;
   delinquentAt?: Maybe<Scalars['DateTime']['output']>;
   domainMappings?: Maybe<Array<Maybe<DomainMapping>>>;
   grandfatheredUntil?: Maybe<Scalars['DateTime']['output']>;
@@ -104,6 +106,18 @@ export type AddressAttributes = {
   name?: InputMaybe<Scalars['String']['input']>;
   state?: InputMaybe<Scalars['String']['input']>;
   zip: Scalars['String']['input'];
+};
+
+/** ai usage from a plural cloud console, in credits of 1m tokens normalized to the benchmark model's price */
+export type AiUsageAttributes = {
+  /** an idempotency key for this report, retries must reuse it */
+  id: Scalars['String']['input'];
+  /** input token credits used */
+  input: Scalars['Int']['input'];
+  /** output (non-reasoning) token credits used */
+  output: Scalars['Int']['input'];
+  /** reasoning token credits used */
+  reasoning?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type AppLink = {
@@ -3045,6 +3059,8 @@ export type RootMutationType = {
   realizeInvite?: Maybe<User>;
   realizeResetToken?: Maybe<Scalars['Boolean']['output']>;
   rebootShell?: Maybe<CloudShell>;
+  /** records ai token usage for the current user's account, returning the credits charged */
+  recordAiUsage?: Maybe<Scalars['Int']['output']>;
   release?: Maybe<Scalars['Boolean']['output']>;
   releaseLock?: Maybe<ApplyLock>;
   resetInstallations?: Maybe<Scalars['Int']['output']>;
@@ -3654,6 +3670,11 @@ export type RootMutationTypeRealizeInviteArgs = {
 export type RootMutationTypeRealizeResetTokenArgs = {
   attributes: ResetTokenRealization;
   id: Scalars['ID']['input'];
+};
+
+
+export type RootMutationTypeRecordAiUsageArgs = {
+  attributes: AiUsageAttributes;
 };
 
 

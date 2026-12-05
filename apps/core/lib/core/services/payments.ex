@@ -1,6 +1,7 @@
 defmodule Core.Services.Payments do
   use Core.Services.Base
   use Nebulex.Caching
+  require Logger
   import Core.Policies.Payments
 
   alias Core.PubSub
@@ -710,6 +711,28 @@ defmodule Core.Services.Payments do
     end
   end
   def ensure_ai_items(_), do: {:ok, []}
+
+  @doc """
+  Backfills the ai credit metered prices onto every stripe-backed platform subscription.  Idempotent, meant to be run
+  manually (eg from a release remote shell) once the prices are configured.  Returns the number of subscriptions
+  updated and the number that failed.
+  """
+  @spec backfill_ai_items() :: %{updated: integer, failed: integer}
+  def backfill_ai_items() do
+    PlatformSubscription.stripe()
+    |> PlatformSubscription.ordered(asc: :id)
+    |> Core.Repo.stream(method: :keyset)
+    |> Core.throttle(count: 50, pause: :timer.seconds(1))
+    |> Enum.reduce(%{updated: 0, failed: 0}, fn sub, acc ->
+      case ensure_ai_items(sub) do
+        {:ok, []} -> acc
+        {:ok, _} -> Map.update!(acc, :updated, & &1 + 1)
+        err ->
+          Logger.error "failed to add ai line items for account #{sub.account_id}: #{inspect(err)}"
+          Map.update!(acc, :failed, & &1 + 1)
+      end
+    end)
+  end
 
   defp item_price(%{price: %{id: id}}), do: id
   defp item_price(_), do: nil

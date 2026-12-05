@@ -15,7 +15,7 @@ usage turns into credits, and the Stripe setup that prices those credits and cut
    Trial accounts without a customer get one created. Each event is identified by `{report id}:{line item}`,
    so Stripe dedupes reports that a console retries.
 4. **The metered price for each line item invoices the meter.** Every Stripe-backed subscription carries those
-   prices: new checkouts include them, and the `Task.AiBilling` cron adds them to existing subscriptions daily.
+   prices: new checkouts include them, and `Core.Services.Payments.backfill_ai_items/0` adds them to existing subscriptions (see "Backfill" below).
 5. **Accounts get cut off in two cases**, both exposed as `Account.cutoffAt`:
    - **Trial exhausted:** a Stripe usage alert fires and Plural sets the account's `cutoff_at`. This applies
      until the account has a paid subscription or an enterprise plan.
@@ -169,9 +169,10 @@ These map to the `AI_{INPUT,OUTPUT,REASONING}_METER_NAME`, `AI_{INPUT,OUTPUT,REA
 
 ### 6. Backfill existing subscriptions
 
-The `plrl-ai-billing` cron (`Task.AiBilling`) runs daily and is idempotent. It adds any missing AI price to
-every subscription that has a Stripe id. Run it once by hand after the prices are configured, so existing
-customers are invoiced from the start. Usage reported before a subscription has the price isn't invoiced.
+Once the prices are configured, run `Core.Services.Payments.backfill_ai_items/0` once by hand during deployment
+(eg from a remote shell on the api pod). It is idempotent: it adds any missing AI price to every subscription
+that has a Stripe id, and returns `%{updated: n, failed: n}` (failures are logged; re-run to retry). Usage
+reported before a subscription has the price isn't invoiced.
 
 ## Stripe metering limits that matter here
 

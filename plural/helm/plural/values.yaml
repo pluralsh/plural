@@ -215,10 +215,6 @@ crons:
   cronModule: Task.Metering
   cronTab: "30 1 * * *"
   envVars: []
-- cronName: plrl-ai-billing
-  cronModule: Task.AiBilling
-  cronTab: "0 2 * * *"
-  envVars: []
 - cronName: plrl-digest
   cronModule: Digest.Pending
   cronTab: "0 12 * * 1"

@@ -48,6 +48,70 @@ defmodule Core.Services.UsersTest do
 
       assert_receive {:event, %PubSub.UserCreated{item: ^user}}
     end
+
+    test "it will ignore admin roles on signup" do
+      account = insert(:account)
+      insert(:domain_mapping, account: account, domain: "example.com")
+
+      {:ok, user} = Users.create_user(%{
+        name: "some user",
+        password: "superstrongpassword",
+        email: "something@example.com",
+        roles: %{admin: true}
+      })
+
+      assert user.account_id == account.id
+      refute user.roles && user.roles.admin
+    end
+
+    test "it will not create users on sso-enabled domains outside of sso" do
+      account = insert(:account)
+      insert(:domain_mapping, account: account, domain: "example.com", enable_sso: true, workos_connection_id: "conn_id")
+
+      {:error, "your organization requires you to log in with sso"} = Users.create_user(%{
+        name: "some user",
+        password: "superstrongpassword",
+        email: "something@example.com"
+      })
+
+      refute Users.get_user_by_email("something@example.com")
+    end
+
+    test "it will match sso-enabled domains case-insensitively" do
+      account = insert(:account)
+      insert(:domain_mapping, account: account, domain: "example.com", enable_sso: true, workos_connection_id: "conn_id")
+
+      {:error, _} = Users.create_user(%{
+        name: "some user",
+        password: "superstrongpassword",
+        email: "something@EXAMPLE.com"
+      })
+
+      refute Users.get_user_by_email("something@EXAMPLE.com")
+    end
+
+    test "it will not create users on sso-enabled domains with oauth" do
+      insert(:domain_mapping, domain: "example.com", enable_sso: true, workos_connection_id: "conn_id")
+
+      {:error, _} = Users.create_user(%{
+        name: "some user",
+        password: "superstrongpassword",
+        email: "something@example.com"
+      }, :google)
+    end
+
+    test "it will create users on sso-enabled domains via sso and add them to the account" do
+      account = insert(:account)
+      insert(:domain_mapping, account: account, domain: "example.com", enable_sso: true, workos_connection_id: "conn_id")
+
+      {:ok, user} = Users.create_user(%{
+        name: "some user",
+        password: "superstrongpassword",
+        email: "something@example.com"
+      }, :sso)
+
+      assert user.account_id == account.id
+    end
   end
 
   describe "#create_publisher" do
@@ -411,6 +475,18 @@ defmodule Core.Services.UsersTest do
 
       {:error, _} = Users.login_user(user.email, "verystrongpassword")
     end
+
+    test "You cannot password login on an sso-enabled domain" do
+      account = insert(:account)
+      user = insert(:user,
+        account: account,
+        email: "someone@example.com",
+        password_hash: Argon2.hash_pwd_salt("verystrongpassword")
+      )
+      insert(:domain_mapping, account: account, domain: "example.com", enable_sso: true, workos_connection_id: "conn_id")
+
+      {:error, "your organization requires you to log in with sso"} = Users.login_user(user.email, "verystrongpassword")
+    end
   end
 
   describe "#passwordless_login/1" do
@@ -684,6 +760,31 @@ defmodule Core.Services.UsersTest do
       {:ok, upd} = Users.bootstrap_user(:sso, %{email: user.email})
 
       assert upd.id == user.id
+    end
+
+    test "it will create new users on sso-enabled domains via sso" do
+      account = insert(:account)
+      insert(:domain_mapping, account: account, domain: "example.com", enable_sso: true, workos_connection_id: "conn_id")
+
+      {:ok, user} = Users.bootstrap_user(:sso, %{email: "someone@example.com", name: "New User"})
+
+      assert user.email == "someone@example.com"
+      assert user.account_id == account.id
+    end
+
+    test "it will not create new users on sso-enabled domains via oauth" do
+      insert(:domain_mapping, domain: "example.com", enable_sso: true, workos_connection_id: "conn_id")
+
+      {:error, _} = Users.bootstrap_user(:google, %{email: "someone@example.com", name: "New User"})
+
+      refute Users.get_user_by_email("someone@example.com")
+    end
+
+    test "it will not log in existing users on sso-enabled domains via oauth" do
+      user = insert(:user, email: "someone@example.com", login_method: :google)
+      insert(:domain_mapping, domain: "example.com", enable_sso: true, workos_connection_id: "conn_id")
+
+      {:error, _} = Users.bootstrap_user(:google, %{email: user.email})
     end
   end
 

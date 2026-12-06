@@ -41,10 +41,14 @@ defmodule Core.OAuth.Gitlab do
 
   defp construct_user(client, user) do
     case OAuth2.Client.get(client, url("/user/emails")) do
-      {:ok, %OAuth2.Response{body: [%{"email" => email} | _]}} ->
-        build_user(user)
-        |> Map.put(:email, email)
-        |> ok()
+      {:ok, %OAuth2.Response{body: [_ | _] = emails}} ->
+        case Enum.find(emails, &is_binary(&1["confirmed_at"])) do
+          %{"email" => email} ->
+            build_user(user)
+            |> Map.put(:email, email)
+            |> ok()
+          _ -> {:error, :no_verified_email}
+        end
       _ -> {:error, :no_email}
     end
   end

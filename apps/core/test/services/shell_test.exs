@@ -25,7 +25,7 @@ defmodule Core.Services.ShellTest do
 
       expect(OAuth2.Client, :get, 2, fn
         _, "/user" -> {:ok, %OAuth2.Response{body: %{"name" => "name"}}}
-        _, "/user/emails" -> {:ok, %OAuth2.Response{body: [%{"primary" => true, "email" => "me@example.com"}]}}
+        _, "/user/emails" -> {:ok, %OAuth2.Response{body: [%{"primary" => true, "verified" => true, "email" => "me@example.com"}]}}
       end)
 
       expect(Core.Clients.Vault, :write, fn _, _ -> {:ok, %{}} end)
@@ -149,7 +149,7 @@ defmodule Core.Services.ShellTest do
 
       expect(OAuth2.Client, :get, 2, fn
         _, "/api/v4/user" -> {:ok, %OAuth2.Response{body: %{"name" => "name"}}}
-        _, "/api/v4/user/emails" -> {:ok, %OAuth2.Response{body: [%{"primary" => true, "email" => "me@example.com"}]}}
+        _, "/api/v4/user/emails" -> {:ok, %OAuth2.Response{body: [%{"email" => "me@example.com", "confirmed_at" => "2024-01-01T00:00:00Z"}]}}
       end)
 
       expect(Core.Clients.Vault, :write, fn _, _ -> {:ok, %{}} end)

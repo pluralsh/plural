@@ -45,11 +45,14 @@ defmodule Core.OAuth.Github do
   defp construct_user(client, user) do
     case OAuth2.Client.get(client, "/user/emails") do
       {:ok, %OAuth2.Response{body: [_ | _] = emails}} ->
-        %{"email" => email} = Enum.find(emails, & &1["primary"])
-        build_user(user)
-        |> Map.put(:email, email)
-        |> add_name(user)
-        |> ok()
+        case Enum.find(emails, & &1["primary"] && &1["verified"]) do
+          %{"email" => email} ->
+            build_user(user)
+            |> Map.put(:email, email)
+            |> add_name(user)
+            |> ok()
+          _ -> {:error, :no_verified_email}
+        end
       _ -> {:error, :no_email}
     end
   end

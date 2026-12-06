@@ -59,14 +59,29 @@ defmodule Core.Services.Accounts do
   def get_domain_mapping(domain),
     do: Core.Repo.get_by(DomainMapping, domain: domain)
 
-  def get_mapping_for_email(email) do
+  def get_mapping_for_email(email) when is_binary(email) do
     case String.split(email, "@") do
       [_, domain] ->
-        get_domain_mapping(domain)
+        DomainMapping.for_domain_insensitive(domain)
+        |> Core.Repo.one()
         |> Core.Repo.preload([:account])
       _ -> nil
     end
   end
+  def get_mapping_for_email(_), do: nil
+
+  @doc """
+  Whether users with this email can only be created or log in through the account's sso connection
+  """
+  @spec sso_enforced?(binary | nil) :: boolean
+  def sso_enforced?(email) do
+    case get_mapping_for_email(email) do
+      %DomainMapping{enable_sso: true} -> true
+      _ -> false
+    end
+  end
+
+  def sso_required_error(), do: {:error, "your organization requires you to log in with sso"}
 
   @doc """
   Creates a fresh account for the user, making him the root user. Returns everything to caller
@@ -525,7 +540,11 @@ defmodule Core.Services.Accounts do
     |> add_operation(:user, fn _ ->
       case invite do
         %{user: %User{} = user} -> {:ok, user}
-        _ -> {:ok, %User{email: invite.email}}
+        %{email: email} ->
+          case sso_enforced?(email) do
+            true -> sso_required_error()
+            false -> {:ok, %User{email: email}}
+          end
       end
     end)
     |> add_operation(:upsert, fn %{user: user} ->

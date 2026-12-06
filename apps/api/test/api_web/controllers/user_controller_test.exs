@@ -15,6 +15,32 @@ defmodule ApiWeb.UserControllerTest do
       assert result["email"] == "someone@example.com"
       refute result["password"]
     end
+
+    test "It will not create users on sso-enabled domains", %{conn: conn} do
+      insert(:domain_mapping, domain: "example.com", enable_sso: true, workos_connection_id: "conn_id")
+      path = Routes.user_path(conn, :create)
+
+      conn = post(conn, path, %{email: "someone@example.com", name: "Some User", password: "verystrongpwd"})
+
+      assert conn.status >= 400
+      assert get_resp_header(conn, "authorization") == []
+      refute Users.get_user_by_email("someone@example.com")
+    end
+
+    test "It will not grant admin roles", %{conn: conn} do
+      account = insert(:account)
+      insert(:domain_mapping, account: account, domain: "example.com")
+      path = Routes.user_path(conn, :create)
+
+      result =
+        conn
+        |> post(path, %{email: "someone@example.com", name: "Some User", password: "verystrongpwd", roles: %{admin: true}})
+        |> json_response(200)
+
+      user = Users.get_user!(result["id"])
+      assert user.account_id == account.id
+      refute user.roles && user.roles.admin
+    end
   end
 
   describe "#login" do
@@ -34,6 +60,21 @@ defmodule ApiWeb.UserControllerTest do
 
       assert result["email"] == "someone@example.com"
       refute result["password"]
+    end
+
+    test "Users on sso-enabled domains cannot log in by password", %{conn: conn} do
+      path = Routes.user_path(conn, :login)
+      {:ok, _} = Core.Services.Users.create_user(%{
+        email: "someone@example.com",
+        name: "Some User",
+        password: "verystrongpwd"
+      })
+      insert(:domain_mapping, domain: "example.com", enable_sso: true, workos_connection_id: "conn_id")
+
+      conn = post(conn, path, %{email: "someone@example.com", password: "verystrongpwd"})
+
+      assert conn.status >= 400
+      assert get_resp_header(conn, "authorization") == []
     end
   end
 

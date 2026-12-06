@@ -20,6 +20,11 @@ defmodule Core.Schema.DomainMapping do
     from(dm in query, where: dm.domain in ^domains)
   end
 
+  def for_domain_insensitive(query \\ __MODULE__, domain) do
+    domain = String.downcase(domain)
+    from(dm in query, where: fragment("lower(?)", dm.domain) == ^domain, limit: 1)
+  end
+
   def for_connection(query \\ __MODULE__, conn_id) do
     from(dm in query, where: dm.workos_connection_id == ^conn_id)
   end

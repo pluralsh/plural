@@ -269,6 +269,44 @@ defmodule GraphQl.UserMutationTest do
       assert signup["account"]["name"] == "account"
     end
 
+    test "it will not grant admin on signup" do
+      Core.Services.Audits.set_context(%Core.Schema.AuditContext{ip: "10.0.0.1"})
+      account = insert(:account)
+      insert(:domain_mapping, account: account, domain: "example.com")
+
+      {:ok, %{data: %{"signup" => signup}}} = run_query("""
+        mutation Signup($attributes: UserAttributes!) {
+          signup(attributes: $attributes) { id }
+        }
+      """, %{"attributes" => %{
+        "email" => "someone@example.com",
+        "password" => "super strong password",
+        "name" => "Some User",
+        "roles" => %{"admin" => true}
+      }})
+
+      user = Core.Services.Users.get_user!(signup["id"])
+      assert user.account_id == account.id
+      refute user.roles && user.roles.admin
+    end
+
+    test "it will not sign up users on sso-enabled domains" do
+      Core.Services.Audits.set_context(%Core.Schema.AuditContext{ip: "10.0.0.2"})
+      insert(:domain_mapping, domain: "example.com", enable_sso: true, workos_connection_id: "conn_id")
+
+      {:ok, %{errors: [%{message: "your organization requires you to log in with sso"}]}} = run_query("""
+        mutation Signup($attributes: UserAttributes!) {
+          signup(attributes: $attributes) { id }
+        }
+      """, %{"attributes" => %{
+        "email" => "someone@example.com",
+        "password" => "super strong password",
+        "name" => "Some User"
+      }})
+
+      refute Core.Services.Users.get_user_by_email("someone@example.com")
+    end
+
     test "it can create a user by invite" do
       invite = insert(:invite, email: "mjg@plural.sh")
       {:ok, %{data: %{"signup" => signup}}} = run_query("""

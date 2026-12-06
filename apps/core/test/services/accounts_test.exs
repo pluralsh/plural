@@ -521,6 +521,30 @@ defmodule Core.Services.AccountsTest do
       assert_receive {:event, %PubSub.UserCreated{item: ^user}}
     end
 
+    test "it will not create new users on sso-enabled domains", %{user: user, account: account} do
+      insert(:domain_mapping, account: account, domain: "sso.com", enable_sso: true, workos_connection_id: "conn_id")
+      {:ok, invite} = Accounts.create_invite(%{email: "someone@sso.com"}, user)
+
+      {:error, "your organization requires you to log in with sso"} = Accounts.realize_invite(%{
+        password: "some long password",
+        name: "Some User"
+      }, invite.secure_id)
+
+      refute Core.Services.Users.get_user_by_email("someone@sso.com")
+      assert refetch(invite)
+    end
+
+    test "existing users on sso-enabled domains can still accept invites", %{user: user, account: account} do
+      existing = insert(:user, email: "someone@sso.com")
+      insert(:domain_mapping, domain: "sso.com", enable_sso: true, workos_connection_id: "conn_id")
+      {:ok, invite} = Accounts.create_invite(%{email: existing.email}, user)
+
+      {:ok, accepted} = Accounts.realize_invite(%{name: "Some User"}, invite.secure_id)
+
+      assert accepted.id == existing.id
+      assert accepted.account_id == account.id
+    end
+
     test "it will block realizing invites on user limit", %{user: user, account: account} do
       {:ok, invite} = Accounts.create_invite(%{email: "some@example.com"}, user)
       {:ok, _} = update_record(account, %{user_count: 5})

@@ -25,8 +25,10 @@ defmodule Core.OAuth.Google do
 
   def get_user(client) do
     case OAuth2.Client.get(client, "https://www.googleapis.com/oauth2/v3/userinfo") do
-      {:ok, %OAuth2.Response{body: user}} ->
+      {:ok, %OAuth2.Response{body: %{"email_verified" => true} = user}} ->
         {:ok, build_user(user)}
+      {:ok, %OAuth2.Response{}} ->
+        {:error, :no_verified_email}
       {:error, %OAuth2.Response{status_code: 401, body: body}} ->
         Logger.error("Unauthorized token, #{inspect(body)}")
         {:error, :unauthorized}

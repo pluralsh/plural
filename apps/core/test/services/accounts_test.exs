@@ -534,6 +534,26 @@ defmodule Core.Services.AccountsTest do
       assert refetch(invite)
     end
 
+    test "invites sent before a user's first sso login can be accepted after it", %{user: user, account: account} do
+      insert(:domain_mapping, account: account, domain: "sso.com", enable_sso: true, workos_connection_id: "conn_id")
+      group = insert(:group, account: account)
+      {:ok, invite} = Accounts.create_invite(%{
+        email: "someone@sso.com",
+        admin: true,
+        invite_groups: [%{group_id: group.id}]
+      }, user)
+      refute invite.user_id
+
+      {:ok, sso_user} = Core.Services.Users.bootstrap_user(:sso, %{email: "someone@sso.com", name: "Some User"})
+      {:ok, accepted} = Accounts.realize_invite(%{}, invite.secure_id)
+
+      assert accepted.id == sso_user.id
+      assert accepted.account_id == account.id
+      assert accepted.roles.admin
+      assert member?(accepted, group)
+      refute refetch(invite)
+    end
+
     test "existing users on sso-enabled domains can still accept invites", %{user: user, account: account} do
       existing = insert(:user, email: "someone@sso.com")
       insert(:domain_mapping, domain: "sso.com", enable_sso: true, workos_connection_id: "conn_id")
@@ -901,6 +921,29 @@ defmodule Core.Services.AccountsTest do
 
       assert mapping.domain == "example.com"
       assert mapping.account_id == account.id
+    end
+
+    test "it will normalize the domain to lowercase" do
+      account = insert(:account)
+
+      {:ok, mapping} = Accounts.add_domain_mapping("Example.COM", account.id)
+
+      assert mapping.domain == "example.com"
+      assert Accounts.get_mapping_for_email("someone@EXAMPLE.com").id == mapping.id
+    end
+
+    test "it will not allow mappings that differ only by case" do
+      {:ok, _} = Accounts.add_domain_mapping("example.com", insert(:account).id)
+
+      {:error, %Ecto.Changeset{}} = Accounts.add_domain_mapping("EXAMPLE.com", insert(:account).id)
+    end
+
+    test "the database rejects case variants even if the changeset is bypassed" do
+      insert(:domain_mapping, domain: "example.com")
+
+      assert_raise Ecto.ConstraintError, fn ->
+        insert(:domain_mapping, domain: "EXAMPLE.com")
+      end
     end
   end
 end

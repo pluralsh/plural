@@ -56,14 +56,15 @@ defmodule Core.Services.Accounts do
   def get_oauth_integration!(service, account_id),
     do: Core.Repo.get_by!(OAuthIntegration, service: service, account_id: account_id)
 
-  def get_domain_mapping(domain),
-    do: Core.Repo.get_by(DomainMapping, domain: domain)
+  def get_domain_mapping(domain) do
+    DomainMapping.for_domain_insensitive(domain)
+    |> Core.Repo.one()
+  end
 
   def get_mapping_for_email(email) when is_binary(email) do
     case String.split(email, "@") do
       [_, domain] ->
-        DomainMapping.for_domain_insensitive(domain)
-        |> Core.Repo.one()
+        get_domain_mapping(domain)
         |> Core.Repo.preload([:account])
       _ -> nil
     end
@@ -131,8 +132,8 @@ defmodule Core.Services.Accounts do
     end)
     |> add_operation(:domain_mappings, fn
       %{db: %Account{domain_mappings: [_ | _] = mappings} = account} ->
-        email_domain = User.domain(user)
-        case {Enum.all?(mappings, fn %DomainMapping{domain: domain} -> domain == email_domain end), !!user.email_confirmed} do
+        email_domain = user |> User.domain() |> String.downcase()
+        case {Enum.all?(mappings, fn %DomainMapping{domain: domain} -> String.downcase(domain) == email_domain end), !!user.email_confirmed} do
           {true, false} -> {:error, "you must confirm your email to modify domain mappings"}
           {true, _} -> {:ok, account}
           {_, _} -> {:error, "you cannot create a domain mapping that does not match your email domain"}
@@ -147,8 +148,8 @@ defmodule Core.Services.Accounts do
   """
   @spec add_domain_mapping(binary, binary) :: {:ok, DomainMapping.t} | {:error, term}
   def add_domain_mapping(domain, account_id) do
-    %DomainMapping{account_id: account_id, domain: domain}
-    |> DomainMapping.changeset()
+    %DomainMapping{account_id: account_id}
+    |> DomainMapping.changeset(%{domain: domain})
     |> Core.Repo.insert()
   end
 
@@ -541,9 +542,10 @@ defmodule Core.Services.Accounts do
       case invite do
         %{user: %User{} = user} -> {:ok, user}
         %{email: email} ->
-          case sso_enforced?(email) do
-            true -> sso_required_error()
-            false -> {:ok, %User{email: email}}
+          case {Users.get_user_by_email(email), sso_enforced?(email)} do
+            {%User{} = user, _} -> {:ok, Core.Repo.preload(user, [:account])}
+            {nil, true} -> sso_required_error()
+            {nil, false} -> {:ok, %User{email: email}}
           end
       end
     end)

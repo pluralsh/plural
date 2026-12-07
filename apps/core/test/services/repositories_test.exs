@@ -591,6 +591,17 @@ defmodule Core.Services.RepositoriesTest do
       assert_receive {:event, %PubSub.OIDCProviderCreated{item: ^oidc}}
     end
 
+    test "redirect uris are optional" do
+      installation = insert(:installation)
+      expect(HTTPoison, :post, fn _, _, _ ->
+        {:ok, %{status_code: 200, body: Jason.encode!(%{client_id: "123", client_secret: "secret"})}}
+      end)
+
+      {:ok, oidc} = Repositories.create_oidc_provider(%{auth_method: :basic}, installation.id, installation.user)
+
+      assert oidc.client_id == "123"
+    end
+
     test "it will propagate a service accounts bindings" do
       account = insert(:account)
       sa = insert(:user, service_account: true, account: account)

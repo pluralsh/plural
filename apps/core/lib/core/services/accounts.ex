@@ -1,5 +1,7 @@
 defmodule Core.Services.Accounts do
   use Core.Services.Base
+  import Ecto.Query, only: [from: 2]
+  require Logger
   import Core.Policies.Account
   alias Core.PubSub
   alias Core.Services.{Users, Payments}
@@ -742,8 +744,38 @@ defmodule Core.Services.Accounts do
   @spec upsert_group_member(binary, binary) :: group_member_resp
   def upsert_group_member(group_id, user_id) do
     case Core.Repo.get_by(GroupMember, user_id: user_id, group_id: group_id) do
-      nil -> Core.Repo.insert(%GroupMember{group_id: group_id, user_id: user_id})
+      nil ->
+        %GroupMember{group_id: group_id}
+        |> GroupMember.changeset(%{user_id: user_id})
+        |> Core.Repo.insert()
       %GroupMember{} = gm -> {:ok, gm}
+    end
+  end
+
+  @doc """
+  Finds every group membership where the user is not in the group's account and deletes it.  Meant to be run
+  manually from a remote console, eg:
+
+      Core.Services.Accounts.remove_cross_account_group_members(dry_run: true)  # only report them
+      Core.Services.Accounts.remove_cross_account_group_members()
+
+  Returns the `GroupMember`s that were (or, for a dry run, would be) removed.  This deletes the rows directly, so no
+  `GroupMemberDeleted` events are published: users' cached logins may keep the old groups until they refresh.
+  """
+  @spec remove_cross_account_group_members(keyword) :: [GroupMember.t]
+  def remove_cross_account_group_members(opts \\ []) do
+    found = GroupMember.cross_account() |> GroupMember.ordered() |> Core.Repo.all()
+
+    Enum.each(found, fn %GroupMember{group_id: gid, user_id: uid} ->
+      Logger.info "#{if opts[:dry_run], do: "[dry run] would remove", else: "removing"} user #{uid} from cross-account group #{gid}"
+    end)
+
+    case Keyword.get(opts, :dry_run, false) do
+      true -> found
+      _ ->
+        ids = Enum.map(found, & &1.id)
+        {_, _} = Core.Repo.delete_all(from(m in GroupMember, where: m.id in ^ids))
+        found
     end
   end
 

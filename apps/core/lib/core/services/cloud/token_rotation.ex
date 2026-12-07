@@ -20,7 +20,7 @@ defmodule Core.Services.Cloud.TokenRotation do
      or exit is turned into an error
   3. only if the sync succeeded, delete the service account's other persisted tokens (see `wipe/1`)
 
-  The whole sequence runs under a per-instance advisory lock (also taken by `wipe/1`), so overlapping rotations
+  The whole sequence runs under a per-instance advisory lock (also taken by `wipe/1` and shared with `OidcRotation`), so overlapping rotations
   can't publish tokens out of order; the second one fails immediately with an error.
 
   If the sync fails, or its outcome is unknown (eg a timeout after the console applied it), the old token is *not*
@@ -37,6 +37,7 @@ defmodule Core.Services.Cloud.TokenRotation do
   alias Core.Repo
   alias Core.Schema.{ConsoleInstance, PersistedToken}
   alias Core.Services.Users
+  alias Core.Services.Cloud.RotationLock
   alias Core.Services.Cloud.Workflow.{Shared, Dedicated}
   require Logger
 
@@ -151,25 +152,7 @@ defmodule Core.Services.Cloud.TokenRotation do
   defp maybe_wipe(id, true), do: do_wipe(id)
   defp maybe_wipe(_, _), do: {:ok, 0}
 
-  # Serializes everything that publishes or deletes an instance's tokens, sync included, which a row lock can't do
-  # without holding a transaction open across the remote call (and so rolling the new token back if it fails).  A
-  # session level advisory lock is held on one checked out connection, while the token transaction on it still
-  # commits on its own.  It's taken without waiting, so an overlapping rotation fails fast instead of queueing.
-  defp with_lock(id, fun) do
-    key = "plural_token_rotation:" <> id
-
-    Repo.checkout(fn ->
-      case Repo.query!("SELECT pg_try_advisory_lock(hashtextextended($1, 0))", [key]) do
-        %{rows: [[true]]} ->
-          try do
-            fun.()
-          after
-            Repo.query!("SELECT pg_advisory_unlock(hashtextextended($1, 0))", [key])
-          end
-        _ -> {:error, "another token rotation of instance #{id} is already running"}
-      end
-    end)
-  end
+  defp with_lock(id, fun), do: RotationLock.with_lock(id, fun)
 
   defp fetch_owner(id) do
     case Users.get_user(id) do

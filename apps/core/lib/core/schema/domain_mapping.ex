@@ -17,7 +17,13 @@ defmodule Core.Schema.DomainMapping do
   end
 
   def for_domains(query \\ __MODULE__, domains) do
-    from(dm in query, where: dm.domain in ^domains)
+    domains = Enum.map(domains, &String.downcase/1)
+    from(dm in query, where: fragment("lower(?)", dm.domain) in ^domains)
+  end
+
+  def for_domain_insensitive(query \\ __MODULE__, domain) do
+    domain = String.downcase(domain)
+    from(dm in query, where: fragment("lower(?)", dm.domain) == ^domain)
   end
 
   def for_connection(query \\ __MODULE__, conn_id) do
@@ -33,7 +39,9 @@ defmodule Core.Schema.DomainMapping do
   def changeset(model, attrs \\ %{}) do
     model
     |> cast(attrs, @valid)
+    |> update_change(:domain, &String.downcase/1)
     |> unique_constraint(:domain)
+    |> unique_constraint(:domain, name: :domain_mappings_lower_domain_index)
     |> validate_exclusion(:domain, @restricted, message: "cannot create domain mappings for consumer email domains")
     |> foreign_key_constraint(:account_id)
     |> validate_required([:domain])

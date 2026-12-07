@@ -56,10 +56,12 @@ defmodule Core.Services.Accounts do
   def get_oauth_integration!(service, account_id),
     do: Core.Repo.get_by!(OAuthIntegration, service: service, account_id: account_id)
 
-  def get_domain_mapping(domain),
-    do: Core.Repo.get_by(DomainMapping, domain: domain)
+  def get_domain_mapping(domain) do
+    DomainMapping.for_domain_insensitive(domain)
+    |> Core.Repo.one()
+  end
 
-  def get_mapping_for_email(email) do
+  def get_mapping_for_email(email) when is_binary(email) do
     case String.split(email, "@") do
       [_, domain] ->
         get_domain_mapping(domain)
@@ -67,6 +69,20 @@ defmodule Core.Services.Accounts do
       _ -> nil
     end
   end
+  def get_mapping_for_email(_), do: nil
+
+  @doc """
+  Whether users with this email can only be created or log in through the account's sso connection
+  """
+  @spec sso_enforced?(binary | nil) :: boolean
+  def sso_enforced?(email) do
+    case get_mapping_for_email(email) do
+      %DomainMapping{enable_sso: true} -> true
+      _ -> false
+    end
+  end
+
+  def sso_required_error(), do: {:error, "your organization requires you to log in with sso"}
 
   @doc """
   Creates a fresh account for the user, making him the root user. Returns everything to caller
@@ -116,8 +132,8 @@ defmodule Core.Services.Accounts do
     end)
     |> add_operation(:domain_mappings, fn
       %{db: %Account{domain_mappings: [_ | _] = mappings} = account} ->
-        email_domain = User.domain(user)
-        case {Enum.all?(mappings, fn %DomainMapping{domain: domain} -> domain == email_domain end), !!user.email_confirmed} do
+        email_domain = user |> User.domain() |> String.downcase()
+        case {Enum.all?(mappings, fn %DomainMapping{domain: domain} -> String.downcase(domain) == email_domain end), !!user.email_confirmed} do
           {true, false} -> {:error, "you must confirm your email to modify domain mappings"}
           {true, _} -> {:ok, account}
           {_, _} -> {:error, "you cannot create a domain mapping that does not match your email domain"}
@@ -132,8 +148,8 @@ defmodule Core.Services.Accounts do
   """
   @spec add_domain_mapping(binary, binary) :: {:ok, DomainMapping.t} | {:error, term}
   def add_domain_mapping(domain, account_id) do
-    %DomainMapping{account_id: account_id, domain: domain}
-    |> DomainMapping.changeset()
+    %DomainMapping{account_id: account_id}
+    |> DomainMapping.changeset(%{domain: domain})
     |> Core.Repo.insert()
   end
 
@@ -514,23 +530,19 @@ defmodule Core.Services.Accounts do
   def accessible_users(user), do: [user]
 
   @doc """
-  Accepts the invite and creates a new user
+  Accepts the invite, creating a new user if none exists for the invite's email.  Users that already exist
+  must accept as themselves, eg `actor` must be the invited user.
   """
-  @spec realize_invite(map, binary) :: user_resp
-  def realize_invite(attributes, invite_id) do
+  @spec realize_invite(map, binary, User.t | nil) :: user_resp
+  def realize_invite(attributes, invite_id, actor \\ nil) do
     invite = get_invite!(invite_id)
              |> Core.Repo.preload([:groups, :oidc_provider, :service_account, user: :account])
 
     start_transaction()
-    |> add_operation(:user, fn _ ->
-      case invite do
-        %{user: %User{} = user} -> {:ok, user}
-        _ -> {:ok, %User{email: invite.email}}
-      end
-    end)
+    |> add_operation(:user, fn _ -> invitee(invite, actor) end)
     |> add_operation(:upsert, fn %{user: user} ->
       user
-      |> User.invite_changeset(Map.merge(attributes, %{email: invite.email, roles: %{admin: invite.admin}}))
+      |> User.invite_changeset(invite_attributes(user, attributes, invite))
       |> Ecto.Changeset.change(%{account_id: invite.account_id})
       |> Core.Repo.insert_or_update()
     end)
@@ -558,6 +570,31 @@ defmodule Core.Services.Accounts do
     |> execute(extract: :upsert)
     |> Users.notify(:create)
   end
+
+  defp invitee(%Invite{email: email} = invite, actor) do
+    case {existing_invitee(invite), actor} do
+      {%User{id: id} = user, %User{id: id}} -> {:ok, user}
+      {%User{}, _} -> {:error, "log in as #{email} to accept this invite"}
+      {nil, %User{}} -> {:error, "log in as #{email} to accept this invite"}
+      {nil, nil} ->
+        case sso_enforced?(email) do
+          true -> sso_required_error()
+          false -> {:ok, %User{email: email}}
+        end
+    end
+  end
+
+  defp existing_invitee(%Invite{user: %User{} = user}), do: user
+  defp existing_invitee(%Invite{email: email}) do
+    case Users.get_user_by_email(email) do
+      %User{} = user -> Core.Repo.preload(user, [:account])
+      nil -> nil
+    end
+  end
+
+  defp invite_attributes(%User{id: nil}, attrs, %Invite{} = invite),
+    do: Map.merge(attrs, %{email: invite.email, roles: %{admin: invite.admin}})
+  defp invite_attributes(%User{}, _, %Invite{admin: admin}), do: %{roles: %{admin: admin}}
 
   defp add_to_groups(xact, %Invite{groups: [_ | _] = groups}) do
     Enum.reduce(groups, xact, fn %Group{id: id}, xact ->

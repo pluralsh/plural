@@ -6,28 +6,50 @@ import { useTheme } from 'styled-components'
 
 import {
   useInviteQuery,
+  useMeQuery,
   useRealizeInviteMutation,
   useSignupInviteMutation,
   InviteFragment,
 } from '../generated/graphql'
-import { setAuthFromUser } from '../helpers/authentication'
+import {
+  fetchToken,
+  setAuthFromUser,
+  wipeRefreshToken,
+  wipeToken,
+} from '../helpers/authentication'
 
 import { LabelledInput } from './users/LabelledInput'
 import { LoginPortal } from './users/LoginPortal'
 import { validatePassword } from './users/PasswordValidation'
 import { ConfirmPasswordField, SetPasswordField } from './users/Signup'
+import { getLoginUrlWithReturn } from './users/utils'
 import { WelcomeHeader } from './utils/WelcomeHeader'
 import LoadingIndicator from './utils/LoadingIndicator'
 import isEmpty from 'lodash/isEmpty'
 import { GqlError } from './utils/Alert'
 import { Body1P } from './utils/Typography'
 
+// existing users accept invites as themselves, so send them through login and back here
+function loginToAccept(loggedIn: boolean) {
+  if (loggedIn) {
+    wipeToken()
+    wipeRefreshToken()
+  }
+  ;(window as Window).location = getLoginUrlWithReturn()
+}
+
 function ExistingInvite({
   inviteId,
-  invite: { account, user },
+  invite: { account, email },
+  user,
+  loggedInAsInvitee,
+  loggedIn,
 }: {
   inviteId: string
   invite: InviteFragment
+  user: InviteFragment['user']
+  loggedInAsInvitee: boolean
+  loggedIn: boolean
 }) {
   const [mutation, { loading, error }] = useRealizeInviteMutation({
     variables: { id: inviteId },
@@ -36,6 +58,28 @@ function ExistingInvite({
       ;(window as Window).location = '/'
     },
   })
+
+  if (!loggedInAsInvitee)
+    return (
+      <LoginPortal>
+        <Flex
+          direction="column"
+          gap="medium"
+        >
+          <Body1P $color="text-xlight">
+            {account?.name} invited {email} to join their Plural account. Log in
+            as {email} to accept.
+          </Body1P>
+          <Button
+            onClick={() => loginToAccept(loggedIn)}
+            width="100%"
+            padding="medium"
+          >
+            Log in as {email}
+          </Button>
+        </Flex>
+      </LoginPortal>
+    )
 
   return (
     <LoginPortal>
@@ -72,6 +116,10 @@ export default function Invite() {
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
+  const loggedIn = !!fetchToken()
+  const { data: meData, loading: meLoading } = useMeQuery({
+    skip: !loggedIn,
+  })
 
   const [mutation, { loading, error }] = useSignupInviteMutation({
     variables: {
@@ -94,7 +142,7 @@ export default function Invite() {
 
   const invite = data?.invite
 
-  if (!data && inviteLoading) return <LoadingIndicator />
+  if ((!data && inviteLoading) || meLoading) return <LoadingIndicator />
 
   if (inviteError)
     return (
@@ -126,11 +174,17 @@ export default function Invite() {
     confirm
   )
 
-  if (invite.user)
+  const me = meData?.me
+  const loggedInAsInvitee = !!me && me.email === invite.email
+
+  if (invite.user || loggedInAsInvitee)
     return (
       <ExistingInvite
         inviteId={inviteId}
         invite={invite}
+        user={invite.user ?? me}
+        loggedInAsInvitee={loggedInAsInvitee}
+        loggedIn={loggedIn}
       />
     )
 
@@ -199,6 +253,15 @@ export default function Invite() {
           disabled={!submitEnabled}
         >
           Sign up
+        </Button>
+        <Button
+          type="button"
+          secondary
+          width="100%"
+          marginTop="small"
+          onClick={() => loginToAccept(loggedIn)}
+        >
+          Already have an account? Log in to accept
         </Button>
       </form>
     </LoginPortal>

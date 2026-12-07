@@ -194,9 +194,11 @@ defmodule Core.Services.Users do
     |> login_user(password)
   end
   def login_user(%User{login_method: :password} = user, password) do
-    case Argon2.check_pass(user, password) do
-      {:ok, user} -> {:ok, user}
-      _ -> {:error, "invalid password"}
+    with :ok <- allow_login(:password, user.email) do
+      case Argon2.check_pass(user, password) do
+        {:ok, user} -> {:ok, user}
+        _ -> {:error, "invalid password"}
+      end
     end
   end
   def login_user(_, _), do: {:error, "user has disabled password login"}
@@ -411,21 +413,24 @@ defmodule Core.Services.Users do
   end
 
   @doc """
-  Creates a new user
+  Creates a new user.  `via` is the login method that originated the signup; users on sso-enforced
+  domains can only be created via `:sso`.
   """
-  @spec create_user(map) :: user_resp
-  def create_user(attrs) do
+  @spec create_user(map, Core.OAuth.method | :password) :: user_resp
+  def create_user(attrs, via \\ :password) do
     start_transaction()
     |> add_operation(:pre, fn _ ->
       confirm_by = Timex.now() |> Timex.shift(days: 7)
       %User{email_confirm_by: confirm_by}
-      |> User.changeset(attrs)
-      |> User.changeset(%{onboarding_checklist: %{status: :new}})
+      |> User.signup_changeset(attrs)
+      |> User.signup_changeset(%{onboarding_checklist: %{status: :new}})
       |> Core.Repo.insert()
     end)
     |> add_operation(:user, fn %{pre: user} ->
-      case Accounts.get_mapping_for_email(user.email) do
-        %DomainMapping{account: %Account{id: aid}} ->
+      case {Accounts.get_mapping_for_email(user.email), via} do
+        {%DomainMapping{enable_sso: true}, via} when via != :sso ->
+          Accounts.sso_required_error()
+        {%DomainMapping{account: %Account{id: aid}}, _} ->
           user
           |> Ecto.Changeset.change(%{account_id: aid})
           |> Core.Repo.update()
@@ -445,15 +450,25 @@ defmodule Core.Services.Users do
   @spec bootstrap_user(Core.OAuth.method, map) :: user_resp
   def bootstrap_user(service, %{email: email} = attrs) do
     User.mark_url_safe()
-    case {service, get_user_by_email(email)} do
-      {_, nil} ->
-        attrs
-        |> Map.merge(login_args(service))
-        |> Map.put(:password, Ecto.UUID.generate())
-        |> create_user()
-      {service, %User{login_method: svc} = user} when service == :sso or service == svc ->
-        update_user(login_args(service), user)
-      _ -> {:error, "you don't have login with #{service} enabled"}
+    with :ok <- allow_login(service, email) do
+      case {service, get_user_by_email(email)} do
+        {_, nil} ->
+          attrs
+          |> Map.merge(login_args(service))
+          |> Map.put(:password, Ecto.UUID.generate())
+          |> create_user(service)
+        {service, %User{login_method: svc} = user} when service == :sso or service == svc ->
+          update_user(login_args(service), user)
+        _ -> {:error, "you don't have login with #{service} enabled"}
+      end
+    end
+  end
+
+  defp allow_login(:sso, _), do: :ok
+  defp allow_login(_, email) do
+    case Accounts.sso_enforced?(email) do
+      true -> Accounts.sso_required_error()
+      false -> :ok
     end
   end
 

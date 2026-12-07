@@ -36,24 +36,38 @@ defmodule Core.Services.Cloud.TokenRotationTest do
       assert Enum.find(config, & &1.name == :plural_token).value == token
     end
 
-    test "a failed sync rolls everything back", %{conf: conf, owner: owner, old: old, other: other} do
+    test "a failed sync keeps both tokens valid and saves the new one", %{conf: conf, owner: owner, old: old, other: other} do
       inst = insert(:console_instance, type: :shared, owner: owner, configuration: conf)
       expect(Req, :post, fn _, _ -> {:error, :timeout} end)
 
       %{ok: [], error: [{_, _}]} = TokenRotation.run()
 
-      assert refetch(inst).configuration.plural_token == old.token
-      assert Core.Repo.all(PersistedToken.for_user(owner.id)) |> Enum.map(& &1.id) |> Enum.sort() == Enum.sort([old.id, other.id])
+      %{configuration: %{plural_token: token}} = refetch(inst)
+      refute token == old.token
+      ids = Core.Repo.all(PersistedToken.for_user(owner.id)) |> Enum.map(& &1.id)
+      assert length(ids) == 3
+      assert Enum.all?([old.id, other.id], & &1 in ids)
+      assert Core.Repo.get_by(PersistedToken, token: token)
     end
 
-    test "a sync that exits is turned into an error and rolled back", %{conf: conf, owner: owner, old: old} do
+    test "a sync that exits is turned into an error and nothing is deleted", %{conf: conf, owner: owner} do
       inst = insert(:console_instance, type: :dedicated, owner: owner, configuration: conf)
       expect(Core.Services.Cloud.Poller, :project, fn -> exit(:noproc) end)
 
       assert {:error, {:exit, :noproc}} = TokenRotation.rotate(inst)
 
-      assert refetch(inst).configuration.plural_token == old.token
-      assert length(Core.Repo.all(PersistedToken.for_user(owner.id))) == 2
+      assert length(Core.Repo.all(PersistedToken.for_user(owner.id))) == 3
+    end
+
+    test "wipe/1 keeps the instance's saved token even when given a stale struct", %{conf: conf, owner: owner} do
+      %{external_id: svc_id} = inst = insert(:console_instance, type: :shared, owner: owner, configuration: conf)
+      expect(Req, :post, fn _, _ -> ok_resp(svc_id) end)
+
+      {:ok, _} = TokenRotation.rotate(inst, wipe: false)
+      saved = refetch(inst).configuration.plural_token
+
+      assert {:ok, 2} = TokenRotation.wipe(inst) # `inst` still carries the old token
+      assert [%{token: ^saved}] = Core.Repo.all(PersistedToken.for_user(owner.id))
     end
 
     test "dedicated instances aren't wiped by default, but can be afterwards", %{conf: conf, owner: owner, old: old} do

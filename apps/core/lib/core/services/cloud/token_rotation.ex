@@ -10,21 +10,27 @@ defmodule Core.Services.Cloud.TokenRotation do
       Core.Services.Cloud.TokenRotation.run(dry_run: true)       # log what would be rotated, change nothing
       Core.Services.Cloud.TokenRotation.rotate(Core.Services.Cloud.get_instance_by_name("name"))
 
-  Unlike `Core.Services.Cloud.JwtRotation`, each instance is rotated in a single database transaction:
+  Unlike `Core.Services.Cloud.JwtRotation`, the database changes are atomic, and the old token is only deleted once
+  the new one is known to have been handed to the deployment.  For each instance:
 
-  1. mint a new persisted token for the service account
-  2. save it as the instance's `plural_token`
-  3. sync the instance's deployment with it (shared: service configuration, dedicated: stack environment)
-  4. delete the service account's other persisted tokens (the previous embedded one, plus any left behind)
+  1. in one transaction (with the instance row locked), mint a new persisted token for the service account and save
+     it as the instance's `plural_token`.  This commits before anything is published, so the token the deployment
+     might receive is always valid
+  2. sync the instance's deployment with it (shared: service configuration, dedicated: stack environment).  A raise
+     or exit is turned into an error
+  3. only if the sync succeeded, delete the service account's other persisted tokens (see `wipe/1`)
 
-  If any step fails (including a sync that raises or exits) everything rolls back: the instance keeps its old token
-  and nothing is deleted, so a failed instance can simply be rotated again.
+  If the sync fails, or its outcome is unknown (eg a timeout after the console applied it), the old token is *not*
+  deleted and the new one stays valid, so the deployment works whichever one it ends up with.  The instance's saved
+  `plural_token` is the new one, so retrying the sync (`Core.Services.Cloud.Workflow.sync/1`) or rotating again both
+  work; the next successful rotation wipes whatever was left behind.
 
-  The sync only hands the new token to the deployment, which picks it up asynchronously.  Wiping the old token in
-  the same transaction means a running console can't call plural until it rolls onto the new one.  Dedicated stacks
-  require approval, so by default they are **not** wiped; approve the run and then call `wipe/1` for the instance.
-  Pass `wipe: true` or `wipe: false` to override the default either way.
+  The sync only hands the new token to the deployment, which picks it up asynchronously.  Wiping right after means a
+  running console can't call plural until it rolls onto the new token.  Dedicated stacks require approval, so by
+  default they are **not** wiped; approve the run and then call `wipe/1` for the instance.  Pass `wipe: true` or
+  `wipe: false` to override the default either way.
   """
+  import Ecto.Query, only: [from: 2]
   alias Core.Repo
   alias Core.Schema.{ConsoleInstance, PersistedToken}
   alias Core.Services.Users
@@ -81,36 +87,62 @@ defmodule Core.Services.Cloud.TokenRotation do
   end
 
   @doc """
-  Deletes every persisted token of the instance's service account except the one currently embedded in its
-  configuration.  Use it for dedicated instances once the stack run applying a rotation has been approved.
+  Deletes every persisted token of the instance's service account except the one currently saved as its
+  `plural_token`.  Use it for dedicated instances once the stack run applying a rotation has been approved.
+
+  The instance is reloaded and locked first, so it's the saved token that's kept, not whatever the given struct
+  says, and a concurrent rotation can't swap it mid-wipe.
   """
   @spec wipe(ConsoleInstance.t) :: {:ok, non_neg_integer} | {:error, term}
-  def wipe(%ConsoleInstance{owner_id: owner, configuration: %{plural_token: token}}) when is_binary(token) and is_binary(owner) do
-    case Repo.get_by(PersistedToken, token: token, user_id: owner) do
-      %PersistedToken{id: keep} -> {:ok, delete_others(owner, keep)}
-      _ -> {:error, "the embedded plural token isn't a token of the instance's service account, refusing to wipe"}
-    end
-  end
-  def wipe(_), do: {:error, "instance has no plural token"}
-
-  defp do_rotate(%ConsoleInstance{owner_id: owner} = inst, wipe?) do
+  def wipe(%ConsoleInstance{id: id}) do
     Repo.transaction(fn ->
-      with {:ok, owner} <- fetch_owner(owner),
-           {:ok, %PersistedToken{id: keep, token: token}} <- Users.create_persisted_token(owner),
-           {:ok, inst} <- persist(inst, token),
-           {:ok, _} <- sync(inst) do
-        if wipe?, do: delete_others(owner.id, keep)
-        inst
+      with {:ok, %ConsoleInstance{owner_id: owner, configuration: %{plural_token: token}}} when is_binary(token) and is_binary(owner) <- lock(id),
+           %PersistedToken{id: keep} <- Repo.get_by(PersistedToken, token: token, user_id: owner) do
+        delete_others(owner, keep)
       else
+        {:ok, _} -> Repo.rollback("instance has no plural token")
+        nil -> Repo.rollback("the saved plural token isn't a token of the instance's service account, refusing to wipe")
         {:error, err} -> Repo.rollback(err)
-        err -> Repo.rollback(err)
       end
     end)
+  end
+
+  defp do_rotate(%ConsoleInstance{id: id}, wipe?) do
+    with {:ok, inst} <- mint(id),
+         {:ok, _} <- sync(inst),
+         {:ok, _} <- maybe_wipe(inst, wipe?) do
+      {:ok, inst}
+    end
   rescue
     e -> {:error, Exception.message(e)}
   catch
     :exit, reason -> {:error, {:exit, reason}}
   end
+
+  # new token + saved configuration, atomically, on the freshly loaded and locked instance
+  defp mint(id) do
+    Repo.transaction(fn ->
+      with {:ok, %ConsoleInstance{owner_id: owner_id} = inst} <- lock(id),
+           {:ok, owner} <- fetch_owner(owner_id),
+           {:ok, %PersistedToken{token: token}} <- Users.create_persisted_token(owner),
+           {:ok, inst} <- persist(inst, token) do
+        Repo.preload(inst, [:cluster, :postgres])
+      else
+        {:error, err} -> Repo.rollback(err)
+        err -> Repo.rollback(err)
+      end
+    end)
+  end
+
+  defp lock(id) do
+    case Repo.one(from(i in ConsoleInstance, where: i.id == ^id, lock: "FOR UPDATE")) do
+      %ConsoleInstance{} = inst -> {:ok, inst}
+      _ -> {:error, "instance #{id} not found"}
+    end
+  end
+
+  defp maybe_wipe(inst, true), do: wipe(inst)
+  defp maybe_wipe(_, _), do: {:ok, 0}
 
   defp fetch_owner(id) do
     case Users.get_user(id) do

@@ -378,6 +378,7 @@ defmodule GraphQl.Schema.Account do
     end
 
     field :realize_invite, :user do
+      middleware Authenticated
       arg :id, non_null(:string)
 
       safe_resolve &Account.realize_invite/2

@@ -530,28 +530,19 @@ defmodule Core.Services.Accounts do
   def accessible_users(user), do: [user]
 
   @doc """
-  Accepts the invite and creates a new user
+  Accepts the invite, creating a new user if none exists for the invite's email.  Users that already exist
+  must accept as themselves, eg `actor` must be the invited user.
   """
-  @spec realize_invite(map, binary) :: user_resp
-  def realize_invite(attributes, invite_id) do
+  @spec realize_invite(map, binary, User.t | nil) :: user_resp
+  def realize_invite(attributes, invite_id, actor \\ nil) do
     invite = get_invite!(invite_id)
              |> Core.Repo.preload([:groups, :oidc_provider, :service_account, user: :account])
 
     start_transaction()
-    |> add_operation(:user, fn _ ->
-      case invite do
-        %{user: %User{} = user} -> {:ok, user}
-        %{email: email} ->
-          case {Users.get_user_by_email(email), sso_enforced?(email)} do
-            {%User{} = user, _} -> {:ok, Core.Repo.preload(user, [:account])}
-            {nil, true} -> sso_required_error()
-            {nil, false} -> {:ok, %User{email: email}}
-          end
-      end
-    end)
+    |> add_operation(:user, fn _ -> invitee(invite, actor) end)
     |> add_operation(:upsert, fn %{user: user} ->
       user
-      |> User.invite_changeset(Map.merge(attributes, %{email: invite.email, roles: %{admin: invite.admin}}))
+      |> User.invite_changeset(invite_attributes(user, attributes, invite))
       |> Ecto.Changeset.change(%{account_id: invite.account_id})
       |> Core.Repo.insert_or_update()
     end)
@@ -579,6 +570,31 @@ defmodule Core.Services.Accounts do
     |> execute(extract: :upsert)
     |> Users.notify(:create)
   end
+
+  defp invitee(%Invite{email: email} = invite, actor) do
+    case {existing_invitee(invite), actor} do
+      {%User{id: id} = user, %User{id: id}} -> {:ok, user}
+      {%User{}, _} -> {:error, "log in as #{email} to accept this invite"}
+      {nil, %User{}} -> {:error, "log in as #{email} to accept this invite"}
+      {nil, nil} ->
+        case sso_enforced?(email) do
+          true -> sso_required_error()
+          false -> {:ok, %User{email: email}}
+        end
+    end
+  end
+
+  defp existing_invitee(%Invite{user: %User{} = user}), do: user
+  defp existing_invitee(%Invite{email: email}) do
+    case Users.get_user_by_email(email) do
+      %User{} = user -> Core.Repo.preload(user, [:account])
+      nil -> nil
+    end
+  end
+
+  defp invite_attributes(%User{id: nil}, attrs, %Invite{} = invite),
+    do: Map.merge(attrs, %{email: invite.email, roles: %{admin: invite.admin}})
+  defp invite_attributes(%User{}, _, %Invite{admin: admin}), do: %{roles: %{admin: admin}}
 
   defp add_to_groups(xact, %Invite{groups: [_ | _] = groups}) do
     Enum.reduce(groups, xact, fn %Group{id: id}, xact ->

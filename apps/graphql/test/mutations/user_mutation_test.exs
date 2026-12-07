@@ -326,6 +326,25 @@ defmodule GraphQl.UserMutationTest do
       assert signup["email"] == "mjg@plural.sh"
       assert signup["jwt"]
     end
+
+    test "it cannot sign up as a user that already exists by invite" do
+      Core.Services.Audits.set_context(%Core.Schema.AuditContext{ip: "10.0.0.3"})
+      victim = insert(:user, email: "victim@example.com")
+      invite = insert(:invite, email: victim.email)
+
+      {:ok, %{errors: [%{message: "log in as " <> _}]}} = run_query("""
+        mutation Signup($attributes: UserAttributes!, $id: String) {
+          signup(attributes: $attributes, inviteId: $id) { id jwt }
+        }
+      """, %{"attributes" => %{
+        "password" => "attackers long password",
+        "name" => "Attacker"
+      }, "id" => invite.secure_id})
+
+      found = refetch(victim)
+      assert found.account_id == victim.account_id
+      assert found.name == victim.name
+    end
   end
 
   describe "updateUser" do

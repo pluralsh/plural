@@ -230,9 +230,35 @@ defmodule GraphQl.AccountMutationTest do
             id
           }
         }
-      """, %{"id" => invite.secure_id})
+      """, %{"id" => invite.secure_id}, %{current_user: user})
 
       assert refetch(user).account_id == invite.account_id
+    end
+
+    test "it requires authentication" do
+      user = insert(:user)
+      invite = insert(:invite, user: user, email: user.email)
+
+      {:ok, %{errors: [_ | _]}} = run_query("""
+        mutation Realize($id: String!) {
+          realizeInvite(id: $id) { id jwt }
+        }
+      """, %{"id" => invite.secure_id})
+
+      assert refetch(user).account_id == user.account_id
+    end
+
+    test "it cannot be realized as a different user" do
+      user = insert(:user)
+      invite = insert(:invite, email: user.email)
+
+      {:ok, %{errors: [%{message: "log in as " <> _}]}} = run_query("""
+        mutation Realize($id: String!) {
+          realizeInvite(id: $id) { id jwt }
+        }
+      """, %{"id" => invite.secure_id}, %{current_user: insert(:user)})
+
+      assert refetch(user).account_id == user.account_id
     end
   end
 

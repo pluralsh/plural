@@ -491,17 +491,59 @@ defmodule Core.Services.AccountsTest do
       gm = insert(:group_member, user: root, group: build(:group, account: a2))
       {:ok, invite} = Accounts.create_invite(%{email: root.email}, user)
 
-      {:ok, user} = Accounts.realize_invite(%{
-        password: "some long password",
-        name: "Some User"
-      }, invite.secure_id)
+      {:ok, user} = Accounts.realize_invite(%{}, invite.secure_id, root)
 
-      assert user.email == invite.email
+      assert user.id == root.id
       assert user.account_id == account.id
-      assert user.name == "Some User"
 
       refute refetch(a2).root_user_id
       refute member?(root, gm.group)
+    end
+
+    test "existing users must be logged in as themselves to accept", %{user: user} do
+      existing = insert(:user)
+      {:ok, invite} = Accounts.create_invite(%{email: existing.email}, user)
+
+      {:error, "log in as " <> _} = Accounts.realize_invite(%{}, invite.secure_id)
+      {:error, "log in as " <> _} = Accounts.realize_invite(%{}, invite.secure_id, insert(:user))
+
+      assert refetch(existing).account_id == existing.account_id
+      assert refetch(invite)
+    end
+
+    test "inviters cannot take over users that sign up after the invite was sent", %{user: user} do
+      {:ok, invite} = Accounts.create_invite(%{email: "later@example.com"}, user)
+      refute invite.user_id
+
+      {:ok, victim} = Core.Services.Users.create_user(%{
+        email: "later@example.com",
+        name: "Victim",
+        password: "victims long password"
+      })
+
+      {:error, "log in as " <> _} = Accounts.realize_invite(%{
+        name: "Attacker",
+        password: "attackers long password"
+      }, invite.secure_id)
+      {:error, "log in as " <> _} = Accounts.realize_invite(%{}, invite.secure_id, user)
+
+      found = refetch(victim)
+      assert found.account_id == victim.account_id
+      assert found.name == "Victim"
+      {:ok, _} = Core.Services.Users.login_user(victim.email, "victims long password")
+    end
+
+    test "signup attributes are not applied to existing users", %{user: user} do
+      existing = insert(:user, name: "Existing", password_hash: Argon2.hash_pwd_salt("existing long password"))
+      {:ok, invite} = Accounts.create_invite(%{email: existing.email}, user)
+
+      {:ok, accepted} = Accounts.realize_invite(%{
+        name: "Changed",
+        password: "a different password"
+      }, invite.secure_id, existing)
+
+      assert accepted.name == "Existing"
+      {:ok, _} = Core.Services.Users.login_user(existing.email, "existing long password")
     end
 
     test "it will ignore privileged fields", %{user: user, account: account} do
@@ -545,7 +587,8 @@ defmodule Core.Services.AccountsTest do
       refute invite.user_id
 
       {:ok, sso_user} = Core.Services.Users.bootstrap_user(:sso, %{email: "someone@sso.com", name: "Some User"})
-      {:ok, accepted} = Accounts.realize_invite(%{}, invite.secure_id)
+      {:error, _} = Accounts.realize_invite(%{}, invite.secure_id)
+      {:ok, accepted} = Accounts.realize_invite(%{}, invite.secure_id, sso_user)
 
       assert accepted.id == sso_user.id
       assert accepted.account_id == account.id
@@ -559,7 +602,7 @@ defmodule Core.Services.AccountsTest do
       insert(:domain_mapping, domain: "sso.com", enable_sso: true, workos_connection_id: "conn_id")
       {:ok, invite} = Accounts.create_invite(%{email: existing.email}, user)
 
-      {:ok, accepted} = Accounts.realize_invite(%{name: "Some User"}, invite.secure_id)
+      {:ok, accepted} = Accounts.realize_invite(%{}, invite.secure_id, existing)
 
       assert accepted.id == existing.id
       assert accepted.account_id == account.id

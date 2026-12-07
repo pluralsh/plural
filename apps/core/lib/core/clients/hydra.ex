@@ -43,6 +43,9 @@ defmodule Core.Clients.Hydra do
     ]
   end
 
+  defmodule JsonWebKey, do: defstruct [:kid, :alg, :use, :kty]
+  defmodule JsonWebKeySet, do: defstruct [keys: []]
+
 
   def get_configuration() do
     public_url("/.well-known/openid-configuration")
@@ -76,6 +79,35 @@ defmodule Core.Clients.Hydra do
       error ->
         Logger.error "Failed to delete hydra client: #{inspect(error)}"
         {:error, :unauthorized}
+    end
+  end
+
+  def get_keys(set) do
+    admin_url("/keys/#{set}")
+    |> HTTPoison.get(headers())
+    |> handle_response(%JsonWebKeySet{keys: [%JsonWebKey{}]})
+  end
+
+  def get_public_keys() do
+    public_url("/.well-known/jwks.json")
+    |> HTTPoison.get(headers())
+    |> handle_response(%JsonWebKeySet{keys: [%JsonWebKey{}]})
+  end
+
+  def create_key(set, attrs) do
+    admin_url("/keys/#{set}")
+    |> HTTPoison.post(Jason.encode!(attrs), headers())
+    |> handle_response(%JsonWebKeySet{keys: [%JsonWebKey{}]})
+  end
+
+  def delete_key(set, kid) do
+    admin_url("/keys/#{set}/#{kid}")
+    |> HTTPoison.delete(headers())
+    |> case do
+      {:ok, %{status_code: 204}} -> :ok
+      error ->
+        Logger.error "Failed to delete hydra key: #{inspect(error)}"
+        {:error, hydra_error(error)}
     end
   end
 

@@ -317,6 +317,20 @@ defmodule Core.Services.AccountsTest do
   describe "#create_group_member/3" do
     setup [:setup_root_user]
 
+    test "users from another account can't be added to a group", %{user: user, account: account} do
+      group = insert(:group, account: account)
+      outsider = insert(:user)
+
+      {:error, _} = Accounts.create_group_member(%{user_id: outsider.id}, group.id, user)
+
+      refute Core.Repo.get_by(Core.Schema.GroupMember, group_id: group.id, user_id: outsider.id)
+    end
+
+    test "upsert_group_member rejects users from another account", %{account: account} do
+      group = insert(:group, account: account)
+      {:error, _} = Accounts.upsert_group_member(group.id, insert(:user).id)
+    end
+
     test "root users can create group members", %{user: user, account: account} do
       group = insert(:group, account: account)
       other = insert(:user, account: account)
@@ -1079,6 +1093,27 @@ defmodule Core.Services.AccountsTest do
       assert_raise Ecto.ConstraintError, fn ->
         insert(:domain_mapping, domain: "EXAMPLE.com")
       end
+    end
+  end
+
+  describe "#remove_cross_account_group_members/1" do
+    test "it removes only memberships across accounts" do
+      account = insert(:account)
+      group = insert(:group, account: account)
+      good = insert(:group_member, group: group, user: insert(:user, account: account))
+      bad = insert(:group_member, group: group, user: insert(:user))
+      no_account = insert(:group_member, group: group, user: insert(:user, account: nil))
+
+      assert [_, _] = Accounts.remove_cross_account_group_members(dry_run: true)
+      assert refetch(bad)
+
+      removed = Accounts.remove_cross_account_group_members() |> Enum.map(& &1.id) |> Enum.sort()
+
+      assert removed == Enum.sort([bad.id, no_account.id])
+      assert refetch(good)
+      refute refetch(bad)
+      refute refetch(no_account)
+      assert Accounts.remove_cross_account_group_members() == []
     end
   end
 end

@@ -13,32 +13,37 @@ defmodule Core.Services.Cloud.OidcRotation do
   For each instance:
 
   1. register a new client in hydra with the old provider's redirect uris and auth method
-  2. in one transaction (with the instance row locked), point the instance's `OIDCProvider` at the new client (bindings
-     and redirect uris are kept) and save the new credentials in the instance's configuration.  If this fails the new
-     client is deleted again.  It commits before anything is published, so the credentials the deployment might
-     receive always exist in hydra
+  2. in one transaction (with the instance row locked), point the instance's `OIDCProvider` at the new client
+     (bindings and redirect uris are kept), save the new credentials in the instance's configuration, and keep the old
+     client mapped to a *retired* copy of the provider (owned by the instance's service account, same bindings, no installation).  Login and consent
+     look providers up by client id, so running consoles still on the old credentials can keep logging users in.  If
+     this fails the new client is deleted again.  It commits before anything is published, so the credentials the
+     deployment might receive always exist in hydra
   3. sync the instance's deployment (shared: service configuration, dedicated: stack environment).  A raise or exit
      is turned into an error
-  4. only if the sync succeeded, delete the old client from hydra (see `clear/1`)
 
-  The whole sequence runs under a per-instance advisory lock, so overlapping rotations can't publish credentials out
-  of order; the second one fails immediately with an error.
+  The sync only hands the new credentials to the deployment, which picks them up asynchronously (and dedicated stacks
+  require approval first), so the old client is **never** deleted by default.  `rotate/2` returns its id as `stale`,
+  `run/1` lists them in its summary, and `pending/0` lists every retired client still around.  Once the consoles
+  have rolled onto the new credentials, delete the old client and its retired provider with `clear/1`.  Pass
+  `clear: true` to do that right after a successful sync instead.
 
-  If the sync fails, or its outcome is unknown, the old client is *not* deleted, so the deployment works whichever
-  credentials it ends up with.  The saved credentials are the new ones, so retrying the sync
-  (`Core.Services.Cloud.Workflow.sync/1`) works.  The old client's id is then only recoverable from the error log, so
-  prefer fixing the sync and rotating again, which leaves one stale client behind per failed attempt.
+  The retired provider keeps the bindings it had at rotation time; later changes to the instance's bindings don't
+  reach it, which only matters until it's cleared.
 
-  Dedicated stacks require approval before the console picks up the new credentials, so by default their old client
-  is **not** cleared.  `rotate/2` returns the id of the client left behind as `stale`, and `run/1` lists them in its
-  summary; once the stack run is approved, delete it with `clear/1`.  Pass `clear: true` or `clear: false` to
-  override the default either way.
+  The whole sequence runs under the per-instance advisory lock shared with `TokenRotation` (both publish the whole
+  saved configuration), so overlapping rotations can't publish stale values; the second one fails immediately.
+
+  If the sync fails, or its outcome is unknown, nothing is deleted and the new credentials stay saved, so the
+  deployment works whichever ones it ends up with.  Retry the sync (`Core.Services.Cloud.Workflow.sync/1`) or rotate
+  again.  The old client id is logged and stays in `pending/0`.
   """
   import Ecto.Query, only: [from: 2]
   alias Core.Repo
   alias Core.Clients.Hydra
   alias Core.Schema.{ConsoleInstance, Installation, OIDCProvider}
   alias Core.Services.Repositories
+  alias Core.Services.Cloud.RotationLock
   alias Core.Services.Cloud.Workflow.{Shared, Dedicated}
   require Logger
 
@@ -66,7 +71,7 @@ defmodule Core.Services.Cloud.OidcRotation do
     |> tap(fn %{ok: ok, error: errs, stale: stale} ->
       Logger.info "rotated oidc providers for #{length(ok)} instances, #{length(errs)} failures"
       Enum.each(errs, fn {name, err} -> Logger.error "failed to rotate oidc provider for #{name}: #{inspect(err)}" end)
-      Enum.each(stale, fn {name, id} -> Logger.info "old oidc client #{id} of #{name} is still in hydra, delete it with OidcRotation.clear/1" end)
+      Enum.each(stale, fn {name, id} -> Logger.info "old oidc client #{id} of #{name} is still in hydra, delete it with OidcRotation.clear/1 once the console has rolled" end)
     end)
   end
 
@@ -91,19 +96,45 @@ defmodule Core.Services.Cloud.OidcRotation do
         {:ok, %{instance: inst, stale: nil}}
       _ ->
         Logger.info "rotating oidc provider for #{type} instance #{name}"
-        do_rotate(inst, Keyword.get(opts, :clear, type != :dedicated))
+        do_rotate(inst, Keyword.get(opts, :clear, false))
     end
   end
 
   @doc """
-  Deletes an old client from hydra, eg one returned as `stale` by a dedicated rotation once its stack run has been
-  approved.  Refuses to delete a client that is still in use by any provider.
+  Deletes an old client from hydra along with its retired provider, once the consoles are on the new credentials
+  (eg after a dedicated stack run has been approved and applied).  Refuses to delete a client that is still the
+  live provider of an installation.
   """
   @spec clear(binary) :: :ok | {:error, term}
   def clear(client_id) when is_binary(client_id) do
     case Repo.get_by(OIDCProvider, client_id: client_id) do
-      nil -> delete_client(client_id)
-      _ -> {:error, "client #{client_id} is still in use, refusing to delete it"}
+      %OIDCProvider{installation_id: id} when is_binary(id) ->
+        {:error, "client #{client_id} is still in use, refusing to delete it"}
+      retired ->
+        with :ok <- delete_client(client_id),
+             do: drop(retired)
+    end
+  end
+
+  @doc """
+  Old clients that were rotated away from but not cleared yet, as `{instance name, client_id}`.
+  """
+  @spec pending() :: [{binary, binary}]
+  def pending() do
+    from(p in OIDCProvider,
+      join: i in ConsoleInstance, on: i.owner_id == p.owner_id,
+      where: is_nil(p.installation_id),
+      order_by: [asc: i.name],
+      select: {i.name, p.client_id}
+    )
+    |> Repo.all()
+  end
+
+  defp drop(nil), do: :ok
+  defp drop(%OIDCProvider{} = retired) do
+    case Repo.delete(retired) do
+      {:ok, _} -> :ok
+      err -> err
     end
   end
 
@@ -112,7 +143,7 @@ defmodule Core.Services.Cloud.OidcRotation do
       with {:ok, old, redirects, method} <- current(id),
            {:ok, %{client_id: cid, client_secret: secret}} <- create_client(redirects, method),
            {:ok, inst} <- swap(id, cid, secret),
-           {:ok, _} <- sync(inst),
+           {:ok, _} <- sync_or_log(inst, old),
            :ok <- maybe_clear(old, clear?) do
         {:ok, %{instance: inst, stale: if(clear?, do: nil, else: old)}}
       end
@@ -123,11 +154,20 @@ defmodule Core.Services.Cloud.OidcRotation do
     :exit, reason -> {:error, {:exit, reason}}
   end
 
+  defp sync_or_log(%ConsoleInstance{name: name} = inst, old) do
+    case sync(inst) do
+      {:ok, _} = res -> res
+      err ->
+        Logger.warning "oidc sync of #{name} failed, old client #{old} is retained (see OidcRotation.pending/0)"
+        err
+    end
+  end
+
   # the client id the instance currently uses, plus what's needed to recreate it
   defp current(id) do
     with {:ok, %ConsoleInstance{owner_id: owner}} <- fetch(id),
          %Installation{oidc_provider: %OIDCProvider{} = provider} <- installation(owner) do
-      {:ok, provider.client_id, provider.redirect_uris || [], provider.auth_method || :post}
+      {:ok, provider.client_id, %{redirect_uris: provider.redirect_uris}, provider.auth_method || :post}
     else
       {:error, _} = err -> err
       _ -> {:error, "instance #{id} has no oidc provider"}
@@ -141,8 +181,8 @@ defmodule Core.Services.Cloud.OidcRotation do
     |> Repo.preload([:oidc_provider])
   end
 
-  defp create_client(redirects, method) do
-    case Repositories.create_oidc_client(redirects, method) do
+  defp create_client(attrs, method) do
+    case Repositories.create_oidc_client(attrs, method) do
       {:ok, %{client_id: cid, client_secret: secret}} = res when is_binary(cid) and is_binary(secret) -> res
       {:ok, _} -> {:error, "hydra returned a client without credentials"}
       err -> err
@@ -155,7 +195,9 @@ defmodule Core.Services.Cloud.OidcRotation do
     Repo.transaction(fn ->
       with {:ok, %ConsoleInstance{owner_id: owner} = inst} <- lock(id),
            %Installation{oidc_provider: %OIDCProvider{} = provider} <- installation(owner),
+           provider <- Repo.preload(provider, [:bindings]),
            {:ok, _} <- provider |> OIDCProvider.changeset(%{client_id: cid, client_secret: secret}) |> Repo.update(),
+           {:ok, _} <- retire(provider, owner),
            {:ok, inst} <- persist(inst, cid, secret) do
         Repo.preload(inst, [:cluster, :postgres])
       else
@@ -169,6 +211,22 @@ defmodule Core.Services.Cloud.OidcRotation do
         err
       res -> res
     end
+  end
+
+  # keeps the provider's previous client resolvable (by client id) until it's cleared
+  defp retire(%OIDCProvider{} = provider, owner_id) do
+    %OIDCProvider{}
+    |> OIDCProvider.changeset(%{
+      name: provider.name,
+      description: provider.description,
+      client_id: provider.client_id,
+      client_secret: provider.client_secret,
+      redirect_uris: provider.redirect_uris,
+      auth_method: provider.auth_method,
+      owner_id: owner_id,
+      bindings: Enum.map(provider.bindings, &%{user_id: &1.user_id, group_id: &1.group_id})
+    })
+    |> Repo.insert()
   end
 
   defp persist(%ConsoleInstance{} = inst, cid, secret) do
@@ -192,7 +250,7 @@ defmodule Core.Services.Cloud.OidcRotation do
     end
   end
 
-  defp maybe_clear(old, true), do: delete_client(old)
+  defp maybe_clear(old, true), do: clear(old)
   defp maybe_clear(_, _), do: :ok
 
   defp delete_client(client_id) do
@@ -211,24 +269,7 @@ defmodule Core.Services.Cloud.OidcRotation do
     end
   end
 
-  # Serializes everything that publishes or deletes an instance's oidc credentials, sync included.  A session level
-  # advisory lock is held on one checked out connection, while the swap transaction on it still commits on its own.
-  # It's taken without waiting, so an overlapping rotation fails fast instead of queueing.
-  defp with_lock(id, fun) do
-    key = "oidc_rotation:" <> id
-
-    Repo.checkout(fn ->
-      case Repo.query!("SELECT pg_try_advisory_lock(hashtextextended($1, 0))", [key]) do
-        %{rows: [[true]]} ->
-          try do
-            fun.()
-          after
-            Repo.query!("SELECT pg_advisory_unlock(hashtextextended($1, 0))", [key])
-          end
-        _ -> {:error, "another oidc rotation of instance #{id} is already running"}
-      end
-    end)
-  end
+  defp with_lock(id, fun), do: RotationLock.with_lock(id, fun)
 
   defp sync(%ConsoleInstance{type: :dedicated} = inst), do: Dedicated.sync(inst) |> wrap()
   defp sync(%ConsoleInstance{} = inst), do: Shared.sync(inst) |> wrap()

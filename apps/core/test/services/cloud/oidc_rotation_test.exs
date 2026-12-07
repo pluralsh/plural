@@ -28,7 +28,7 @@ defmodule Core.Services.Cloud.OidcRotationTest do
   end
 
   describe "#run/1" do
-    test "it swaps the provider and configuration, syncs, and deletes the old client", %{conf: conf, owner: owner, oidc: oidc, binding: binding} do
+    test "it swaps the provider and configuration and syncs, keeping the old client resolvable", %{conf: conf, owner: owner, oidc: oidc, binding: binding} do
       %{external_id: svc_id} = inst = insert(:console_instance, type: :shared, owner: owner, configuration: conf)
       old = oidc.client_id
 
@@ -37,21 +37,53 @@ defmodule Core.Services.Cloud.OidcRotationTest do
         send self(), {:config, config}
         ok_resp(svc_id)
       end)
-      expect(Hydra, :delete_client, fn ^old -> :ok end)
+      reject(&Hydra.delete_client/1)
 
-      assert %{ok: [_], error: [], stale: []} = OidcRotation.run()
+      assert {:ok, %{stale: ^old}} = OidcRotation.rotate(inst)
 
       assert_receive {:redirects, ["https://console.example.com/oauth/callback"]}
       assert %{configuration: %{client_id: "new-client", client_secret: "new-secret"}} = refetch(inst)
       assert %OIDCProvider{client_id: "new-client", client_secret: "new-secret"} = provider = refetch(oidc)
       assert Core.Repo.preload(provider, [:bindings]).bindings |> Enum.map(& &1.id) == [binding.id]
 
+      # the old client still resolves to the same access rules, so logins on old pods keep working
+      retired = Core.Services.Repositories.get_oidc_provider_by_client!(old)
+      assert retired.id != oidc.id
+      assert Enum.map(retired.bindings, & &1.user_id) == [owner.id]
+      assert OidcRotation.pending() == [{inst.name, old}]
+
       assert_receive {:config, config}
       assert Enum.find(config, & &1.name == :client_id).value == "new-client"
       assert Enum.find(config, & &1.name == :client_secret).value == "new-secret"
     end
 
-    test "a failed sync keeps the old client and saves the new one", %{conf: conf, owner: owner, oidc: oidc} do
+    test "clear: true deletes the old client and its retired provider after the sync", %{conf: conf, owner: owner, oidc: oidc} do
+      %{external_id: svc_id} = inst = insert(:console_instance, type: :shared, owner: owner, configuration: conf)
+      old = oidc.client_id
+
+      expect_new_client()
+      expect(Req, :post, fn _, _ -> ok_resp(svc_id) end)
+      expect(Hydra, :delete_client, fn ^old -> :ok end)
+
+      assert {:ok, %{stale: nil}} = OidcRotation.rotate(inst, clear: true)
+      refute Core.Repo.get_by(OIDCProvider, client_id: old)
+      assert OidcRotation.pending() == []
+    end
+
+    test "clear/1 deletes a stale client and its retired provider", %{conf: conf, owner: owner, oidc: oidc} do
+      %{external_id: svc_id} = inst = insert(:console_instance, type: :shared, owner: owner, configuration: conf)
+      old = oidc.client_id
+      expect_new_client()
+      expect(Req, :post, fn _, _ -> ok_resp(svc_id) end)
+      {:ok, _} = OidcRotation.rotate(inst)
+
+      expect(Hydra, :delete_client, fn ^old -> :ok end)
+      assert :ok = OidcRotation.clear(old)
+      refute Core.Repo.get_by(OIDCProvider, client_id: old)
+    end
+
+    test "a failed sync keeps the old client mapped and saves the new one", %{conf: conf, owner: owner, oidc: oidc} do
+      old = oidc.client_id
       inst = insert(:console_instance, type: :shared, owner: owner, configuration: conf)
       expect_new_client()
       expect(Req, :post, fn _, _ -> {:error, :timeout} end)
@@ -61,6 +93,7 @@ defmodule Core.Services.Cloud.OidcRotationTest do
 
       assert refetch(inst).configuration.client_id == "new-client"
       assert refetch(oidc).client_id == "new-client"
+      assert Core.Services.Repositories.get_oidc_provider_by_client!(old)
     end
 
     test "a failure to create the client changes nothing", %{conf: conf, owner: owner, oidc: oidc} do
@@ -88,6 +121,7 @@ defmodule Core.Services.Cloud.OidcRotationTest do
       reject(&Hydra.delete_client/1)
 
       assert {:error, {:exit, :noproc}} = OidcRotation.rotate(inst)
+      assert length(OidcRotation.pending()) == 1
     end
 
     test "dedicated instances keep the old client by default, which can be cleared afterwards", %{conf: conf, owner: owner, oidc: oidc} do

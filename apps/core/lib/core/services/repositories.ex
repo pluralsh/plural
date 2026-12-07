@@ -551,7 +551,7 @@ defmodule Core.Services.Repositories do
       get_installation!(installation_id)
       |> allow(user, :edit)
     end)
-    |> add_operation(:client, fn _ -> create_oidc_client(attrs.redirect_uris, attrs.auth_method) end)
+    |> add_operation(:client, fn _ -> create_oidc_client(attrs, attrs.auth_method) end)
     |> add_operation(:oidc_provider, fn
       %{installation: %{id: id} = inst, client: %{client_id: cid, client_secret: secret}} ->
         %{user: owner} = Core.Repo.preload(inst, [:user])
@@ -568,14 +568,13 @@ defmodule Core.Services.Repositories do
   @doc """
   Registers a new oidc client in hydra with the standard scopes and grant types, without persisting anything
   """
-  @spec create_oidc_client([binary], atom) :: {:ok, struct} | {:error, term}
-  def create_oidc_client(redirect_uris, auth_method) do
-    Hydra.create_client(%{
-      redirect_uris: redirect_uris,
-      scope: @oidc_scopes,
-      grant_types: @grant_types,
-      token_endpoint_auth_method: oidc_auth_method(auth_method)
-    })
+  @spec create_oidc_client(map, atom) :: {:ok, struct} | {:error, term}
+  def create_oidc_client(attrs, auth_method) do
+    Map.take(attrs, [:redirect_uris])
+    |> Map.put(:scope, @oidc_scopes)
+    |> Map.put(:grant_types, @grant_types)
+    |> Map.put(:token_endpoint_auth_method, oidc_auth_method(auth_method))
+    |> Hydra.create_client()
   end
 
   defp add_bindings(attrs, bindings) do

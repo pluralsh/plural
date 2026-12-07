@@ -70,16 +70,32 @@ defmodule Core.Services.Cloud.OidcRotationTest do
       assert OidcRotation.pending() == []
     end
 
-    test "clear/1 deletes a stale client and its retired provider", %{conf: conf, owner: owner, oidc: oidc} do
+    test "clear/1 deletes the instance's retired clients and providers only", %{conf: conf, owner: owner, oidc: oidc} do
       %{external_id: svc_id} = inst = insert(:console_instance, type: :shared, owner: owner, configuration: conf)
       old = oidc.client_id
+      # a live, installation-less provider held by the same service account must survive
+      other = insert(:oidc_provider, owner: owner, installation: nil)
       expect_new_client()
       expect(Req, :post, fn _, _ -> ok_resp(svc_id) end)
       {:ok, _} = OidcRotation.rotate(inst)
 
       expect(Hydra, :delete_client, fn ^old -> :ok end)
-      assert :ok = OidcRotation.clear(old)
+      assert {:ok, [^old]} = OidcRotation.clear(refetch(inst))
       refute Core.Repo.get_by(OIDCProvider, client_id: old)
+      assert refetch(other)
+      assert refetch(oidc).client_id == "new-client"
+      assert OidcRotation.pending() == []
+    end
+
+    test "clear/1 keeps the retired provider when hydra fails", %{conf: conf, owner: owner, oidc: oidc} do
+      %{external_id: svc_id} = inst = insert(:console_instance, type: :shared, owner: owner, configuration: conf)
+      expect_new_client()
+      expect(Req, :post, fn _, _ -> ok_resp(svc_id) end)
+      {:ok, _} = OidcRotation.rotate(inst)
+
+      expect(Hydra, :delete_client, fn _ -> {:error, :unauthorized} end)
+      assert {:error, _} = OidcRotation.clear(refetch(inst))
+      assert Core.Repo.get_by(OIDCProvider, client_id: oidc.client_id)
     end
 
     test "a failed sync keeps the old client mapped and saves the new one", %{conf: conf, owner: owner, oidc: oidc} do
@@ -142,12 +158,7 @@ defmodule Core.Services.Cloud.OidcRotationTest do
       assert {:ok, %{stale: ^old}} = OidcRotation.rotate(inst)
 
       expect(Hydra, :delete_client, fn ^old -> :ok end)
-      assert :ok = OidcRotation.clear(old)
-    end
-
-    test "clear/1 refuses to delete a client that is in use", %{oidc: oidc} do
-      reject(&Hydra.delete_client/1)
-      assert {:error, _} = OidcRotation.clear(oidc.client_id)
+      assert {:ok, [^old]} = OidcRotation.clear(inst)
     end
 
     test "dry runs change nothing", %{conf: conf, owner: owner, oidc: oidc} do

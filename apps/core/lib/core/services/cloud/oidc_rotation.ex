@@ -24,8 +24,9 @@ defmodule Core.Services.Cloud.OidcRotation do
 
   The sync only hands the new credentials to the deployment, which picks them up asynchronously (and dedicated stacks
   require approval first), so the old client is **never** deleted by default.  `rotate/2` returns its id as `stale`,
-  `run/1` lists them in its summary, and `pending/0` lists every retired client still around.  Once the consoles
-  have rolled onto the new credentials, delete the old client and its retired provider with `clear/1`.  Pass
+  `run/1` lists them in its summary, and `pending/0` lists every retired client still around.  Once the console
+  has rolled onto the new credentials, delete the old clients and their retired providers with `clear/1` (it only
+  touches providers this module retired for that instance).  Pass
   `clear: true` to do that right after a successful sync instead.
 
   The retired provider keeps the bindings it had at rotation time; later changes to the instance's bindings don't
@@ -46,6 +47,9 @@ defmodule Core.Services.Cloud.OidcRotation do
   alias Core.Services.Cloud.RotationLock
   alias Core.Services.Cloud.Workflow.{Shared, Dedicated}
   require Logger
+
+  # marks the provider copies kept for rotated-away clients, so cleanup never touches any other provider
+  @retired_name "retired-console-login"
 
   @type rotated :: %{instance: ConsoleInstance.t, stale: binary | nil}
   @type result :: {:ok, rotated} | {:error, term}
@@ -101,18 +105,27 @@ defmodule Core.Services.Cloud.OidcRotation do
   end
 
   @doc """
-  Deletes an old client from hydra along with its retired provider, once the consoles are on the new credentials
-  (eg after a dedicated stack run has been approved and applied).  Refuses to delete a client that is still the
-  live provider of an installation.
+  Deletes the instance's rotated-away login clients from hydra along with their retired providers, once the console
+  is on the new credentials (eg after a dedicated stack run has been approved and applied).  Only providers this
+  module retired for this instance's service account are touched, never the one in the instance's configuration or
+  any other provider.  Returns the deleted client ids; stops at the first hydra failure, leaving that provider in
+  place so it can be retried.
   """
-  @spec clear(binary) :: :ok | {:error, term}
-  def clear(client_id) when is_binary(client_id) do
-    case Repo.get_by(OIDCProvider, client_id: client_id) do
-      %OIDCProvider{installation_id: id} when is_binary(id) ->
-        {:error, "client #{client_id} is still in use, refusing to delete it"}
-      retired ->
-        with :ok <- delete_client(client_id),
-             do: drop(retired)
+  @spec clear(ConsoleInstance.t) :: {:ok, [binary]} | {:error, term}
+  def clear(%ConsoleInstance{id: id}) do
+    with {:ok, %ConsoleInstance{owner_id: owner, configuration: conf}} <- fetch(id) do
+      from(p in OIDCProvider,
+        where: p.owner_id == ^owner and is_nil(p.installation_id) and p.name == ^@retired_name and p.client_id != ^conf.client_id
+      )
+      |> Repo.all()
+      |> Enum.reduce_while({:ok, []}, fn %OIDCProvider{client_id: cid} = retired, {:ok, acc} ->
+        with :ok <- delete_client(cid),
+             {:ok, _} <- Repo.delete(retired) do
+          {:cont, {:ok, [cid | acc]}}
+        else
+          err -> {:halt, err}
+        end
+      end)
     end
   end
 
@@ -123,19 +136,11 @@ defmodule Core.Services.Cloud.OidcRotation do
   def pending() do
     from(p in OIDCProvider,
       join: i in ConsoleInstance, on: i.owner_id == p.owner_id,
-      where: is_nil(p.installation_id),
+      where: is_nil(p.installation_id) and p.name == ^@retired_name,
       order_by: [asc: i.name],
       select: {i.name, p.client_id}
     )
     |> Repo.all()
-  end
-
-  defp drop(nil), do: :ok
-  defp drop(%OIDCProvider{} = retired) do
-    case Repo.delete(retired) do
-      {:ok, _} -> :ok
-      err -> err
-    end
   end
 
   defp do_rotate(%ConsoleInstance{id: id}, clear?) do
@@ -144,7 +149,7 @@ defmodule Core.Services.Cloud.OidcRotation do
            {:ok, %{client_id: cid, client_secret: secret}} <- create_client(redirects, method),
            {:ok, inst} <- swap(id, cid, secret),
            {:ok, _} <- sync_or_log(inst, old),
-           :ok <- maybe_clear(old, clear?) do
+           :ok <- maybe_clear(inst, clear?) do
         {:ok, %{instance: inst, stale: if(clear?, do: nil, else: old)}}
       end
     end)
@@ -217,8 +222,8 @@ defmodule Core.Services.Cloud.OidcRotation do
   defp retire(%OIDCProvider{} = provider, owner_id) do
     %OIDCProvider{}
     |> OIDCProvider.changeset(%{
-      name: provider.name,
-      description: provider.description,
+      name: @retired_name,
+      description: "previous login client of a rotated console oidc provider",
       client_id: provider.client_id,
       client_secret: provider.client_secret,
       redirect_uris: provider.redirect_uris,
@@ -250,7 +255,9 @@ defmodule Core.Services.Cloud.OidcRotation do
     end
   end
 
-  defp maybe_clear(old, true), do: clear(old)
+  defp maybe_clear(%ConsoleInstance{} = inst, true) do
+    with {:ok, _} <- clear(inst), do: :ok
+  end
   defp maybe_clear(_, _), do: :ok
 
   defp delete_client(client_id) do

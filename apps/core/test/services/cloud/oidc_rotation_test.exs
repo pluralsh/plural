@@ -153,7 +153,7 @@ defmodule Core.Services.Cloud.OidcRotationTest do
         _, [graphql: {_, %{id: ^stack_id}}] ->
           {:ok, %Req.Response{status: 200, body: %{"data" => %{"updateStack" => %{"id" => stack_id}}}}}
       end)
-      reject(&Hydra.delete_client/1)
+      stub(Hydra, :delete_client, fn id -> flunk("unexpected hydra delete of #{id} before clear") end)
 
       assert {:ok, %{stale: ^old}} = OidcRotation.rotate(inst)
 

@@ -22,6 +22,22 @@ defmodule Core.WorkOS.Handler.ConnectionsTest do
     end
   end
 
+  describe "ConnectionActivated on unverified domains" do
+    test "it will not enable sso" do
+      mapping = insert(:domain_mapping, verified: false)
+      payload = Jason.encode!(%{
+        event: "connection.activated",
+        data: %{id: "conn_id", organization_id: "org", domains: [%{domain: mapping.domain}]}
+      })
+
+      {:error, _} = Jason.decode!(payload) |> Event.parse() |> Handler.handle()
+
+      mapping = refetch(mapping)
+      refute mapping.enable_sso
+      refute mapping.workos_connection_id
+    end
+  end
+
   describe "ConnectionDeactivated" do
     test "it will toggle off sso" do
       mapping = insert(:domain_mapping, enable_sso: true, workos_connection_id: "conn_id")

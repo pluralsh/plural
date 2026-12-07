@@ -518,7 +518,8 @@ defmodule Core.Factory do
   def domain_mapping_factory do
     %Schema.DomainMapping{
       account: build(:account),
-      domain: sequence(:domain_mapping, & "domain-#{&1}.com")
+      domain: sequence(:domain_mapping, & "domain-#{&1}.com"),
+      verified: true
     }
   end
 

@@ -56,8 +56,14 @@ defmodule GraphQl.OAuthMutationsTest do
 
   describe "ssoCallback" do
     test "it will query workos and bootstrap a new user" do
+      insert(:domain_mapping, domain: "example.com", enable_sso: true, workos_connection_id: "conn_id")
       expect(WorkOS.SSO, :get_profile, fn "code" ->
-        {:ok, %{"profile" => %{"email" => "someone@example.com", "first_name" => "SSO", "last_name" => "User"}}}
+        {:ok, %{"profile" => %{
+          "email" => "someone@example.com",
+          "first_name" => "SSO",
+          "last_name" => "User",
+          "connection_id" => "conn_id"
+        }}}
       end)
 
       {:ok, %{data: %{"ssoCallback" => user}}} = run_query("""
@@ -74,6 +80,33 @@ defmodule GraphQl.OAuthMutationsTest do
       assert user["email"] == "someone@example.com"
       assert user["name"] == "SSO User"
       assert user["loginMethod"] == "PASSWORD"
+    end
+
+    test "it will not log in users through a connection that doesn't own their domain" do
+      existing = insert(:user, email: "victim@example.com")
+      insert(:domain_mapping, domain: "example.com", enable_sso: true, workos_connection_id: "conn_id")
+      expect(WorkOS.SSO, :get_profile, fn "code" ->
+        {:ok, %{"profile" => %{"email" => existing.email, "connection_id" => "attacker_conn"}}}
+      end)
+
+      {:ok, %{errors: [_ | _]}} = run_query("""
+        mutation Callback($code: String!) {
+          ssoCallback(code: $code) { id }
+        }
+      """, %{"code" => "code"})
+    end
+
+    test "it will not log in users on domains without sso" do
+      existing = insert(:user, email: "victim@example.com")
+      expect(WorkOS.SSO, :get_profile, fn "code" ->
+        {:ok, %{"profile" => %{"email" => existing.email, "connection_id" => "attacker_conn"}}}
+      end)
+
+      {:ok, %{errors: [_ | _]}} = run_query("""
+        mutation Callback($code: String!) {
+          ssoCallback(code: $code) { id }
+        }
+      """, %{"code" => "code"})
     end
   end
 end

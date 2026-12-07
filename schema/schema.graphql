@@ -15,6 +15,8 @@ type RootQueryType {
 
   resetToken(id: ID!): ResetToken
 
+  deviceLoginRequest(deviceToken: String!): DeviceLoginRequest
+
   tokens(after: String, first: Int, before: String, last: Int): PersistedTokenConnection
 
   token(id: ID!): PersistedToken
@@ -232,15 +234,22 @@ type RootQueryType {
 }
 
 type RootMutationType {
-  login(email: String!, password: String!, deviceToken: String, captcha: String!): User
+  login(
+    email: String!, password: String!, deviceToken: String @deprecated(reason: "device logins are approved with approveDeviceLogin"), captcha: String!
+  ): User
 
   logout: User
 
   deviceLogin: DeviceLogin
 
+  "grants a pending device login (eg the plural cli) a session as the current user"
+  approveDeviceLogin(deviceToken: String!): Boolean
+
   passwordlessLogin(token: String!): User
 
-  loginToken(token: String!, deviceToken: String): User
+  loginToken(
+    token: String!, deviceToken: String @deprecated(reason: "device logins are approved with approveDeviceLogin")
+  ): User
 
   externalToken: String
 
@@ -252,7 +261,9 @@ type RootMutationType {
 
   deleteToken(id: ID!): PersistedToken
 
-  signup(inviteId: String, attributes: UserAttributes!, account: AccountAttributes, deviceToken: String): User
+  signup(
+    inviteId: String, attributes: UserAttributes!, account: AccountAttributes, deviceToken: String @deprecated(reason: "device logins are approved with approveDeviceLogin")
+  ): User
 
   updateUser(id: ID, attributes: UserAttributes!): User
 
@@ -415,6 +426,8 @@ type RootMutationType {
 
   updateAccount(attributes: AccountAttributes!): Account
 
+  verifyDomainMapping(id: ID!): DomainMapping
+
   createInvite(attributes: InviteAttributes!): Invite
 
   deleteInvite(id: ID, secureId: String): Invite
@@ -481,9 +494,13 @@ type RootMutationType {
 
   oauthConsent(challenge: String!, scopes: [String]): OauthResponse
 
-  oauthCallback(provider: OauthProvider!, host: String, code: String!, deviceToken: String): User
+  oauthCallback(
+    provider: OauthProvider!, host: String, code: String!, deviceToken: String @deprecated(reason: "device logins are approved with approveDeviceLogin")
+  ): User
 
-  ssoCallback(code: String!, deviceToken: String): User
+  ssoCallback(
+    code: String!, deviceToken: String @deprecated(reason: "device logins are approved with approveDeviceLogin")
+  ): User
 
   updateDockerRepository(id: ID!, attributes: DockerRepositoryAttributes!): DockerRepository
 
@@ -1879,10 +1896,25 @@ type Account {
 
 type DomainMapping {
   id: ID!
+
   domain: String!
+
   enableSso: Boolean
+
   account: Account
+
+  "whether ownership of this domain has been proven, unverified domains don't auto-join users or enforce sso"
+  verified: Boolean
+
+  verifiedAt: DateTime
+
+  "the TXT record value to publish at verificationRecord to prove ownership of this domain"
+  verificationToken: String
+
+  verificationRecord: String
+
   insertedAt: DateTime
+
   updatedAt: DateTime
 }
 
@@ -3744,13 +3776,22 @@ type EabCredential {
 
 type LoginMethodResponse {
   loginMethod: LoginMethod!
-  token: String
+  token: String @deprecated(reason: "passwordless logins complete in the browser that opens the emailed link")
   authorizeUrl: String
 }
 
 type DeviceLogin {
   loginUrl: String!
   deviceToken: String!
+}
+
+"a device login waiting for the current user's approval, with where it was requested from"
+type DeviceLoginRequest {
+  ip: String
+  country: String
+  city: String
+  insertedAt: DateTime
+  updatedAt: DateTime
 }
 
 type KeyBackup {

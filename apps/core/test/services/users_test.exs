@@ -112,6 +112,19 @@ defmodule Core.Services.UsersTest do
 
       assert user.account_id == account.id
     end
+
+    test "it will not add users to accounts through unverified domain mappings" do
+      account = insert(:account)
+      insert(:domain_mapping, account: account, domain: "example.com", verified: false)
+
+      {:ok, user} = Users.create_user(%{
+        name: "some user",
+        password: "superstrongpassword",
+        email: "something@example.com"
+      })
+
+      refute user.account_id == account.id
+    end
   end
 
   describe "#create_publisher" do
@@ -428,14 +441,22 @@ defmodule Core.Services.UsersTest do
     test "if the login method is passwordless, it will create a passwordless login record" do
       user = insert(:user, login_method: :passwordless)
 
-      {:ok, %{login_method: :passwordless, token: token}} = Users.login_method(user.email)
+      {:ok, %{login_method: :passwordless} = resp} = Users.login_method(user.email)
+
+      refute Map.has_key?(resp, :token)
 
       assert_receive {:event, %PubSub.PasswordlessLoginCreated{item: item}}
 
       assert item.user_id == user.id
       assert item.token
+      refute item.login_token_id
+    end
 
-      assert Users.get_login_token(token)
+    test "it ignores unverified sso domain mappings" do
+      insert(:domain_mapping, domain: "example.com", enable_sso: true, workos_connection_id: "conn_id", verified: false)
+      user = insert(:user, email: "someone@example.com")
+
+      {:ok, %{login_method: :password}} = Users.login_method(user.email)
     end
 
     test "if the email is on an sso-enabled domain, it will return an sso login method" do
@@ -491,15 +512,27 @@ defmodule Core.Services.UsersTest do
 
   describe "#passwordless_login/1" do
     test "it will return the user if valid" do
-      token = insert(:login_token)
-      login = insert(:passwordless_login, login_token: token, user: token.user)
+      login = insert(:passwordless_login)
 
       {:ok, user} = Users.passwordless_login(login.token)
 
       assert user.id == login.user_id
       refute refetch(login)
+    end
 
-      assert refetch(token).active
+    test "it will not activate the login token of whoever requested the email" do
+      token = insert(:login_token)
+      login = insert(:passwordless_login, login_token: token, user: token.user)
+
+      {:ok, _} = Users.passwordless_login(login.token)
+
+      refute refetch(token).active
+    end
+
+    test "it will reject expired links" do
+      login = insert(:passwordless_login, inserted_at: Timex.shift(Timex.now(), minutes: -16))
+
+      {:error, :not_found} = Users.passwordless_login(login.token)
     end
 
     test "it will return an error if there is no login record" do
@@ -524,6 +557,12 @@ defmodule Core.Services.UsersTest do
 
     test "if the token doesn't exist, it will error" do
       {:error, :not_found} = Users.poll_login_token("bogus")
+    end
+
+    test "if the token is expired, it will error" do
+      token = insert(:login_token, active: true, inserted_at: Timex.shift(Timex.now(), minutes: -11))
+
+      {:error, :not_found} = Users.poll_login_token(token.token)
     end
   end
 
@@ -619,6 +658,36 @@ defmodule Core.Services.UsersTest do
       refute refetch(token)
     end
 
+    test "it will not realize expired password reset tokens" do
+      token = insert(:reset_token, inserted_at: Timex.shift(Timex.now(), hours: -2))
+
+      assert_raise Ecto.NoResultsError, fn ->
+        Users.realize_reset_token(token.external_id, %{password: "a long password"})
+      end
+    end
+
+    test "email confirmation tokens outlive the password reset window" do
+      user = insert(:user)
+      token = insert(:reset_token, user: user, type: :email, inserted_at: Timex.shift(Timex.now(), days: -2))
+
+      {:ok, confirmed} = Users.realize_reset_token(token.external_id, %{})
+
+      assert confirmed.email_confirmed
+    end
+
+    test "password reset revokes persisted tokens and other reset links" do
+      token = insert(:reset_token)
+      other = insert(:reset_token, user: token.user)
+      persisted = insert(:persisted_token, user: token.user)
+      unrelated = insert(:persisted_token)
+
+      {:ok, _} = Users.realize_reset_token(token.external_id, %{password: "a long password"})
+
+      refute refetch(persisted)
+      refute refetch(other)
+      assert refetch(unrelated)
+    end
+
     test "password reset wipes refresh tokens" do
       token = insert(:reset_token)
       insert(:refresh_token, user: token.user)
@@ -676,11 +745,14 @@ defmodule Core.Services.UsersTest do
 
   describe "#device_login/0" do
     test "it will create a login token and print a url" do
+      Core.Services.Audits.set_context(%Core.Schema.AuditContext{ip: "1.2.3.4", country: "US", city: "Boston"})
       {:ok, login} = Users.device_login()
 
        token = Users.get_login_token(login.device_token)
        assert token
        refute token.active
+       assert token.ip == "1.2.3.4"
+       assert token.city == "Boston"
 
        assert is_binary(login.login_url)
     end
@@ -688,13 +760,35 @@ defmodule Core.Services.UsersTest do
 
   describe "#activate_login_token/2" do
     test "it will set the login token to active" do
-      token = insert(:login_token)
+      token = insert(:login_token, user: nil)
       user  = insert(:user)
 
       {:ok, active} = Users.activate_login_token(token.token, user)
 
       assert active.active
       assert active.user_id == user.id
+    end
+
+    test "it will not rebind a token another user already approved" do
+      token = insert(:login_token, active: true)
+
+      {:error, :not_found} = Users.activate_login_token(token.token, insert(:user))
+    end
+
+    test "only the first of two approvals binds the token" do
+      token = insert(:login_token, user: nil)
+      first = insert(:user)
+
+      {:ok, _} = Users.activate_login_token(token.token, first)
+      {:error, :not_found} = Users.activate_login_token(token.token, insert(:user))
+
+      assert refetch(token).user_id == first.id
+    end
+
+    test "it will not activate expired tokens" do
+      token = insert(:login_token, user: nil, inserted_at: Timex.shift(Timex.now(), minutes: -11))
+
+      {:error, :not_found} = Users.activate_login_token(token.token, insert(:user))
     end
   end
 
@@ -830,6 +924,20 @@ defmodule Core.Services.UsersTest do
       }, user.email)
     end
 
+    test "trusts must match the whole subject" do
+      user = insert(:user)
+      insert(:oidc_trust_relationship,
+        user: user,
+        issuer: "https://token.actions.githubusercontent.com",
+        trust: "pluralsh/.*:ref:refs/heads/master"
+      )
+
+      {:error, _} = Users.oidc_token(%{
+        "iss" => "https://token.actions.githubusercontent.com",
+        "sub" => "repo:evil-pluralsh/plural:ref:refs/heads/master",
+      }, user.email)
+    end
+
     test "it will fail if no claims are trusted" do
       user = insert(:user)
       insert(:oidc_trust_relationship,
@@ -842,6 +950,44 @@ defmodule Core.Services.UsersTest do
         "iss" => "https://token.actions.githubusercontent.com",
         "sub" => "repo:pluralsh/plural:ref:refs/heads/some-pr",
       }, user.email)
+    end
+  end
+
+  describe "#validate_oidc_claims/2" do
+    setup do
+      now = Timex.to_unix(Timex.now())
+      {:ok, claims: %{
+        "iss" => "https://token.actions.githubusercontent.com",
+        "sub" => "repo:pluralsh/plural:ref:refs/heads/master",
+        "aud" => "plural",
+        "repository_owner" => "pluralsh",
+        "iat" => now - 10,
+        "nbf" => now - 10,
+        "exp" => now + 300
+      }}
+    end
+
+    test "it accepts fresh tokens for a plural audience", %{claims: claims} do
+      :ok = Users.validate_oidc_claims(:github_actions, claims)
+    end
+
+    test "it accepts github's default audience for the repository owner", %{claims: claims} do
+      :ok = Users.validate_oidc_claims(:github_actions, %{claims | "aud" => "https://github.com/pluralsh"})
+      {:error, _} = Users.validate_oidc_claims(:github_actions, %{claims | "aud" => "https://github.com/someone-else"})
+    end
+
+    test "it rejects expired or missing exp claims", %{claims: claims} do
+      {:error, "id token is expired"} = Users.validate_oidc_claims(:github_actions, %{claims | "exp" => claims["iat"] - 600})
+      {:error, "id token is expired"} = Users.validate_oidc_claims(:github_actions, Map.delete(claims, "exp"))
+    end
+
+    test "it rejects tokens that aren't valid yet", %{claims: claims} do
+      {:error, _} = Users.validate_oidc_claims(:github_actions, %{claims | "nbf" => claims["exp"] + 600})
+    end
+
+    test "it rejects tokens for other audiences or issuers", %{claims: claims} do
+      {:error, "invalid id token audience"} = Users.validate_oidc_claims(:github_actions, %{claims | "aud" => "sts.amazonaws.com"})
+      {:error, "invalid id token issuer"} = Users.validate_oidc_claims(:github_actions, %{claims | "iss" => "https://evil.example.com"})
     end
   end
 

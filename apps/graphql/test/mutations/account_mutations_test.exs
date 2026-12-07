@@ -138,6 +138,26 @@ defmodule GraphQl.AccountMutationTest do
     end
   end
 
+  describe "verifyDomainMapping" do
+    setup [:setup_root_user]
+
+    test "it verifies a mapping with a matching TXT record", %{user: user, account: account} do
+      mapping = insert(:domain_mapping, account: account, domain: "example.com", verified: false, verification_token: "plural-domain-verification=abc")
+      expect(Core.Clients.Dns, :txt_records, fn "_plural-verification.example.com" -> ["plural-domain-verification=abc"] end)
+
+      {:ok, %{data: %{"verifyDomainMapping" => found}}} = run_query("""
+        mutation Verify($id: ID!) {
+          verifyDomainMapping(id: $id) { id verified verificationToken verificationRecord }
+        }
+      """, %{"id" => mapping.id}, %{current_user: user})
+
+      assert found["id"] == mapping.id
+      assert found["verified"]
+      refute found["verificationToken"]
+      assert found["verificationRecord"] == "_plural-verification.example.com"
+    end
+  end
+
   describe "updateAccount" do
     setup [:setup_root_user]
 

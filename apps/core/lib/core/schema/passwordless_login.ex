@@ -11,9 +11,16 @@ defmodule Core.Schema.PasswordlessLogin do
     timestamps()
   end
 
+  @expiry [minutes: -15]
+
   def older_than(query \\ __MODULE__, days) do
     prior = Timex.now() |> Timex.shift(days: -days)
     from(l in query, where: l.inserted_at < ^prior)
+  end
+
+  def unexpired(query \\ __MODULE__) do
+    cutoff = Timex.now() |> Timex.shift(@expiry)
+    from(l in query, where: l.inserted_at >= ^cutoff)
   end
 
   @valid ~w(user_id login_token_id)a

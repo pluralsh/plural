@@ -12,8 +12,7 @@ import LoadingIndicator from '../utils/LoadingIndicator'
 
 import { handleOauthChallenge } from './MagicLogin'
 import { OAUTH_CALLBACK } from './queries'
-import { getChallenge, getDeviceToken } from './utils'
-import { finishedDeviceLogin } from './DeviceLoginNotif'
+import { DEVICE_LOGIN_PATH, getChallenge, getDeviceToken } from './utils'
 import { getLocalReturnUrl } from './utils'
 
 export function OAuthCallback() {
@@ -22,7 +21,6 @@ export function OAuthCallback() {
   const client = useApolloClient()
   const { service } = useParams()
   const { code } = qs.parse(location.search)
-  const deviceToken = getDeviceToken()
 
   const [mutation, { error, loading }] = useMutation(OAUTH_CALLBACK, {
     client: authlessClient,
@@ -30,14 +28,14 @@ export function OAuthCallback() {
       code,
       host: host(),
       provider: service?.toUpperCase(),
-      deviceToken,
     },
     onCompleted: ({ oauthCallback }) => {
       setAuthFromUser(oauthCallback)
-      if (deviceToken) finishedDeviceLogin()
       const challenge = getChallenge()
 
-      if (challenge) {
+      if (getDeviceToken()) {
+        navigate(DEVICE_LOGIN_PATH)
+      } else if (challenge) {
         handleOauthChallenge(client, challenge)
       } else {
         navigate(getLocalReturnUrl())

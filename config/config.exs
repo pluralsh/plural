@@ -215,6 +215,10 @@ config :core, :oidc_providers,
     discovery_document_uri: "https://token.actions.githubusercontent.com/.well-known/openid-configuration",
   ]
 
+config :core,
+  oidc_audiences: %{github_actions: ["plural", "https://app.plural.sh"]},
+  oidc_legacy_audience: true
+
 config :recaptcha,
   json_library: Jason,
   public_key: {:system, "RECAPTCHA_SITE_KEY"},

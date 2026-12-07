@@ -320,13 +320,22 @@ defmodule GraphQl.Schema.User do
 
   object :login_method_response do
     field :login_method,  non_null(:login_method)
-    field :token,         :string
+    field :token,         :string, deprecate: "passwordless logins complete in the browser that opens the emailed link"
     field :authorize_url, :string
   end
 
   object :device_login do
     field :login_url,    non_null(:string)
     field :device_token, non_null(:string)
+  end
+
+  @desc "a device login waiting for the current user's approval, with where it was requested from"
+  object :device_login_request do
+    field :ip,      :string
+    field :country, :string
+    field :city,    :string
+
+    timestamps()
   end
 
   object :key_backup do
@@ -380,6 +389,7 @@ defmodule GraphQl.Schema.User do
     end
 
     field :login_method, :login_method_response do
+      middleware RateLimit, limit: 10, time: 60_000
       arg :email, non_null(:string)
       arg :host,  :string
 
@@ -387,8 +397,16 @@ defmodule GraphQl.Schema.User do
     end
 
     field :reset_token, :reset_token do
+      middleware RateLimit, limit: 10, time: 60_000
       arg :id, non_null(:id)
       safe_resolve &User.resolve_reset_token/2
+    end
+
+    field :device_login_request, :device_login_request do
+      middleware Authenticated
+      arg :device_token, non_null(:string)
+
+      safe_resolve &User.resolve_device_login_request/2
     end
 
     connection field :tokens, node_type: :persisted_token do
@@ -491,7 +509,7 @@ defmodule GraphQl.Schema.User do
 
       arg :email,        non_null(:string)
       arg :password,     non_null(:string)
-      arg :device_token, :string
+      arg :device_token, :string, deprecate: "device logins are approved with approveDeviceLogin"
       arg :captcha,      non_null(:string)
 
       middleware Captcha
@@ -511,6 +529,15 @@ defmodule GraphQl.Schema.User do
       resolve &User.device_login/2
     end
 
+    @desc "grants a pending device login (eg the plural cli) a session as the current user"
+    field :approve_device_login, :boolean do
+      middleware Authenticated
+      middleware RateLimit, limit: 10, time: 60_000
+      arg :device_token, non_null(:string)
+
+      safe_resolve &User.approve_device_login/2
+    end
+
     field :passwordless_login, :user do
       middleware AllowJwt
       middleware RateLimit, limit: 30, time: 60_000
@@ -523,7 +550,7 @@ defmodule GraphQl.Schema.User do
       middleware AllowJwt
       middleware RateLimit, limit: 30, time: 60_000
       arg :token, non_null(:string)
-      arg :device_token, :string
+      arg :device_token, :string, deprecate: "device logins are approved with approveDeviceLogin"
 
       resolve &User.poll_login_token/2
     end
@@ -573,7 +600,7 @@ defmodule GraphQl.Schema.User do
       arg :invite_id,    :string
       arg :attributes,   non_null(:user_attributes)
       arg :account,      :account_attributes
-      arg :device_token, :string
+      arg :device_token, :string, deprecate: "device logins are approved with approveDeviceLogin"
 
       safe_resolve &User.signup_user/2
     end

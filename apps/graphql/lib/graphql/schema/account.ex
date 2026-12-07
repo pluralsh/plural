@@ -131,6 +131,20 @@ defmodule GraphQl.Schema.Account do
     field :enable_sso, :boolean
     field :account,    :account, resolve: dataloader(Account)
 
+    @desc "whether ownership of this domain has been proven, unverified domains don't auto-join users or enforce sso"
+    field :verified,           :boolean
+    field :verified_at,        :datetime
+
+    @desc "the TXT record value to publish at verificationRecord to prove ownership of this domain"
+    field :verification_token, :string, resolve: fn
+      %{verified: true}, _, _ -> {:ok, nil}
+      %{verification_token: token}, _, _ -> {:ok, token}
+    end
+
+    field :verification_record, :string, resolve: fn
+      mapping, _, _ -> {:ok, Core.Schema.DomainMapping.verification_record(mapping)}
+    end
+
     timestamps()
   end
 
@@ -360,6 +374,13 @@ defmodule GraphQl.Schema.Account do
       arg :attributes, non_null(:account_attributes)
 
       safe_resolve &Account.update_account/2
+    end
+
+    field :verify_domain_mapping, :domain_mapping do
+      middleware Authenticated
+      arg :id, non_null(:id)
+
+      safe_resolve &Account.verify_domain_mapping/2
     end
 
     field :create_invite, :invite do

@@ -138,6 +138,26 @@ defmodule GraphQl.AccountMutationTest do
     end
   end
 
+  describe "verifyDomainMapping" do
+    setup [:setup_root_user]
+
+    test "it verifies a mapping with a matching TXT record", %{user: user, account: account} do
+      mapping = insert(:domain_mapping, account: account, domain: "example.com", verified: false, verification_token: "plural-domain-verification=abc")
+      expect(Core.Clients.Dns, :txt_records, fn "_plural-verification.example.com" -> ["plural-domain-verification=abc"] end)
+
+      {:ok, %{data: %{"verifyDomainMapping" => found}}} = run_query("""
+        mutation Verify($id: ID!) {
+          verifyDomainMapping(id: $id) { id verified verificationToken verificationRecord }
+        }
+      """, %{"id" => mapping.id}, %{current_user: user})
+
+      assert found["id"] == mapping.id
+      assert found["verified"]
+      refute found["verificationToken"]
+      assert found["verificationRecord"] == "_plural-verification.example.com"
+    end
+  end
+
   describe "updateAccount" do
     setup [:setup_root_user]
 
@@ -230,9 +250,35 @@ defmodule GraphQl.AccountMutationTest do
             id
           }
         }
-      """, %{"id" => invite.secure_id})
+      """, %{"id" => invite.secure_id}, %{current_user: user})
 
       assert refetch(user).account_id == invite.account_id
+    end
+
+    test "it requires authentication" do
+      user = insert(:user)
+      invite = insert(:invite, user: user, email: user.email)
+
+      {:ok, %{errors: [_ | _]}} = run_query("""
+        mutation Realize($id: String!) {
+          realizeInvite(id: $id) { id jwt }
+        }
+      """, %{"id" => invite.secure_id})
+
+      assert refetch(user).account_id == user.account_id
+    end
+
+    test "it cannot be realized as a different user" do
+      user = insert(:user)
+      invite = insert(:invite, email: user.email)
+
+      {:ok, %{errors: [%{message: "log in as " <> _}]}} = run_query("""
+        mutation Realize($id: String!) {
+          realizeInvite(id: $id) { id jwt }
+        }
+      """, %{"id" => invite.secure_id}, %{current_user: insert(:user)})
+
+      assert refetch(user).account_id == user.account_id
     end
   end
 

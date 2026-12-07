@@ -53,13 +53,11 @@ defmodule GraphQl.Resolvers.OAuth do
   def resolve_callback(%{code: code, provider: provider} = args, _) do
     OAuthHandler.callback(provider, args[:host], code)
     |> User.with_jwt()
-    |> User.activate_token(args)
   end
 
-  def sso_callback(%{code: code} = args, _) do
+  def sso_callback(%{code: code}, _) do
     Users.sso_callback(code)
     |> User.with_jwt()
-    |> User.activate_token(args)
   end
 
   def resolve_configuration(_, _), do: Core.Clients.Hydra.get_configuration()

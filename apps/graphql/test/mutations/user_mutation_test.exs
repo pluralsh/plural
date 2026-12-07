@@ -110,13 +110,13 @@ defmodule GraphQl.UserMutationTest do
       """, %{"email" => "mjg@plural.sh", "password" => "incorrect password"})
     end
 
-    test "it can activate login tokens" do
+    test "it will not approve device tokens without explicit consent" do
       {:ok, user} = Users.create_user(%{
         name: "Michael Guarino",
         email: "mjg@plural.sh",
         password: "super strong password"
       })
-      token = insert(:login_token)
+      token = insert(:login_token, user: nil)
 
       {:ok, %{data: %{"login" => found}}} = run_query("""
         mutation Login($email: String!, $password: String!, $deviceToken: String, $captcha: String!) {
@@ -133,7 +133,7 @@ defmodule GraphQl.UserMutationTest do
       })
 
       assert found["id"] == user.id
-      assert refetch(token).active
+      refute refetch(token).active
     end
   end
 
@@ -156,8 +156,7 @@ defmodule GraphQl.UserMutationTest do
 
   describe "passwordlessLogin" do
     test "it will login based on a pwdless login token" do
-      token = insert(:login_token)
-      login = insert(:passwordless_login, login_token: token, user: token.user)
+      login = insert(:passwordless_login)
 
       {:ok, %{data: %{"passwordlessLogin" => user}}} = run_query("""
         mutation Login($token: String!) {
@@ -184,9 +183,9 @@ defmodule GraphQl.UserMutationTest do
       assert user["jwt"]
     end
 
-    test "it can activate ancillary login tokens" do
+    test "it will not approve ancillary device tokens" do
       token = insert(:login_token, active: true)
-      device = insert(:login_token)
+      device = insert(:login_token, user: nil)
 
       {:ok, %{data: %{"loginToken" => user}}} = run_query("""
         mutation Poll($token: String!, $deviceToken: String) {
@@ -197,13 +196,13 @@ defmodule GraphQl.UserMutationTest do
       assert user["id"] == token.user.id
       assert user["jwt"]
 
-      assert refetch(device).active
+      refute refetch(device).active
     end
   end
 
   describe "signup" do
     test "it can create a new user" do
-      token = insert(:login_token)
+      token = insert(:login_token, user: nil)
       {:ok, %{data: %{"signup" => signup}}} = run_query("""
         mutation Signup($attributes: UserAttributes!, $deviceToken: String) {
           signup(attributes: $attributes, deviceToken: $deviceToken) {
@@ -224,7 +223,7 @@ defmodule GraphQl.UserMutationTest do
       assert signup["email"] == "mjg@plural.sh"
       assert signup["jwt"]
 
-      assert refetch(token).active
+      refute refetch(token).active
     end
 
     test "incorrect origins fail" do
@@ -269,6 +268,44 @@ defmodule GraphQl.UserMutationTest do
       assert signup["account"]["name"] == "account"
     end
 
+    test "it will not grant admin on signup" do
+      Core.Services.Audits.set_context(%Core.Schema.AuditContext{ip: "10.0.0.1"})
+      account = insert(:account)
+      insert(:domain_mapping, account: account, domain: "example.com")
+
+      {:ok, %{data: %{"signup" => signup}}} = run_query("""
+        mutation Signup($attributes: UserAttributes!) {
+          signup(attributes: $attributes) { id }
+        }
+      """, %{"attributes" => %{
+        "email" => "someone@example.com",
+        "password" => "super strong password",
+        "name" => "Some User",
+        "roles" => %{"admin" => true}
+      }})
+
+      user = Core.Services.Users.get_user!(signup["id"])
+      assert user.account_id == account.id
+      refute user.roles && user.roles.admin
+    end
+
+    test "it will not sign up users on sso-enabled domains" do
+      Core.Services.Audits.set_context(%Core.Schema.AuditContext{ip: "10.0.0.2"})
+      insert(:domain_mapping, domain: "example.com", enable_sso: true, workos_connection_id: "conn_id")
+
+      {:ok, %{errors: [%{message: "your organization requires you to log in with sso"}]}} = run_query("""
+        mutation Signup($attributes: UserAttributes!) {
+          signup(attributes: $attributes) { id }
+        }
+      """, %{"attributes" => %{
+        "email" => "someone@example.com",
+        "password" => "super strong password",
+        "name" => "Some User"
+      }})
+
+      refute Core.Services.Users.get_user_by_email("someone@example.com")
+    end
+
     test "it can create a user by invite" do
       invite = insert(:invite, email: "mjg@plural.sh")
       {:ok, %{data: %{"signup" => signup}}} = run_query("""
@@ -287,6 +324,25 @@ defmodule GraphQl.UserMutationTest do
       assert signup["name"] == "Michael Guarino"
       assert signup["email"] == "mjg@plural.sh"
       assert signup["jwt"]
+    end
+
+    test "it cannot sign up as a user that already exists by invite" do
+      Core.Services.Audits.set_context(%Core.Schema.AuditContext{ip: "10.0.0.3"})
+      victim = insert(:user, email: "victim@example.com")
+      invite = insert(:invite, email: victim.email)
+
+      {:ok, %{errors: [%{message: "log in as " <> _}]}} = run_query("""
+        mutation Signup($attributes: UserAttributes!, $id: String) {
+          signup(attributes: $attributes, inviteId: $id) { id jwt }
+        }
+      """, %{"attributes" => %{
+        "password" => "attackers long password",
+        "name" => "Attacker"
+      }, "id" => invite.secure_id})
+
+      found = refetch(victim)
+      assert found.account_id == victim.account_id
+      assert found.name == victim.name
     end
   end
 
@@ -530,6 +586,47 @@ defmodule GraphQl.UserMutationTest do
 
       assert login["deviceToken"]
       assert login["loginUrl"]
+    end
+  end
+
+  describe "approveDeviceLogin" do
+    test "the current user can approve a pending device login" do
+      user = insert(:user)
+      token = insert(:login_token, user: nil)
+
+      {:ok, %{data: %{"approveDeviceLogin" => true}}} = run_query("""
+        mutation Approve($token: String!) {
+          approveDeviceLogin(deviceToken: $token)
+        }
+      """, %{"token" => token.token}, %{current_user: user})
+
+      token = refetch(token)
+      assert token.active
+      assert token.user_id == user.id
+    end
+
+    test "it requires authentication" do
+      token = insert(:login_token, user: nil)
+
+      {:ok, %{errors: [_ | _]}} = run_query("""
+        mutation Approve($token: String!) {
+          approveDeviceLogin(deviceToken: $token)
+        }
+      """, %{"token" => token.token})
+
+      refute refetch(token).active
+    end
+
+    test "it cannot steal a device login another user already approved" do
+      token = insert(:login_token, active: true)
+
+      {:ok, %{errors: [_ | _]}} = run_query("""
+        mutation Approve($token: String!) {
+          approveDeviceLogin(deviceToken: $token)
+        }
+      """, %{"token" => token.token}, %{current_user: insert(:user)})
+
+      assert refetch(token).user_id == token.user_id
     end
   end
 

@@ -9,6 +9,7 @@ Mimic.copy(Stripe.SubscriptionItem)
 Mimic.copy(Stripe.Invoice)
 Mimic.copy(Stripe.Billing.Meter)
 Mimic.copy(Stripe.Billing.MeterEventSummary)
+Mimic.copy(Stripe.API)
 Mimic.copy(Stripe.SetupIntent)
 Mimic.copy(Stripe.Card)
 Mimic.copy(Stripe.Source)
@@ -29,6 +30,7 @@ Mimic.copy(GoogleApi.CloudResourceManager.V3.Api.Operations)
 Mimic.copy(GoogleApi.IAM.V1.Api.Projects)
 
 Mimic.copy(Core.Clients.Vault)
+Mimic.copy(Core.Clients.Dns)
 
 ExUnit.configure formatters: [JUnitFormatter, ExUnit.CLIFormatter]
 ExUnit.start()

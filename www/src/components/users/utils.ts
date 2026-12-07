@@ -15,10 +15,16 @@ export const saveChallenge = (challenge) =>
 export const getChallenge = () => localStorage.getItem(CHALLENGE_KEY)
 export const wipeChallenge = () => localStorage.removeItem(CHALLENGE_KEY)
 
+export const DEVICE_LOGIN_PATH = '/device-login'
+
+// Tab-scoped so a pending device login can't linger and be approved later from another tab.
 export const saveDeviceToken = (deviceToken) =>
-  localStorage.setItem(DEVICE_TOKEN_KEY, deviceToken)
-export const getDeviceToken = () => localStorage.getItem(DEVICE_TOKEN_KEY)
-export const wipeDeviceToken = () => localStorage.removeItem(DEVICE_TOKEN_KEY)
+  sessionStorage.setItem(DEVICE_TOKEN_KEY, deviceToken)
+export const getDeviceToken = () => sessionStorage.getItem(DEVICE_TOKEN_KEY)
+export const wipeDeviceToken = () => {
+  sessionStorage.removeItem(DEVICE_TOKEN_KEY)
+  localStorage.removeItem(DEVICE_TOKEN_KEY)
+}
 
 export function getLoginUrlWithReturn() {
   const { pathname, search } = window.location

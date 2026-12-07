@@ -422,6 +422,16 @@ defmodule GraphQl.UserQueriesTest do
 
       assert found["id"] == token.id
     end
+
+    test "it will not fetch expired reset tokens" do
+      token = insert(:reset_token, inserted_at: Timex.shift(Timex.now(), hours: -2))
+
+      {:ok, %{errors: [_ | _]}} = run_query("""
+        query Reset($id: ID!) {
+          resetToken(id: $id) { id }
+        }
+      """, %{"id" => token.external_id})
+    end
   end
 
   describe "publicKeys" do
@@ -471,6 +481,37 @@ defmodule GraphQl.UserQueriesTest do
       """, %{"email" => user.email})
 
       assert method["loginMethod"] == "PASSWORDLESS"
+    end
+
+    test "it will not hand back a token for passwordless logins" do
+      user = insert(:user, login_method: :passwordless)
+
+      {:ok, %{data: %{"loginMethod" => method}}} = run_query("""
+        query LoginMethod($email: String!) {
+          loginMethod(email: $email) { loginMethod token }
+        }
+      """, %{"email" => user.email})
+
+      refute method["token"]
+    end
+
+    test "it is rate limited" do
+      Core.Services.Audits.set_context(%Core.Schema.AuditContext{ip: "10.9.8.7"})
+      user = insert(:user)
+
+      for _ <- 1..10 do
+        {:ok, %{data: %{"loginMethod" => _}}} = run_query("""
+          query LoginMethod($email: String!) {
+            loginMethod(email: $email) { loginMethod }
+          }
+        """, %{"email" => user.email})
+      end
+
+      {:ok, %{errors: [%{message: "Rate limited" <> _}]}} = run_query("""
+        query LoginMethod($email: String!) {
+          loginMethod(email: $email) { loginMethod }
+        }
+      """, %{"email" => user.email})
     end
   end
 
@@ -553,10 +594,15 @@ defmodule GraphQl.UserQueriesTest do
         issuer: "https://token.actions.githubusercontent.com",
         trust: "repo:pluralsh/.*:ref:refs/heads/master"
       )
+      now = Timex.to_unix(Timex.now())
       expect(OpenIDConnect, :verify, fn :github_actions, "id" ->
         {:ok, %{
           "iss" => "https://token.actions.githubusercontent.com",
           "sub" => "repo:pluralsh/plural:ref:refs/heads/master",
+          "aud" => "https://github.com/pluralsh",
+          "repository_owner" => "pluralsh",
+          "iat" => now,
+          "exp" => now + 300
         }}
       end)
 
@@ -569,6 +615,60 @@ defmodule GraphQl.UserQueriesTest do
       {:ok, found, _} = Core.Guardian.resource_from_token(token)
 
       assert found.id == user.id
+    end
+
+    test "it will reject expired id tokens" do
+      user = insert(:user)
+      insert(:oidc_trust_relationship,
+        user: user,
+        issuer: "https://token.actions.githubusercontent.com",
+        trust: "repo:pluralsh/.*:ref:refs/heads/master"
+      )
+      now = Timex.to_unix(Timex.now())
+      expect(OpenIDConnect, :verify, fn :github_actions, "id" ->
+        {:ok, %{
+          "iss" => "https://token.actions.githubusercontent.com",
+          "sub" => "repo:pluralsh/plural:ref:refs/heads/master",
+          "aud" => "plural",
+          "iat" => now - 7200,
+          "exp" => now - 3600
+        }}
+      end)
+
+      {:ok, %{errors: [_ | _]}} = run_query("""
+        query OIDC($idToken: String!, $email: String!) {
+          oidcToken(idToken: $idToken, email: $email, provider: GITHUB_ACTIONS)
+        }
+      """, %{"idToken" => "id", "email" => user.email})
+    end
+  end
+
+  describe "deviceLoginRequest" do
+    test "it shows where a pending device login was requested from" do
+      token = insert(:login_token, user: nil, ip: "1.2.3.4", city: "Boston", country: "US")
+
+      {:ok, %{data: %{"deviceLoginRequest" => req}}} = run_query("""
+        query Req($token: String!) {
+          deviceLoginRequest(deviceToken: $token) { ip city country insertedAt }
+        }
+      """, %{"token" => token.token}, %{current_user: insert(:user)})
+
+      assert req["ip"] == "1.2.3.4"
+      assert req["city"] == "Boston"
+      assert req["insertedAt"]
+    end
+
+    test "it will not show approved or expired device logins" do
+      approved = insert(:login_token, active: true)
+      expired = insert(:login_token, user: nil, inserted_at: Timex.shift(Timex.now(), minutes: -11))
+
+      for token <- [approved, expired] do
+        {:ok, %{errors: [_ | _]}} = run_query("""
+          query Req($token: String!) {
+            deviceLoginRequest(deviceToken: $token) { ip }
+          }
+        """, %{"token" => token.token}, %{current_user: insert(:user)})
+      end
     end
   end
 

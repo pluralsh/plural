@@ -160,6 +160,12 @@ config :core,
   base_stripe_product: "test-base",
   metered_stripe_product: "test-metered",
   cluster_meter_name: "pro_clusters",
+  ai_line_items: %{
+    input: %{meter: "plural_ai_input_credits", price: nil},
+    output: %{meter: "plural_ai_output_credits", price: nil},
+    reasoning: %{meter: "plural_ai_reasoning_credits", price: nil}
+  },
+  ai_alert_ids: [],
   initial_user: "admin@plural.sh",
   stage: "prod"
 
@@ -209,6 +215,10 @@ config :core, :oidc_providers,
   github_actions: [
     discovery_document_uri: "https://token.actions.githubusercontent.com/.well-known/openid-configuration",
   ]
+
+config :core,
+  oidc_audiences: %{github_actions: ["plural", "https://app.plural.sh"]},
+  oidc_legacy_audience: true
 
 config :recaptcha,
   json_library: Jason,

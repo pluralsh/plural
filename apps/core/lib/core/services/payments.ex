@@ -1,6 +1,7 @@
 defmodule Core.Services.Payments do
   use Core.Services.Base
   use Nebulex.Caching
+  require Logger
   import Core.Policies.Payments
 
   alias Core.PubSub
@@ -14,6 +15,7 @@ defmodule Core.Services.Payments do
     Plan,
     Subscription,
     Installation,
+    Cluster,
     PlatformPlan,
     PlatformSubscription
   }
@@ -191,7 +193,7 @@ defmodule Core.Services.Payments do
         %{price: plan.base_price_id, quantity: 1},
         %{price: plan.metered_price_id},
         %{price: plan.ingest_meter_price_id}
-      ]
+      ] ++ Enum.map(ai_prices(), & %{price: &1})
     }
     |> add_customer_details(account)
     |> Stripe.Checkout.Session.create()
@@ -236,7 +238,8 @@ defmodule Core.Services.Payments do
         plan_id: plan.id,
         billing_version: 1
       })
-      |> Core.Repo.insert_or_update()
+      |> put_stripe_status(sub_id)
+      |> when_ok(&Core.Repo.insert_or_update/1)
     end)
     |> execute(extract: :subscription)
   end
@@ -271,7 +274,8 @@ defmodule Core.Services.Payments do
           plan_id: plan.id,
           billing_version: 1,
         })
-        |> Core.Repo.insert()
+        |> put_stripe_status(subscription_id)
+        |> when_ok(&Core.Repo.insert/1)
       end)
       |> execute(extract: :subscription)
     else
@@ -451,6 +455,26 @@ defmodule Core.Services.Payments do
   end
 
   @doc """
+  Maps a stripe subscription status onto a platform subscription status
+  """
+  @spec plural_status(binary) :: PlatformSubscription.Status.t
+  def plural_status("active"), do: :current
+  def plural_status(s) when s in ~w(incomplete_expired past_due unpaid), do: :delinquent
+  def plural_status(_), do: :open
+
+  # Status events can arrive before a checkout is linked to a subscription (and `update_subscription_status/2` drops
+  # them), so read stripe's current status when linking.  A failed lookup fails the link rather than guessing: keeping
+  # the row's old status could carry a previous subscription's `:current` over to an unpaid one.  Both callers retry,
+  # stripe redelivers the checkout webhook and the browser can re-finalize.
+  defp put_stripe_status(changeset, sub_id) do
+    case Stripe.Subscription.retrieve(sub_id) do
+      {:ok, %Stripe.Subscription{status: status}} when is_binary(status) ->
+        {:ok, PlatformSubscription.stripe_changeset(changeset, %{status: plural_status(status)})}
+      _ -> {:error, "could not fetch the status of stripe subscription #{sub_id}"}
+    end
+  end
+
+  @doc """
   Attempt to fetch the latest invoice for a stripe subscription
   """
   @spec latest_invoice(PlatformSubscription.t) :: {:ok, Stripe.Invoice.t} | error
@@ -582,15 +606,193 @@ defmodule Core.Services.Payments do
     end
   end
 
-  defp send_meter(cus_id, meter, quantity) do
-    Stripe.API.request(%{
+  @ai_line_items ~w(input output reasoning)a
+
+  @doc """
+  Records ai usage reported by a Plural Cloud console.  Usage arrives as credits per line item (input, output and
+  reasoning), each credit being 1m tokens normalized to the benchmark model's price, and every line item is sent
+  to its own stripe meter, which the matching metered price on the subscription invoices.
+
+  `id` is the console's idempotency key for the report.  Each meter event is identified by `{id}:{line item}`, so
+  stripe dedupes a report the console retries, even if it partially succeeded before.
+
+  Accounts without a stripe customer (eg trials) get one provisioned, so their usage is still tracked against the
+  trial usage alerts.  Returns the total credits recorded.
+  """
+  @spec record_ai_usage(%{id: binary, input: integer, output: integer, reasoning: integer}, User.t) :: {:ok, integer} | error
+  def record_ai_usage(%{id: id} = attrs, %User{} = user) when is_binary(id) do
+    credits = Enum.map(@ai_line_items, &{&1, attrs[&1] || 0})
+
+    case Enum.reject(credits, fn {_, n} -> n == 0 end) do
+      [] -> {:ok, 0}
+      credits ->
+        user = force_preload(user, [:account, :groups])
+        with :ok <- validate_credits(credits),
+             :ok <- ensure_cluster_access(user),
+             {:ok, %Account{billing_customer_id: cus_id}} <- ensure_customer(user.account),
+             :ok <- send_ai_meters(cus_id, credits, id),
+          do: {:ok, Enum.reduce(credits, 0, fn {_, n}, acc -> acc + n end)}
+    end
+  end
+
+  defp validate_credits(credits) do
+    case Enum.find(credits, fn {_, n} -> n < 0 end) do
+      nil -> :ok
+      {item, n} -> {:error, "#{item} credits must not be negative, got #{n}"}
+    end
+  end
+
+  # only users associated with a console cluster in the account can report usage, so ordinary members can't invent
+  # charges.  `Cluster.for_user/2` needs the user's account and groups loaded.
+  defp ensure_cluster_access(%User{} = user) do
+    case Core.Repo.exists?(Cluster.for_user(user)) do
+      true -> :ok
+      false -> {:error, "you must be associated with a console cluster to report ai usage"}
+    end
+  end
+
+  # stripe enforces identifier uniqueness across the whole stripe account, so the console's report id is namespaced
+  # by customer to keep one account's ids from colliding with (or pre-empting) another's
+  defp send_ai_meters(cus_id, credits, id) do
+    Enum.reduce_while(credits, :ok, fn {item, n}, :ok ->
+      case send_meter(cus_id, ai_line_item(item).meter, n, "#{cus_id}:#{id}:#{item}") do
+        {:ok, _} -> {:cont, :ok}
+        err -> {:halt, err}
+      end
+    end)
+  end
+
+  defp ai_line_item(item) when item in @ai_line_items, do: Map.fetch!(Core.conf(:ai_line_items), item)
+
+  defp ensure_customer(%Account{billing_customer_id: cus_id} = account) when is_binary(cus_id), do: {:ok, account}
+  defp ensure_customer(%Account{} = account) do
+    start_transaction()
+    |> add_operation(:customer, fn _ -> provision_customer(account, %{}) end)
+    |> execute(extract: :customer)
+  end
+
+  @doc """
+  Handles a triggered stripe usage alert.  If it's one of the configured ai trial alerts, the customer's account is
+  marked as cut off.  This only takes effect while the account doesn't have billing enabled, see `cutoff_at/1`.
+
+  The alerts are `one_time` and cover every customer, so paying accounts get stamped too.  That's deliberate: the
+  stamp records that the trial allowance is spent, and since the alert never fires again for that customer, it's
+  what cuts off an account that later cancels its subscription.
+  """
+  @spec usage_alert(binary, binary | nil) :: {:ok, Account.t | nil} | error
+  def usage_alert(cus_id, alert_id) when is_binary(cus_id) and is_binary(alert_id) do
+    case {alert_id in Core.conf(:ai_alert_ids), get_account(cus_id)} do
+      {true, %Account{cutoff_at: nil} = account} ->
+        Account.payment_changeset(account, %{cutoff_at: Timex.now()})
+        |> Core.Repo.update()
+      {true, %Account{} = account} -> {:ok, account}
+      _ -> {:ok, nil}
+    end
+  end
+  def usage_alert(_, _), do: {:ok, nil}
+
+  @doc """
+  The effective time an account's ai usage was cut off, if it is.  An account is cut off when either:
+
+  * it is delinquent, until its invoices are paid.  Unlike other paid features there's no grace period, since
+    usage keeps accruing real token spend while invoices go unpaid
+  * it has tripped an ai trial usage alert, until it has billing enabled (a paid stripe subscription or an
+    enterprise plan)
+  """
+  @spec cutoff_at(Account.t) :: DateTime.t | nil
+  def cutoff_at(%Account{delinquent_at: at}) when not is_nil(at), do: at
+  def cutoff_at(%Account{} = account), do: trial_cutoff_at(account)
+
+  defp trial_cutoff_at(%Account{cutoff_at: nil}), do: nil
+  defp trial_cutoff_at(%Account{cutoff_at: at} = account) do
+    case billing_enabled?(account) do
+      true -> nil
+      false -> at
+    end
+  end
+
+  @doc """
+  Whether an account has properly enabled billing, eg it is on a paid stripe subscription or an enterprise plan
+  """
+  @spec billing_enabled?(Account.t) :: boolean
+  def billing_enabled?(%Account{} = account) do
+    case Core.Repo.preload(account, [subscription: :plan]) do
+      %Account{subscription: %PlatformSubscription{plan: %PlatformPlan{enterprise: true}}} -> true
+      %Account{subscription: %PlatformSubscription{external_id: ext, status: :current, plan: %PlatformPlan{trial: trial}}}
+        when is_binary(ext) -> !trial
+      _ -> false
+    end
+  end
+
+  @doc """
+  Ensures a stripe subscription has a line item for every configured ai credit metered price, returning the ones added.
+  """
+  @spec ensure_ai_items(PlatformSubscription.t) :: {:ok, [Stripe.SubscriptionItem.t]} | error
+  def ensure_ai_items(%PlatformSubscription{external_id: sub_id}) when is_binary(sub_id) do
+    with [_ | _] = prices <- ai_prices(),
+         {:ok, %Stripe.List{data: items}} <- Stripe.SubscriptionItem.list(%{subscription: sub_id, limit: 100}) do
+      existing = MapSet.new(items, &item_price/1)
+      prices
+      |> Enum.reject(&MapSet.member?(existing, &1))
+      |> Enum.reduce_while({:ok, []}, fn price, {:ok, acc} ->
+        case Stripe.SubscriptionItem.create(%{subscription: sub_id, price: price, proration_behavior: "none"}) do
+          {:ok, item} -> {:cont, {:ok, [item | acc]}}
+          err -> {:halt, err}
+        end
+      end)
+    else
+      [] -> {:ok, []}
+      err -> err
+    end
+  end
+  def ensure_ai_items(_), do: {:ok, []}
+
+  @doc """
+  Backfills the ai credit metered prices onto every stripe-backed platform subscription.  Idempotent, meant to be run
+  manually (eg from a release remote shell) once the prices are configured.  Returns the number of subscriptions
+  updated and the number that failed.
+  """
+  @spec backfill_ai_items() :: %{updated: integer, failed: integer}
+  def backfill_ai_items() do
+    PlatformSubscription.stripe()
+    |> PlatformSubscription.ordered(asc: :id)
+    |> Core.Repo.stream(method: :keyset)
+    |> Core.throttle(count: 50, pause: :timer.seconds(1))
+    |> Enum.reduce(%{updated: 0, failed: 0}, fn sub, acc ->
+      case ensure_ai_items(sub) do
+        {:ok, []} -> acc
+        {:ok, _} -> Map.update!(acc, :updated, & &1 + 1)
+        err ->
+          Logger.error "failed to add ai line items for account #{sub.account_id}: #{inspect(err)}"
+          Map.update!(acc, :failed, & &1 + 1)
+      end
+    end)
+  end
+
+  defp item_price(%{price: %{id: id}}), do: id
+  defp item_price(_), do: nil
+
+  defp ai_items(), do: Enum.map(ai_prices(), & %{price: &1})
+
+  defp ai_prices() do
+    Enum.map(@ai_line_items, & ai_line_item(&1).price)
+    |> Enum.filter(& is_binary(&1) and byte_size(&1) > 0)
+  end
+
+  defp send_meter(cus_id, meter, quantity, identifier \\ nil) do
+    %{
       event_name: meter,
       payload: %{
         stripe_customer_id: cus_id,
         value: quantity
       }
-    }, :post, "/v1/billing/meter_events", %{}, api_version: @meter_api_version)
+    }
+    |> maybe_identifier(identifier)
+    |> Stripe.API.request(:post, "/v1/billing/meter_events", %{}, api_version: @meter_api_version)
   end
+
+  defp maybe_identifier(event, id) when is_binary(id), do: Map.put(event, :identifier, id)
+  defp maybe_identifier(event, _), do: event
 
   @type usage_meter :: :ingest | :clusters
   @type usage_bucket :: %{start_time: DateTime.t, end_time: DateTime.t, value: number}
@@ -1044,7 +1246,7 @@ defmodule Core.Services.Payments do
     |> add_operation(:stripe, fn %{account: %Account{billing_customer_id: cust_id}, db: db} ->
       Stripe.Subscription.create(%{
         customer: cust_id,
-        items: sub_line_items(plan, db) ++ metered_plan(plan),
+        items: sub_line_items(plan, db) ++ metered_plan(plan) ++ ai_items(),
         payment_behavior: "default_incomplete",
         off_session: true
       })
@@ -1075,7 +1277,21 @@ defmodule Core.Services.Payments do
   defp metered_plan(_), do: []
 
 
-  defp provision_customer(%Account{billing_customer_id: nil} = account, args) do
+  defp provision_customer(%Account{billing_customer_id: nil, id: id}, args) do
+    # lock a fresh copy of the account so racing paths (usage reports, setup intents, subscriptions) can't create
+    # duplicate customers.  A loser of the race sees the winner's customer and skips creation.
+    case Core.Repo.get!(Account.with_lock(), id) do
+      %Account{billing_customer_id: nil} = account -> create_customer(account, args)
+      %Account{} = account -> provision_customer(account, args)
+    end
+  end
+  defp provision_customer(%Account{} = account, %{payment_method: method}) when is_binary(method) do
+    with {:ok, _} <- default_payment_method(account, method),
+      do: {:ok, account}
+  end
+  defp provision_customer(%Account{} = account, _), do: {:ok, account}
+
+  defp create_customer(%Account{} = account, args) do
     account = Core.Repo.preload(account, [:root_user])
     start_transaction()
     |> add_operation(:account, fn _ ->
@@ -1103,11 +1319,6 @@ defmodule Core.Services.Payments do
     end)
     |> execute(extract: :customer)
   end
-  defp provision_customer(%Account{} = account, %{payment_method: method}) when is_binary(method) do
-    with {:ok, _} <- default_payment_method(account, method),
-      do: {:ok, account}
-  end
-  defp provision_customer(%Account{} = account, _), do: {:ok, account}
 
   @doc """
   Cancels a user's subscription in stripe and wipes the reference to it in our db.  This effectively converts the

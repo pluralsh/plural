@@ -52,6 +52,10 @@ defmodule Core.Schema.PlatformSubscription do
     from(s in query, where: not is_nil(s.metered_id) or s.billing_version > 0)
   end
 
+  def stripe(query \\ __MODULE__) do
+    from(s in query, where: not is_nil(s.external_id))
+  end
+
   def ordered(query \\ __MODULE__, order \\ [asc: :id]) do
     from(s in query, order_by: ^order)
   end

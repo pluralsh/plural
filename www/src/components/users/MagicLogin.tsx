@@ -19,7 +19,6 @@ import styled, { useTheme } from 'styled-components'
 import {
   AcceptLoginDocument,
   LoginMethod,
-  PollLoginTokenDocument,
   useLoginMethodLazyQuery,
   useLoginMutation,
   useOauthUrlsQuery,
@@ -43,10 +42,10 @@ import {
 import { getLocalReturnUrl } from './utils'
 import { isValidEmail } from '../../utils/email'
 
-import { finishedDeviceLogin } from './DeviceLoginNotif'
 import { LabelledInput } from './LabelledInput'
 import { LOGIN_BREAKPOINT, LoginPortal } from './LoginPortal'
 import {
+  DEVICE_LOGIN_PATH,
   METHOD_ICONS,
   saveChallenge,
   saveDeviceToken,
@@ -54,16 +53,16 @@ import {
   wipeDeviceToken,
 } from './utils'
 
+// Requires a click rather than logging in on page load, so link scanners in mail
+// clients can't consume the single-use token before the user does.
 export function PasswordlessLogin() {
   const { token } = useParams()
+  const navigate = useNavigate()
   const [mutation, { error, loading, data }] = usePasswordlessLoginMutation({
     client: authlessClient,
     variables: { token: token ?? '' },
+    onCompleted: ({ passwordlessLogin }) => setAuthFromUser(passwordlessLogin),
   })
-
-  useEffect(() => {
-    mutation()
-  }, [mutation])
 
   return (
     <LoginPortal>
@@ -82,21 +81,35 @@ export function PasswordlessLogin() {
           />
           <Subtitle1H1 as="p">Passwordless Login</Subtitle1H1>
         </Flex>
-        {loading && (
-          <Body2P $color="text-light">Validating your login token...</Body2P>
-        )}
         {error && (
           <GqlError
             error={error}
             header="Error validating login"
           />
         )}
-        {data && (
-          <Alert
-            status={AlertStatus.SUCCESS}
-            header="You're now logged in!"
-            description="Navigate back to wherever you initiated the login to begin using plural."
-          />
+        {data ? (
+          <>
+            <Alert
+              status={AlertStatus.SUCCESS}
+              header="You're now logged in!"
+              description="The tab you started logging in from will continue automatically, or you can continue here."
+            />
+            <Button onClick={() => navigate('/')}>Continue to Plural</Button>
+          </>
+        ) : (
+          <>
+            <Body2P $color="text-light">
+              This logs in this browser. If you didn&apos;t just request a login
+              link, close this page.
+            </Body2P>
+            <Button
+              loading={loading}
+              disabled={!!error}
+              onClick={() => mutation().catch(() => undefined)}
+            >
+              Log in to Plural
+            </Button>
+          </>
         )}
       </Flex>
     </LoginPortal>
@@ -124,34 +137,26 @@ export function handleOauthChallenge(client, challenge) {
     })
 }
 
-function LoginPoller({ challenge, token, deviceToken }: any) {
-  const navigate = useNavigate()
-  const client = useApolloClient()
+// The emailed link logs in whichever tab opens it. Auth lives in localStorage,
+// so this tab picks the session up once the user opens the link in this browser.
+function PasswordlessPending({ onLogin }: { onLogin: () => void }) {
   const [success, setSuccess] = useState(false)
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      authlessClient
-        .mutate({
-          mutation: PollLoginTokenDocument,
-          variables: { token, deviceToken },
-        })
-        .then(({ data: { loginToken } }) => {
-          setAuthFromUser(loginToken)
-          setSuccess(true)
+    const check = () => {
+      if (!fetchToken()) return
+      setSuccess(true)
+      onLogin()
+    }
+    const interval = setInterval(check, 1000)
 
-          if (deviceToken) finishedDeviceLogin()
+    window.addEventListener('storage', check)
 
-          if (challenge) {
-            handleOauthChallenge(client, challenge)
-          } else {
-            navigate(getLocalReturnUrl())
-          }
-        })
-    }, 2000)
-
-    return () => clearInterval(interval)
-  }, [token, challenge, deviceToken, navigate, client])
+    return () => {
+      clearInterval(interval)
+      window.removeEventListener('storage', check)
+    }
+  }, [onLogin])
 
   if (success) {
     return (
@@ -167,7 +172,7 @@ function LoginPoller({ challenge, token, deviceToken }: any) {
     <Alert
       status={AlertStatus.SUCCESS}
       header="Check your email!"
-      description="Check your email to verify your identity and log in"
+      description="Open the link we emailed you in this browser to log in. It expires in 15 minutes."
     />
   )
 }
@@ -301,17 +306,22 @@ function LoginInternal() {
     })
   }, [email, loginMethodQuery])
 
+  const completeLogin = useCallback(() => {
+    if (typeof deviceToken === 'string') {
+      navigate(DEVICE_LOGIN_PATH)
+    } else if (challenge) {
+      handleOauthChallenge(client, challenge)
+    } else {
+      navigate(getLocalReturnUrl())
+    }
+  }, [challenge, client, deviceToken, navigate])
+
   const [loginMutation, { loading: loginMLoading, error: loginMError }] =
     useLoginMutation({
       client: authlessClient,
       onCompleted: ({ login }) => {
         setAuthFromUser(login)
-        if (deviceToken) finishedDeviceLogin()
-        if (challenge) {
-          handleOauthChallenge(client, challenge)
-        } else {
-          navigate(getLocalReturnUrl())
-        }
+        completeLogin()
       },
     })
 
@@ -337,7 +347,6 @@ function LoginInternal() {
 
   useEffect(() => {
     if (state === State.Signup) {
-      if (typeof deviceToken === 'string') saveDeviceToken(deviceToken)
       navigate('/signup', { state: { email } })
     }
   })
@@ -375,9 +384,9 @@ function LoginInternal() {
     wipeDeviceToken()
 
     if (challenge) saveChallenge(challenge)
+    if (typeof deviceToken === 'string') saveDeviceToken(deviceToken)
 
     if (loginMethodData?.loginMethod?.authorizeUrl) {
-      if (deviceToken) saveDeviceToken(deviceToken)
       window.location = loginMethodData.loginMethod.authorizeUrl as any
     }
   }, [loginMethodData, challenge, deviceToken])
@@ -386,6 +395,8 @@ function LoginInternal() {
     if (jwt && challenge && !ran) {
       setRan(true)
       handleOauthChallenge(client, challenge)
+    } else if (jwt && typeof deviceToken === 'string') {
+      navigate(DEVICE_LOGIN_PATH)
     } else if (!deviceToken && !challenge && jwt) {
       navigate(getLocalReturnUrl())
     }
@@ -396,8 +407,6 @@ function LoginInternal() {
       setState(State.Signup)
     }
   }, [loginMethodError, state])
-
-  const loginMethod = loginMethodData?.loginMethod
 
   const { data: oAuthData } = useOauthUrlsQuery({
     client: authlessClient,
@@ -423,21 +432,9 @@ function LoginInternal() {
 
     setState(State.PwdLogin_CheckingPwd)
     loginMutation({
-      variables: {
-        email,
-        password,
-        deviceToken: typeof deviceToken === 'string' ? deviceToken : undefined,
-        captcha,
-      },
+      variables: { email, password, captcha },
     }).catch(() => undefined)
-  }, [
-    deviceToken,
-    email,
-    handleReCaptchaVerify,
-    loginMutation,
-    password,
-    setState,
-  ])
+  }, [email, handleReCaptchaVerify, loginMutation, password, setState])
 
   const onSubmit = useCallback(
     (e) => {
@@ -484,11 +481,7 @@ function LoginInternal() {
         </div>
         {state === State.PasswordlessLogin && (
           <div>
-            <LoginPoller
-              token={loginMethod?.token}
-              challenge={challenge}
-              deviceToken={deviceToken}
-            />
+            <PasswordlessPending onLogin={completeLogin} />
           </div>
         )}
         {state !== State.PasswordlessLogin && (
@@ -564,10 +557,6 @@ function LoginInternal() {
               <InlineLinkSC
                 to="/signup"
                 state={{ email }}
-                onClick={() => {
-                  if (typeof deviceToken === 'string')
-                    saveDeviceToken(deviceToken)
-                }}
               >
                 Sign up for Plural
               </InlineLinkSC>

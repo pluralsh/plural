@@ -21,8 +21,7 @@ import {
   PasswordErrorMessage,
   validatePassword,
 } from './PasswordValidation'
-import { getDeviceToken } from './utils'
-import { finishedDeviceLogin } from './DeviceLoginNotif'
+import { DEVICE_LOGIN_PATH, getDeviceToken } from './utils'
 import { InlineLinkSC } from '../utils/Typography'
 import { OAuthOptions } from './MagicLogin'
 import { LoginPortal } from './LoginPortal'
@@ -88,22 +87,17 @@ export function Signup() {
   const [name, setName] = useState('')
   const [account, setAccount] = useState('')
   const [confirm, setConfirm] = useState('')
-  const deviceToken = getDeviceToken()
   const nameRef = useRef<HTMLDivElement>(null)
   const [mutation, { loading, error }] = useSignupMutation({
     client: authlessClient,
     variables: {
       attributes: { email, password, name },
       account: { name: account },
-      deviceToken,
     },
     onCompleted: ({ signup }) => {
       if (!signup?.jwt) return
-      if (deviceToken) {
-        finishedDeviceLogin()
-      }
       setAuthFromUser(signup)
-      history.navigate('/')
+      history.navigate(getDeviceToken() ? DEVICE_LOGIN_PATH : '/')
     },
   })
   const { data } = useOauthUrlsQuery({ variables: { host: host() } })

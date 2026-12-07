@@ -11,6 +11,7 @@ defmodule Core.Schema.Account do
     field :icon,                 Core.Storage.Type
     field :billing_customer_id,  :string
     field :delinquent_at,        :utc_datetime_usec
+    field :cutoff_at,            :utc_datetime_usec
     field :grandfathered_until,  :utc_datetime_usec
     field :user_count,           :integer, default: 0
     field :cluster_count,        :integer, default: 0
@@ -39,6 +40,10 @@ defmodule Core.Schema.Account do
     )
   end
 
+  def with_lock(query \\ __MODULE__) do
+    from(a in query, lock: "FOR UPDATE")
+  end
+
   def ordered(query \\ __MODULE__, order \\ [asc: :id]) do
     from(a in query, order_by: ^order)
   end
@@ -53,7 +58,7 @@ defmodule Core.Schema.Account do
   end
 
   @valid ~w(name workos_connection_id sa_provisioned trialed)a
-  @payment ~w(billing_customer_id delinquent_at)a
+  @payment ~w(billing_customer_id delinquent_at cutoff_at)a
 
   def changeset(model, attrs \\ %{}) do
     model

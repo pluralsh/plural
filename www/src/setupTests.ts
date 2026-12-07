@@ -7,10 +7,9 @@ globalThis.fetch = fetch
 
 globalThis.styled = styled
 
-// node 25+ ships global web storage that is undefined without --localstorage-file
-// and shadows jsdom's, so fall back to the jsdom instance vitest exposes
+// Node's global storage can shadow jsdom's even when the storage API is unavailable.
 for (const key of ['localStorage', 'sessionStorage'] as const) {
-  if (!globalThis[key]) {
+  if (typeof globalThis[key]?.getItem !== 'function') {
     Object.defineProperty(globalThis, key, {
       value: (globalThis as any).jsdom.window[key],
       configurable: true,

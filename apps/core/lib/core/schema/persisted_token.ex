@@ -15,6 +15,10 @@ defmodule Core.Schema.PersistedToken do
       where: t.user_id == ^user_id)
   end
 
+  def excluding(query \\ __MODULE__, id) do
+    from(t in query, where: t.id != ^id)
+  end
+
   def ordered(query \\ __MODULE__, order \\ [desc: :inserted_at]) do
     from(t in query,
       order_by: ^order)

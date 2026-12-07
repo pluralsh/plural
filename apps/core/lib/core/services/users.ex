@@ -2,7 +2,7 @@ defmodule Core.Services.Users do
   use Core.Services.Base
   use Nebulex.Caching
   import Core.Policies.User
-  alias Core.Services.{Accounts, Dns, Shell.Demo}
+  alias Core.Services.{Accounts, Audits, Dns, Shell.Demo}
   alias Core.Clients.ZeroSSL
   alias Core.PubSub
   alias Core.Schema.{
@@ -77,7 +77,7 @@ defmodule Core.Services.Users do
   def get_webhook!(id), do: Core.Repo.get!(Webhook, id)
 
   @spec get_reset_token!(binary) :: ResetToken.t
-  def get_reset_token!(ext_id), do: Core.Repo.get_by!(ResetToken, external_id: ext_id)
+  def get_reset_token!(ext_id), do: Core.Repo.get_by!(ResetToken.unexpired(), external_id: ext_id)
 
   @spec get_public_key!(binary) :: PublicKey.t
   def get_public_key!(id), do: Core.Repo.get!(PublicKey, id)
@@ -152,6 +152,18 @@ defmodule Core.Services.Users do
     |> Core.Repo.delete_all()
   end
 
+  # a password reset implies the account may be compromised, so drop every long-lived credential
+  defp revoke_credentials(%User{id: user_id, email: email} = user) do
+    wipe_refresh_tokens(user)
+
+    PersistedToken.for_user(user_id)
+    |> Core.Repo.delete_all()
+
+    ResetToken.for_email(email)
+    |> ResetToken.for_type(:password)
+    |> Core.Repo.delete_all()
+  end
+
   @doc """
   Fetches a user from an auth token, handles:
   * persisted api tokens
@@ -194,31 +206,30 @@ defmodule Core.Services.Users do
     |> login_user(password)
   end
   def login_user(%User{login_method: :password} = user, password) do
-    case Argon2.check_pass(user, password) do
-      {:ok, user} -> {:ok, user}
-      _ -> {:error, "invalid password"}
+    with :ok <- allow_login(:password, user.email) do
+      case Argon2.check_pass(user, password) do
+        {:ok, user} -> {:ok, user}
+        _ -> {:error, "invalid password"}
+      end
     end
   end
   def login_user(_, _), do: {:error, "user has disabled password login"}
 
   @doc """
-  Realizes a passwordless login
+  Realizes a passwordless login.  The session is only issued to whoever presents the emailed token,
+  never to the browser that requested the email.
   """
   @spec passwordless_login(binary) :: {:ok, User.t} | {:error, :invalid_token}
   def passwordless_login(token) do
     start_transaction()
     |> add_operation(:login, fn _ ->
-      Core.Repo.get_by(PasswordlessLogin, token: token)
+      PasswordlessLogin.unexpired()
+      |> Core.Repo.get_by(token: token)
       |> Core.Repo.preload([:user])
       |> case do
         %PasswordlessLogin{} = l -> {:ok, l}
         _ -> {:error, :not_found}
       end
-    end)
-    |> add_operation(:token, fn %{login: %{login_token_id: id}} ->
-      Core.Repo.get(LoginToken, id)
-      |> LoginToken.changeset(%{active: true})
-      |> Core.Repo.update()
     end)
     |> add_operation(:delete, fn %{login: login} -> Core.Repo.delete(login) end)
     |> add_operation(:user, fn %{login: %{user: user}} -> {:ok, user} end)
@@ -232,7 +243,8 @@ defmodule Core.Services.Users do
   def poll_login_token(token) do
     start_transaction()
     |> add_operation(:token, fn _ ->
-      Core.Repo.get_by(LoginToken, token: token)
+      LoginToken.unexpired()
+      |> Core.Repo.get_by(token: token)
       |> Core.Repo.preload([:user])
       |> case do
         %LoginToken{active: true} = token -> {:ok, token}
@@ -290,11 +302,51 @@ defmodule Core.Services.Users do
   """
   @spec oidc_token(atom, binary, binary) :: {:ok, binary, map} | error
   def oidc_token(provider, token, email) when is_binary(token) do
+    with {:ok, claims} <- verify_oidc_signature(provider, token),
+         :ok <- validate_oidc_claims(provider, claims),
+      do: oidc_token(claims, email)
+  end
+
+  defp verify_oidc_signature(provider, token) do
     case OpenIDConnect.verify(provider, token) do
-      {:ok, claims} -> oidc_token(claims, email)
+      {:ok, claims} -> {:ok, claims}
       _ -> {:error, "unable to verify id token"}
     end
   end
+
+  @oidc_issuers %{github_actions: "https://token.actions.githubusercontent.com"}
+  @clock_skew 60
+
+  @doc """
+  `OpenIDConnect.verify/2` only checks signatures, so this enforces the issuer, lifetime and audience
+  claims, otherwise any expired token or one minted for an unrelated service could be replayed here.
+  """
+  @spec validate_oidc_claims(atom, map) :: :ok | error
+  def validate_oidc_claims(provider, claims) do
+    now = Timex.to_unix(Timex.now())
+
+    cond do
+      claims["iss"] != @oidc_issuers[provider] -> {:error, "invalid id token issuer"}
+      !is_integer(claims["exp"]) or claims["exp"] + @clock_skew < now -> {:error, "id token is expired"}
+      is_integer(claims["nbf"]) and claims["nbf"] - @clock_skew > now -> {:error, "id token is not yet valid"}
+      is_integer(claims["iat"]) and claims["iat"] - @clock_skew > now -> {:error, "id token was issued in the future"}
+      !valid_oidc_audience?(provider, claims) -> {:error, "invalid id token audience"}
+      true -> :ok
+    end
+  end
+
+  defp valid_oidc_audience?(provider, claims) do
+    allowed = Map.get(Core.conf(:oidc_audiences), provider, [])
+    audiences = List.wrap(claims["aud"])
+
+    Enum.any?(audiences, & &1 in allowed) or legacy_oidc_audience?(provider, claims, audiences)
+  end
+
+  # github's default audience when `core.getIDToken()` is called without one, which existing
+  # setup-plural workflows still send
+  defp legacy_oidc_audience?(:github_actions, %{"repository_owner" => owner}, audiences) when is_binary(owner),
+    do: Core.conf(:oidc_legacy_audience) and "https://github.com/#{owner}" in audiences
+  defp legacy_oidc_audience?(_, _, _), do: false
 
   def oidc_token(%{"iss" => issuer, "sub" => sub}, email) do
     %User{id: user_id} = user = get_user_by_email!(email)
@@ -310,7 +362,6 @@ defmodule Core.Services.Users do
     end
   end
 
-  defp build_login_method(method, %{token: token}, _), do: %{login_method: method, token: token}
   defp build_login_method(:github, _, host),
     do: %{login_method: :github, authorize_url: Core.OAuth.Github.authorize_url!(host)}
   defp build_login_method(:google, _, host),
@@ -327,36 +378,33 @@ defmodule Core.Services.Users do
   end
 
   defp handle_login_method(%User{login_method: :passwordless} = user) do
-    start_transaction()
-    |> add_operation(:token, fn _ ->
-      %LoginToken{}
-      |> LoginToken.changeset(%{user_id: user.id})
-      |> Core.Repo.insert()
-    end)
-    |> add_operation(:passwordless, fn %{token: %{id: id}} ->
-      %PasswordlessLogin{}
-      |> PasswordlessLogin.changeset(%{user_id: user.id, login_token_id: id})
-      |> Core.Repo.insert()
-    end)
-    |> execute()
-    |> case do
-      {:ok, %{passwordless: pwdless, token: token}} ->
-        notify({:ok, pwdless}, :create)
-        {:ok, token}
-      error -> error
-    end
+    %PasswordlessLogin{}
+    |> PasswordlessLogin.changeset(%{user_id: user.id})
+    |> Core.Repo.insert()
+    |> notify(:create)
+    |> when_ok(fn _ -> {:ok, :ignore} end)
   end
   defp handle_login_method(_), do: {:ok, :ignore}
 
   @doc """
-  Handles a WorkOS sso callback
+  Handles a WorkOS sso callback.  The profile is only trusted for emails whose domain is mapped to the
+  exact connection that authenticated it, otherwise any connection's IdP could assert arbitrary emails.
   """
   @spec sso_callback(binary) :: user_resp
   def sso_callback(code) do
     with {:ok, %{"profile" => profile}} <- WorkOS.SSO.get_profile(code),
-         user <- Core.OAuth.SSO.normalize(profile),
+         %{email: email} = user <- Core.OAuth.SSO.normalize(profile),
+         :ok <- verify_sso_connection(email, profile["connection_id"]),
       do: bootstrap_user(:sso, user)
   end
+
+  defp verify_sso_connection(email, conn_id) when is_binary(email) and is_binary(conn_id) do
+    case Accounts.get_mapping_for_email(email) do
+      %DomainMapping{enable_sso: true, workos_connection_id: ^conn_id} -> :ok
+      _ -> {:error, "this sso connection cannot log in #{email}"}
+    end
+  end
+  defp verify_sso_connection(_, _), do: {:error, "invalid sso profile"}
 
   @doc """
   Returns the first persisted token for a user, or creates one
@@ -411,21 +459,24 @@ defmodule Core.Services.Users do
   end
 
   @doc """
-  Creates a new user
+  Creates a new user.  `via` is the login method that originated the signup; users on sso-enforced
+  domains can only be created via `:sso`.
   """
-  @spec create_user(map) :: user_resp
-  def create_user(attrs) do
+  @spec create_user(map, Core.OAuth.method | :password) :: user_resp
+  def create_user(attrs, via \\ :password) do
     start_transaction()
     |> add_operation(:pre, fn _ ->
       confirm_by = Timex.now() |> Timex.shift(days: 7)
       %User{email_confirm_by: confirm_by}
-      |> User.changeset(attrs)
-      |> User.changeset(%{onboarding_checklist: %{status: :new}})
+      |> User.signup_changeset(attrs)
+      |> User.signup_changeset(%{onboarding_checklist: %{status: :new}})
       |> Core.Repo.insert()
     end)
     |> add_operation(:user, fn %{pre: user} ->
-      case Accounts.get_mapping_for_email(user.email) do
-        %DomainMapping{account: %Account{id: aid}} ->
+      case {Accounts.get_mapping_for_email(user.email), via} do
+        {%DomainMapping{enable_sso: true}, via} when via != :sso ->
+          Accounts.sso_required_error()
+        {%DomainMapping{account: %Account{id: aid}}, _} ->
           user
           |> Ecto.Changeset.change(%{account_id: aid})
           |> Core.Repo.update()
@@ -445,15 +496,25 @@ defmodule Core.Services.Users do
   @spec bootstrap_user(Core.OAuth.method, map) :: user_resp
   def bootstrap_user(service, %{email: email} = attrs) do
     User.mark_url_safe()
-    case {service, get_user_by_email(email)} do
-      {_, nil} ->
-        attrs
-        |> Map.merge(login_args(service))
-        |> Map.put(:password, Ecto.UUID.generate())
-        |> create_user()
-      {service, %User{login_method: svc} = user} when service == :sso or service == svc ->
-        update_user(login_args(service), user)
-      _ -> {:error, "you don't have login with #{service} enabled"}
+    with :ok <- allow_login(service, email) do
+      case {service, get_user_by_email(email)} do
+        {_, nil} ->
+          attrs
+          |> Map.merge(login_args(service))
+          |> Map.put(:password, Ecto.UUID.generate())
+          |> create_user(service)
+        {service, %User{login_method: svc} = user} when service == :sso or service == svc ->
+          update_user(login_args(service), user)
+        _ -> {:error, "you don't have login with #{service} enabled"}
+      end
+    end
+  end
+
+  defp allow_login(:sso, _), do: :ok
+  defp allow_login(_, email) do
+    case Accounts.sso_enforced?(email) do
+      true -> Accounts.sso_required_error()
+      false -> :ok
     end
   end
 
@@ -620,7 +681,7 @@ defmodule Core.Services.Users do
   @spec realize_reset_token(ResetToken.t, map) :: user_resp
   def realize_reset_token(%ResetToken{type: :password, user: %User{} = user}, %{password: pwd}) do
     with {:ok, user} <- user |> User.changeset(%{password: pwd}) |> Core.Repo.update() do
-      wipe_refresh_tokens(user)
+      revoke_credentials(user)
       {:ok, user}
     end
   end
@@ -639,7 +700,7 @@ defmodule Core.Services.Users do
       Core.Repo.preload(token, [:user])
       |> realize_reset_token(args)
     end)
-    |> add_operation(:del, fn %{token: token} -> Core.Repo.delete(token) end)
+    |> add_operation(:del, fn %{token: token} -> Core.Repo.delete(token, allow_stale: true) end)
     |> execute(extract: :realize)
   end
 
@@ -668,7 +729,7 @@ defmodule Core.Services.Users do
   @spec device_login() :: {:ok, %DeviceLogin{}} | error
   def device_login() do
     %LoginToken{}
-    |> LoginToken.changeset()
+    |> LoginToken.changeset(Map.take(Audits.context_attributes(), ~w(ip country city)a))
     |> Core.Repo.insert()
     |> when_ok(fn %{token: token} ->
       ok(%DeviceLogin{
@@ -679,17 +740,32 @@ defmodule Core.Services.Users do
   end
 
   @doc """
-  Takes a given login token, marks it as active, and sets its user to the current user
+  Fetches a device login that is still waiting for a user to approve it
   """
-  @spec activate_login_token(binary, User.t) :: {:ok, %LoginToken{}} | error
-  def activate_login_token(token, %User{id: user_id}) do
-    with %LoginToken{} = token <- get_login_token(token) do
-      LoginToken.changeset(token, %{user_id: user_id, active: true})
-      |> Core.Repo.update()
-    else
+  @spec pending_device_login(binary) :: {:ok, LoginToken.t} | error
+  def pending_device_login(token) when is_binary(token) do
+    case Core.Repo.get_by(LoginToken.pending(), token: token) do
+      %LoginToken{} = token -> {:ok, token}
       _ -> {:error, :not_found}
     end
   end
+
+  @doc """
+  Approves a pending device login on behalf of the current user.  Tokens can only be bound once and
+  only within their expiry window, so a leaked or stale device link can't be reused.
+  """
+  @spec activate_login_token(binary, User.t) :: {:ok, %LoginToken{}} | error
+  def activate_login_token(token, %User{id: user_id}) when is_binary(token) do
+    LoginToken.pending()
+    |> LoginToken.for_token(token)
+    |> LoginToken.selected()
+    |> Core.Repo.update_all(set: [user_id: user_id, active: true, updated_at: Timex.now()])
+    |> case do
+      {1, [%LoginToken{} = token]} -> {:ok, token}
+      _ -> {:error, :not_found}
+    end
+  end
+  def activate_login_token(_, _), do: {:error, :not_found}
 
   @doc """
   Returns whether the user has installations or not.  This operation is cached and can lag

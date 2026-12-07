@@ -26,7 +26,13 @@ defmodule Core.WorkOS.Resources do
 
   def domain(conn_id), do: Core.Repo.get_by(DomainMapping, workos_connection_id: conn_id)
 
-  def toggle_sso(domains, enabled, conn_id \\ nil) do
+  def toggle_sso(domains, enabled, conn_id \\ nil)
+  def toggle_sso(domains, true, conn_id) do
+    DomainMapping.verified()
+    |> DomainMapping.for_domains(domains)
+    |> Core.Repo.update_all(set: [enable_sso: true, workos_connection_id: conn_id])
+  end
+  def toggle_sso(domains, enabled, conn_id) do
     DomainMapping.for_domains(domains)
     |> Core.Repo.update_all(set: [enable_sso: enabled, workos_connection_id: conn_id])
   end
@@ -57,6 +63,8 @@ defmodule Core.WorkOS.Resources do
       end
       |> AccountOrganization.changeset()
       |> Core.Repo.insert_or_update()
+    else
+      _ -> {:error, "no account owns verified mappings for all of #{Enum.join(domains, ", ")}"}
     end
   end
 
@@ -68,7 +76,7 @@ defmodule Core.WorkOS.Resources do
   end
 
   def find_account(domains) do
-    with dms <- DomainMapping.for_domains(domains) |> Core.Repo.all(),
+    with dms <- DomainMapping.verified() |> DomainMapping.for_domains(domains) |> Core.Repo.all(),
          [%{account_id: aid}] <- Enum.uniq_by(dms, & &1.account_id) do
       Accounts.get_account!(aid)
     else

@@ -129,7 +129,7 @@ defmodule GraphQl.Schema.OAuth do
       arg :provider, non_null(:oauth_provider)
       arg :host, :string
       arg :code, non_null(:string)
-      arg :device_token, :string
+      arg :device_token, :string, deprecate: "device logins are approved with approveDeviceLogin"
 
       safe_resolve &OAuth.resolve_callback/2
     end
@@ -137,7 +137,7 @@ defmodule GraphQl.Schema.OAuth do
     field :sso_callback, :user do
       middleware GraphQl.Middleware.AllowJwt
       arg :code, non_null(:string)
-      arg :device_token, :string
+      arg :device_token, :string, deprecate: "device logins are approved with approveDeviceLogin"
 
       safe_resolve &OAuth.sso_callback/2
     end

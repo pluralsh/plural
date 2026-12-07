@@ -60,6 +60,14 @@ defmodule GraphQl.Schema.Payments do
     field :type,      :plan_type
   end
 
+  @desc "ai usage from a plural cloud console, in credits of 1m tokens normalized to the benchmark model's price"
+  input_object :ai_usage_attributes do
+    field :id,        non_null(:string), description: "an idempotency key for this report, retries must reuse it"
+    field :input,     non_null(:integer), description: "input token credits used"
+    field :output,    non_null(:integer), description: "output (non-reasoning) token credits used"
+    field :reasoning, :integer, description: "reasoning token credits used"
+  end
+
   input_object :subscription_attributes do
     field :line_items, :subscription_line_item_attributes
   end
@@ -343,6 +351,14 @@ defmodule GraphQl.Schema.Payments do
   end
 
   object :payment_mutations do
+    @desc "records ai token usage for the current user's account, returning the credits charged"
+    field :record_ai_usage, :integer do
+      middleware Authenticated
+      arg :attributes, non_null(:ai_usage_attributes)
+
+      safe_resolve &Payments.record_ai_usage/2
+    end
+
     field :create_card, :account do
       middleware Authenticated
       arg :source, non_null(:string)

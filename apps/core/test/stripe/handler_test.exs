@@ -51,4 +51,23 @@ defmodule Core.Stripe.HandlerTest do
       assert updated.delinquent_at == account.delinquent_at
     end
   end
+
+  describe "billing.alert.triggered" do
+    test "it will cut off an account on the ai trial alert" do
+      Application.put_env(:core, :ai_alert_ids, ["alrt_ai"])
+      on_exit(fn -> Application.put_env(:core, :ai_alert_ids, []) end)
+      account = insert(:account, billing_customer_id: "cus_id")
+      event = %Stripe.Event{type: "billing.alert.triggered", data: %{object: %{
+        "object" => "billing.alert_triggered",
+        "customer" => "cus_id",
+        "alert" => %{"id" => "alrt_ai", "object" => "billing.alert"},
+        "value" => 100
+      }}}
+
+      {:ok, updated} = Handler.handle_event(event)
+
+      assert updated.id == account.id
+      assert updated.cutoff_at
+    end
+  end
 end

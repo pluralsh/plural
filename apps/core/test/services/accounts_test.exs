@@ -207,6 +207,32 @@ defmodule Core.Services.AccountsTest do
         domain_mappings: [%{"domain" => "example.com"}]
       }, admin)
     end
+
+    test "new domain mappings start unverified with a verification token", %{account: account} do
+      admin = insert(:user, account: account, email: "admin@example.com", email_confirmed: true, roles: %{admin: true})
+
+      {:ok, updated} = Accounts.update_account(%{
+        domain_mappings: [%{domain: "example.com", verified: true}]
+      }, admin)
+
+      [mapping] = updated.domain_mappings
+      refute mapping.verified
+      assert "plural-domain-verification=" <> _ = mapping.verification_token
+    end
+  end
+
+  describe "DomainMapping.changeset/2" do
+    test "changing the domain of a verified mapping resets verification" do
+      mapping = insert(:domain_mapping, domain: "example.com", verified: true)
+
+      changeset = Core.Schema.DomainMapping.changeset(mapping, %{domain: "other.com"})
+
+      refute Ecto.Changeset.get_field(changeset, :verified)
+      assert Ecto.Changeset.get_field(changeset, :verification_token)
+
+      changeset = Core.Schema.DomainMapping.changeset(mapping, %{domain: "EXAMPLE.com"})
+      assert Ecto.Changeset.get_field(changeset, :verified)
+    end
   end
 
   describe "#create_group/2" do
@@ -491,17 +517,59 @@ defmodule Core.Services.AccountsTest do
       gm = insert(:group_member, user: root, group: build(:group, account: a2))
       {:ok, invite} = Accounts.create_invite(%{email: root.email}, user)
 
-      {:ok, user} = Accounts.realize_invite(%{
-        password: "some long password",
-        name: "Some User"
-      }, invite.secure_id)
+      {:ok, user} = Accounts.realize_invite(%{}, invite.secure_id, root)
 
-      assert user.email == invite.email
+      assert user.id == root.id
       assert user.account_id == account.id
-      assert user.name == "Some User"
 
       refute refetch(a2).root_user_id
       refute member?(root, gm.group)
+    end
+
+    test "existing users must be logged in as themselves to accept", %{user: user} do
+      existing = insert(:user)
+      {:ok, invite} = Accounts.create_invite(%{email: existing.email}, user)
+
+      {:error, "log in as " <> _} = Accounts.realize_invite(%{}, invite.secure_id)
+      {:error, "log in as " <> _} = Accounts.realize_invite(%{}, invite.secure_id, insert(:user))
+
+      assert refetch(existing).account_id == existing.account_id
+      assert refetch(invite)
+    end
+
+    test "inviters cannot take over users that sign up after the invite was sent", %{user: user} do
+      {:ok, invite} = Accounts.create_invite(%{email: "later@example.com"}, user)
+      refute invite.user_id
+
+      {:ok, victim} = Core.Services.Users.create_user(%{
+        email: "later@example.com",
+        name: "Victim",
+        password: "victims long password"
+      })
+
+      {:error, "log in as " <> _} = Accounts.realize_invite(%{
+        name: "Attacker",
+        password: "attackers long password"
+      }, invite.secure_id)
+      {:error, "log in as " <> _} = Accounts.realize_invite(%{}, invite.secure_id, user)
+
+      found = refetch(victim)
+      assert found.account_id == victim.account_id
+      assert found.name == "Victim"
+      {:ok, _} = Core.Services.Users.login_user(victim.email, "victims long password")
+    end
+
+    test "signup attributes are not applied to existing users", %{user: user} do
+      existing = insert(:user, name: "Existing", password_hash: Argon2.hash_pwd_salt("existing long password"))
+      {:ok, invite} = Accounts.create_invite(%{email: existing.email}, user)
+
+      {:ok, accepted} = Accounts.realize_invite(%{
+        name: "Changed",
+        password: "a different password"
+      }, invite.secure_id, existing)
+
+      assert accepted.name == "Existing"
+      {:ok, _} = Core.Services.Users.login_user(existing.email, "existing long password")
     end
 
     test "it will ignore privileged fields", %{user: user, account: account} do
@@ -519,6 +587,51 @@ defmodule Core.Services.AccountsTest do
       refute user.roles.admin
 
       assert_receive {:event, %PubSub.UserCreated{item: ^user}}
+    end
+
+    test "it will not create new users on sso-enabled domains", %{user: user, account: account} do
+      insert(:domain_mapping, account: account, domain: "sso.com", enable_sso: true, workos_connection_id: "conn_id")
+      {:ok, invite} = Accounts.create_invite(%{email: "someone@sso.com"}, user)
+
+      {:error, "your organization requires you to log in with sso"} = Accounts.realize_invite(%{
+        password: "some long password",
+        name: "Some User"
+      }, invite.secure_id)
+
+      refute Core.Services.Users.get_user_by_email("someone@sso.com")
+      assert refetch(invite)
+    end
+
+    test "invites sent before a user's first sso login can be accepted after it", %{user: user, account: account} do
+      insert(:domain_mapping, account: account, domain: "sso.com", enable_sso: true, workos_connection_id: "conn_id")
+      group = insert(:group, account: account)
+      {:ok, invite} = Accounts.create_invite(%{
+        email: "someone@sso.com",
+        admin: true,
+        invite_groups: [%{group_id: group.id}]
+      }, user)
+      refute invite.user_id
+
+      {:ok, sso_user} = Core.Services.Users.bootstrap_user(:sso, %{email: "someone@sso.com", name: "Some User"})
+      {:error, _} = Accounts.realize_invite(%{}, invite.secure_id)
+      {:ok, accepted} = Accounts.realize_invite(%{}, invite.secure_id, sso_user)
+
+      assert accepted.id == sso_user.id
+      assert accepted.account_id == account.id
+      assert accepted.roles.admin
+      assert member?(accepted, group)
+      refute refetch(invite)
+    end
+
+    test "existing users on sso-enabled domains can still accept invites", %{user: user, account: account} do
+      existing = insert(:user, email: "someone@sso.com")
+      insert(:domain_mapping, domain: "sso.com", enable_sso: true, workos_connection_id: "conn_id")
+      {:ok, invite} = Accounts.create_invite(%{email: existing.email}, user)
+
+      {:ok, accepted} = Accounts.realize_invite(%{}, invite.secure_id, existing)
+
+      assert accepted.id == existing.id
+      assert accepted.account_id == account.id
     end
 
     test "it will block realizing invites on user limit", %{user: user, account: account} do
@@ -775,6 +888,71 @@ defmodule Core.Services.AccountsTest do
       insert(:domain_mapping, account: account, domain: "example.com")
       {:error, _} = Accounts.enable_sso("example.com", "conn", insert(:user, account: account))
     end
+
+    test "sso cannot be enabled on unverified domains", %{user: user} do
+      mapping = insert(:domain_mapping, account: user.account, domain: "example.com", verified: false)
+
+      {:error, _} = Accounts.enable_sso("example.com", "conn", user)
+
+      refute refetch(mapping).enable_sso
+    end
+  end
+
+  describe "#verify_domain_mapping/2" do
+    setup [:setup_root_user]
+
+    test "it verifies a domain once its TXT record is published", %{user: user} do
+      mapping = insert(:domain_mapping, account: user.account, domain: "example.com", verified: false, verification_token: "plural-domain-verification=abc")
+      expect(Core.Clients.Dns, :txt_records, fn "_plural-verification.example.com" ->
+        ["unrelated", "plural-domain-verification=abc"]
+      end)
+
+      {:ok, verified} = Accounts.verify_domain_mapping(mapping.id, user)
+
+      assert verified.verified
+      assert verified.verified_at
+    end
+
+    test "it fails if the TXT record is missing", %{user: user} do
+      mapping = insert(:domain_mapping, account: user.account, domain: "example.com", verified: false, verification_token: "plural-domain-verification=abc")
+      expect(Core.Clients.Dns, :txt_records, fn _ -> ["plural-domain-verification=other"] end)
+
+      {:error, _} = Accounts.verify_domain_mapping(mapping.id, user)
+
+      refute refetch(mapping).verified
+    end
+
+    test "it will not verify a mapping renamed while its TXT record was being checked", %{user: user} do
+      mapping = insert(:domain_mapping, account: user.account, domain: "example.com", verified: false, verification_token: "plural-domain-verification=abc")
+      expect(Core.Clients.Dns, :txt_records, fn _ ->
+        mapping
+        |> Core.Schema.DomainMapping.changeset(%{domain: "other.com"})
+        |> Core.Repo.update!()
+
+        ["plural-domain-verification=abc"]
+      end)
+
+      {:error, _} = Accounts.verify_domain_mapping(mapping.id, user)
+
+      renamed = refetch(mapping)
+      assert renamed.domain == "other.com"
+      refute renamed.verified
+    end
+
+    test "users outside the account cannot verify its domains" do
+      mapping = insert(:domain_mapping, verified: false, verification_token: "plural-domain-verification=abc")
+
+      {:error, _} = Accounts.verify_domain_mapping(mapping.id, insert(:user))
+    end
+  end
+
+  describe "#get_mapping_for_email/1" do
+    test "it ignores unverified mappings" do
+      insert(:domain_mapping, domain: "example.com", verified: false)
+
+      refute Accounts.get_mapping_for_email("someone@example.com")
+      refute Accounts.sso_enforced?("someone@example.com")
+    end
   end
 
   describe "#disable_sso/1" do
@@ -877,6 +1055,30 @@ defmodule Core.Services.AccountsTest do
 
       assert mapping.domain == "example.com"
       assert mapping.account_id == account.id
+      assert mapping.verified
+    end
+
+    test "it will normalize the domain to lowercase" do
+      account = insert(:account)
+
+      {:ok, mapping} = Accounts.add_domain_mapping("Example.COM", account.id)
+
+      assert mapping.domain == "example.com"
+      assert Accounts.get_mapping_for_email("someone@EXAMPLE.com").id == mapping.id
+    end
+
+    test "it will not allow mappings that differ only by case" do
+      {:ok, _} = Accounts.add_domain_mapping("example.com", insert(:account).id)
+
+      {:error, %Ecto.Changeset{}} = Accounts.add_domain_mapping("EXAMPLE.com", insert(:account).id)
+    end
+
+    test "the database rejects case variants even if the changeset is bypassed" do
+      insert(:domain_mapping, domain: "example.com")
+
+      assert_raise Ecto.ConstraintError, fn ->
+        insert(:domain_mapping, domain: "EXAMPLE.com")
+      end
     end
   end
 end

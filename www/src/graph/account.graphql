@@ -63,6 +63,12 @@ mutation UpdateAccount($attributes: AccountAttributes!) {
   }
 }
 
+mutation VerifyDomainMapping($id: ID!) {
+  verifyDomainMapping(id: $id) {
+    ...DomainMapping
+  }
+}
+
 mutation BeginTrial {
   beginTrial {
     id

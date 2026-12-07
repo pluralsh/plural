@@ -72,6 +72,11 @@ const SSOCallback = lazy(() =>
     default: module.SSOCallback,
   }))
 )
+const DeviceLoginApproval = lazy(() =>
+  import('./components/users/DeviceLoginApproval').then((module) => ({
+    default: module.DeviceLoginApproval,
+  }))
+)
 
 const RootBoxSC = styled.div(({ theme }) => ({
   display: 'flex',
@@ -125,6 +130,10 @@ function App() {
       <Route
         path="/login"
         element={<Login />}
+      />
+      <Route
+        path="/device-login"
+        element={<DeviceLoginApproval />}
       />
       <Route
         path="/signup"

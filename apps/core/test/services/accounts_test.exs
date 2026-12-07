@@ -207,6 +207,32 @@ defmodule Core.Services.AccountsTest do
         domain_mappings: [%{"domain" => "example.com"}]
       }, admin)
     end
+
+    test "new domain mappings start unverified with a verification token", %{account: account} do
+      admin = insert(:user, account: account, email: "admin@example.com", email_confirmed: true, roles: %{admin: true})
+
+      {:ok, updated} = Accounts.update_account(%{
+        domain_mappings: [%{domain: "example.com", verified: true}]
+      }, admin)
+
+      [mapping] = updated.domain_mappings
+      refute mapping.verified
+      assert "plural-domain-verification=" <> _ = mapping.verification_token
+    end
+  end
+
+  describe "DomainMapping.changeset/2" do
+    test "changing the domain of a verified mapping resets verification" do
+      mapping = insert(:domain_mapping, domain: "example.com", verified: true)
+
+      changeset = Core.Schema.DomainMapping.changeset(mapping, %{domain: "other.com"})
+
+      refute Ecto.Changeset.get_field(changeset, :verified)
+      assert Ecto.Changeset.get_field(changeset, :verification_token)
+
+      changeset = Core.Schema.DomainMapping.changeset(mapping, %{domain: "EXAMPLE.com"})
+      assert Ecto.Changeset.get_field(changeset, :verified)
+    end
   end
 
   describe "#create_group/2" do
@@ -862,6 +888,54 @@ defmodule Core.Services.AccountsTest do
       insert(:domain_mapping, account: account, domain: "example.com")
       {:error, _} = Accounts.enable_sso("example.com", "conn", insert(:user, account: account))
     end
+
+    test "sso cannot be enabled on unverified domains", %{user: user} do
+      mapping = insert(:domain_mapping, account: user.account, domain: "example.com", verified: false)
+
+      {:error, _} = Accounts.enable_sso("example.com", "conn", user)
+
+      refute refetch(mapping).enable_sso
+    end
+  end
+
+  describe "#verify_domain_mapping/2" do
+    setup [:setup_root_user]
+
+    test "it verifies a domain once its TXT record is published", %{user: user} do
+      mapping = insert(:domain_mapping, account: user.account, domain: "example.com", verified: false, verification_token: "plural-domain-verification=abc")
+      expect(Core.Clients.Dns, :txt_records, fn "_plural-verification.example.com" ->
+        ["unrelated", "plural-domain-verification=abc"]
+      end)
+
+      {:ok, verified} = Accounts.verify_domain_mapping(mapping.id, user)
+
+      assert verified.verified
+      assert verified.verified_at
+    end
+
+    test "it fails if the TXT record is missing", %{user: user} do
+      mapping = insert(:domain_mapping, account: user.account, domain: "example.com", verified: false, verification_token: "plural-domain-verification=abc")
+      expect(Core.Clients.Dns, :txt_records, fn _ -> ["plural-domain-verification=other"] end)
+
+      {:error, _} = Accounts.verify_domain_mapping(mapping.id, user)
+
+      refute refetch(mapping).verified
+    end
+
+    test "users outside the account cannot verify its domains" do
+      mapping = insert(:domain_mapping, verified: false, verification_token: "plural-domain-verification=abc")
+
+      {:error, _} = Accounts.verify_domain_mapping(mapping.id, insert(:user))
+    end
+  end
+
+  describe "#get_mapping_for_email/1" do
+    test "it ignores unverified mappings" do
+      insert(:domain_mapping, domain: "example.com", verified: false)
+
+      refute Accounts.get_mapping_for_email("someone@example.com")
+      refute Accounts.sso_enforced?("someone@example.com")
+    end
   end
 
   describe "#disable_sso/1" do
@@ -964,6 +1038,7 @@ defmodule Core.Services.AccountsTest do
 
       assert mapping.domain == "example.com"
       assert mapping.account_id == account.id
+      assert mapping.verified
     end
 
     test "it will normalize the domain to lowercase" do

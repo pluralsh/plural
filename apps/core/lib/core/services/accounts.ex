@@ -61,15 +61,48 @@ defmodule Core.Services.Accounts do
     |> Core.Repo.one()
   end
 
+  @doc """
+  The verified domain mapping for an email, if any.  Unverified mappings never grant account membership
+  or sso enforcement, since anyone could claim a domain they don't control.
+  """
+  @spec get_mapping_for_email(binary | nil) :: DomainMapping.t | nil
   def get_mapping_for_email(email) when is_binary(email) do
     case String.split(email, "@") do
       [_, domain] ->
-        get_domain_mapping(domain)
+        DomainMapping.verified()
+        |> DomainMapping.for_domain_insensitive(domain)
+        |> Core.Repo.one()
         |> Core.Repo.preload([:account])
       _ -> nil
     end
   end
   def get_mapping_for_email(_), do: nil
+
+  @doc """
+  Marks a domain mapping as verified once its verification token is published as a TXT record at
+  `DomainMapping.verification_record/1`
+  """
+  @spec verify_domain_mapping(binary, User.t) :: {:ok, DomainMapping.t} | {:error, term}
+  def verify_domain_mapping(id, %User{} = user) do
+    mapping = Core.Repo.get!(DomainMapping, id) |> Core.Repo.preload([:account])
+
+    with {:ok, _} <- allow(mapping.account, user, :edit),
+         :ok <- check_verification_record(mapping) do
+      mapping
+      |> DomainMapping.verify_changeset()
+      |> Core.Repo.update()
+    end
+  end
+
+  defp check_verification_record(%DomainMapping{verified: true}), do: :ok
+  defp check_verification_record(%DomainMapping{verification_token: token} = mapping) when is_binary(token) do
+    record = DomainMapping.verification_record(mapping)
+    case token in Core.Clients.Dns.txt_records(record) do
+      true -> :ok
+      false -> {:error, "could not find a TXT record for #{record} with value #{token}"}
+    end
+  end
+  defp check_verification_record(_), do: {:error, "this domain mapping has no verification token"}
 
   @doc """
   Whether users with this email can only be created or log in through the account's sso connection
@@ -150,6 +183,7 @@ defmodule Core.Services.Accounts do
   def add_domain_mapping(domain, account_id) do
     %DomainMapping{account_id: account_id}
     |> DomainMapping.changeset(%{domain: domain})
+    |> DomainMapping.verify_changeset()
     |> Core.Repo.insert()
   end
 
@@ -283,9 +317,13 @@ defmodule Core.Services.Accounts do
   def enable_sso(domain, connection_id, %User{} = user) do
     start_transaction()
     |> add_operation(:domain, fn _ ->
-      get_domain_mapping(domain)
-      |> DomainMapping.changeset(%{enable_sso: true, workos_connection_id: connection_id})
-      |> Core.Repo.update()
+      case get_domain_mapping(domain) do
+        %DomainMapping{verified: true} = mapping ->
+          mapping
+          |> DomainMapping.changeset(%{enable_sso: true, workos_connection_id: connection_id})
+          |> Core.Repo.update()
+        _ -> {:error, "#{domain} must be a verified domain mapping to enable sso"}
+      end
     end)
     |> add_operation(:account, fn _ ->
       update_account(%{workos_connection_id: connection_id}, user)

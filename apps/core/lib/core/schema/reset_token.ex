@@ -16,6 +16,31 @@ defmodule Core.Schema.ResetToken do
     timestamps()
   end
 
+  @password_expiry [hours: -1]
+  @email_expiry    [days: -7]
+
+  def for_email(query \\ __MODULE__, email), do: from(t in query, where: t.email == ^email)
+
+  def for_type(query \\ __MODULE__, type), do: from(t in query, where: t.type == ^type)
+
+  def unexpired(query \\ __MODULE__) do
+    pwd   = Timex.now() |> Timex.shift(@password_expiry)
+    email = Timex.now() |> Timex.shift(@email_expiry)
+    from(t in query,
+      where: (t.type == ^:password and t.inserted_at >= ^pwd) or
+             (t.type == ^:email and t.inserted_at >= ^email)
+    )
+  end
+
+  def expired(query \\ __MODULE__) do
+    pwd   = Timex.now() |> Timex.shift(@password_expiry)
+    email = Timex.now() |> Timex.shift(@email_expiry)
+    from(t in query,
+      where: (t.type == ^:password and t.inserted_at < ^pwd) or
+             (t.type == ^:email and t.inserted_at < ^email)
+    )
+  end
+
   @valid ~w(type email)a
 
   def changeset(model, attrs \\ %{}) do

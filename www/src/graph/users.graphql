@@ -78,6 +78,9 @@ fragment DomainMapping on DomainMapping {
   id
   domain
   enableSso
+  verified
+  verificationToken
+  verificationRecord
 }
 
 fragment Token on PersistedToken {
@@ -221,18 +224,8 @@ mutation DevLogin {
   }
 }
 
-mutation Login(
-  $email: String!
-  $password: String!
-  $deviceToken: String
-  $captcha: String!
-) {
-  login(
-    email: $email
-    password: $password
-    deviceToken: $deviceToken
-    captcha: $captcha
-  ) {
+mutation Login($email: String!, $password: String!, $captcha: String!) {
+  login(email: $email, password: $password, captcha: $captcha) {
     jwt
     refreshToken {
       token
@@ -299,21 +292,12 @@ mutation CreateEvent($attrs: UserEventAttributes!) {
 query LoginMethod($email: String!, $host: String) {
   loginMethod(email: $email, host: $host) {
     loginMethod
-    token
     authorizeUrl
   }
 }
 
-mutation Signup(
-  $attributes: UserAttributes!
-  $account: AccountAttributes
-  $deviceToken: String
-) {
-  signup(
-    attributes: $attributes
-    account: $account
-    deviceToken: $deviceToken
-  ) {
+mutation Signup($attributes: UserAttributes!, $account: AccountAttributes) {
+  signup(attributes: $attributes, account: $account) {
     jwt
     onboarding
     refreshToken {
@@ -331,28 +315,17 @@ mutation PasswordlessLogin($token: String!) {
   }
 }
 
-mutation PollLoginToken($token: String!, $deviceToken: String) {
-  loginToken(token: $token, deviceToken: $deviceToken) {
-    jwt
-    refreshToken {
-      token
-    }
+query DeviceLoginRequest($deviceToken: String!) {
+  deviceLoginRequest(deviceToken: $deviceToken) {
+    ip
+    city
+    country
+    insertedAt
   }
 }
 
-query OauthUrls($host: String) {
-  oauthUrls(host: $host) {
-    provider
-    authorizeUrl
-  }
-}
-
-query LoginMethod($email: String!, $host: String) {
-  loginMethod(email: $email, host: $host) {
-    loginMethod
-    token
-    authorizeUrl
-  }
+mutation ApproveDeviceLogin($deviceToken: String!) {
+  approveDeviceLogin(deviceToken: $deviceToken)
 }
 
 query OauthUrls($host: String) {

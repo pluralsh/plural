@@ -14,13 +14,15 @@ import CurrentUserContext from '../../contexts/CurrentUserContext'
 import {
   Account,
   DomainMapping,
+  DomainMappingInput,
   useConsumerEmailDomainsSuspenseQuery,
   useUpdateAccountMutation,
+  useVerifyDomainMappingMutation,
 } from '../../generated/graphql'
 import { useUpdateState } from '../../hooks/useUpdateState'
-import { removeTypename } from '../../utils/removeTypename'
 import { notNil, notNilAnd } from '../../utils/ts-notNil'
 import { GqlError } from '../utils/Alert'
+import { Body2P } from '../utils/Typography'
 import { DeleteIconButton } from '../utils/IconButtons'
 import { List, ListItem } from '../utils/List'
 import SaveButton from '../utils/SaveButton'
@@ -35,16 +37,30 @@ type DomainMappingFuncProps = {
   remove: () => void
   first: boolean
   last: boolean
+  canEdit: boolean
 }
+
+const toMappingInput = (
+  mapping: Pick<DomainMapping, 'id' | 'domain' | 'enableSso'>
+): DomainMappingInput => ({
+  id: mapping.id,
+  domain: mapping.domain,
+  enableSso: mapping.enableSso,
+})
 
 function DomainMappingFunc({
   mapping,
   remove,
   first,
   last,
+  canEdit,
 }: DomainMappingFuncProps) {
   const theme = useTheme()
   const [confirm, setConfirm] = useState(false)
+  const [verify, { data, loading, error }] = useVerifyDomainMappingMutation({
+    variables: { id: mapping.id },
+  })
+  const verified = data?.verifyDomainMapping?.verified ?? mapping.verified
 
   return (
     <>
@@ -58,12 +74,41 @@ function DomainMappingFunc({
         >
           <div css={{ width: '100%', flexGrow: 1 }}>
             <span css={{ fontWeight: 'bold' }}>{mapping.domain}</span>
+            {!verified && mapping.verificationToken && (
+              <Body2P
+                $color="text-light"
+                css={{ marginTop: theme.spacing.xxsmall }}
+              >
+                Users won&apos;t join automatically until you prove you own this
+                domain. Add a TXT record at{' '}
+                <code>{mapping.verificationRecord}</code> with the value{' '}
+                <code>{mapping.verificationToken}</code>, then verify.
+              </Body2P>
+            )}
+            {error && (
+              <GqlError
+                error={error}
+                header="Could not verify domain"
+              />
+            )}
           </div>
           <Flex
             flexDirection="row"
             alignItems="center"
             gap="small"
           >
+            {!verified && <Chip severity="warning">Unverified</Chip>}
+            {!verified && canEdit && (
+              <Button
+                secondary
+                small
+                type="button"
+                loading={loading}
+                onClick={() => verify().catch(() => undefined)}
+              >
+                Verify
+              </Button>
+            )}
             {mapping.enableSso && (
               <Chip
                 severity="neutral"
@@ -147,7 +192,9 @@ export function AccountAttributes() {
     variables: {
       attributes: {
         name: formState.name,
-        domainMappings: formState.domainMappings,
+        domainMappings: (formState.domainMappings || [])
+          .filter(notNil)
+          .map(toMappingInput),
       },
     },
     update: (_cache, { data }) => {
@@ -158,7 +205,8 @@ export function AccountAttributes() {
   const addDomain = (d: string) => {
     const newDomains = [
       { domain: d },
-      ...(user.account?.domainMappings?.map(removeTypename) || []),
+      ...(user.account?.domainMappings?.filter(notNil).map(toMappingInput) ||
+        []),
     ]
 
     mutation({ variables: { attributes: { domainMappings: newDomains } } })
@@ -167,7 +215,7 @@ export function AccountAttributes() {
   const rmDomain = (d?: string) => {
     const newDomains = (user.account?.domainMappings || [])
       .filter(notNilAnd((mapping) => mapping?.domain !== d))
-      .map(removeTypename)
+      .map(toMappingInput)
 
     mutation({ variables: { attributes: { domainMappings: newDomains } } })
   }
@@ -288,6 +336,7 @@ export function AccountAttributes() {
                 mapping={mapping}
                 first={i === 0}
                 last={i === sortedDomainMappings.length - 1}
+                canEdit={canEdit}
                 remove={() => rmDomain(mapping?.domain)}
               />
             ))}

@@ -187,6 +187,10 @@ crons:
   cronModule: Prune.RefreshTokens
   crontab: "0 * * * *"
   envVars: []
+- cronName: plrl-prune-reset-tokens
+  cronModule: Prune.ResetTokens
+  crontab: "20 * * * *"
+  envVars: []
 - cronName: plrl-prune-queues
   cronModule: Prune.Queues
   crontab: "15 */3 * * *"

@@ -37,6 +37,9 @@ defmodule GraphQl.Resolvers.Account do
   def update_account(%{attributes: attrs}, %{context: %{current_user: user}}),
     do: Accounts.update_account(attrs, user)
 
+  def verify_domain_mapping(%{id: id}, %{context: %{current_user: user}}),
+    do: Accounts.verify_domain_mapping(id, user)
+
   def list_groups(args, %{context: %{current_user: %{account_id: aid}}}) do
     Group.ordered()
     |> Group.for_account(aid)

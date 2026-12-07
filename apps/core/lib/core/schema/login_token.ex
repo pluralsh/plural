@@ -2,9 +2,14 @@ defmodule Core.Schema.LoginToken do
   use Piazza.Ecto.Schema
   alias Core.Schema.{User}
 
+  @expiry [minutes: -10]
+
   schema "login_tokens" do
-    field :token,  :string
-    field :active, :boolean, default: false
+    field :token,   :string
+    field :active,  :boolean, default: false
+    field :ip,      :string
+    field :country, :string
+    field :city,    :string
 
     belongs_to :user, User
 
@@ -16,7 +21,17 @@ defmodule Core.Schema.LoginToken do
     from(l in query, where: l.inserted_at < ^prior)
   end
 
-  @valid ~w(user_id active)a
+  def unexpired(query \\ __MODULE__) do
+    cutoff = Timex.now() |> Timex.shift(@expiry)
+    from(l in query, where: l.inserted_at >= ^cutoff)
+  end
+
+  @doc "device tokens that have not been approved by any user yet"
+  def pending(query \\ __MODULE__) do
+    from(l in unexpired(query), where: not l.active and is_nil(l.user_id))
+  end
+
+  @valid ~w(user_id active ip country city)a
 
   def changeset(model, attrs \\ %{}) do
     model

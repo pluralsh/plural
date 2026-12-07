@@ -189,10 +189,9 @@ defmodule GraphQl.Resolvers.User do
 
   def login_method(%{email: email} = args, _), do: Users.login_method(email, args[:host])
 
-  def login_user(%{email: email, password: pwd} = args, _) do
+  def login_user(%{email: email, password: pwd}, _) do
     Users.login_user(email, pwd)
     |> with_jwt()
-    |> activate_token(args)
   end
 
   def passwordless_login(%{token: token}, _) do
@@ -200,10 +199,9 @@ defmodule GraphQl.Resolvers.User do
     |> with_jwt()
   end
 
-  def poll_login_token(%{token: token} = args, _) do
+  def poll_login_token(%{token: token}, _) do
     Users.poll_login_token(token)
     |> with_jwt()
-    |> activate_token(args)
   end
 
   def refresh(%{token: token}, _) do
@@ -222,7 +220,6 @@ defmodule GraphQl.Resolvers.User do
   def signup_user(%{attributes: attrs} = args, _) do
     Map.put(attrs, :account, args[:account] || %{})
     |> Users.create_user()
-    |> activate_token(args)
     |> with_jwt()
   end
 
@@ -289,6 +286,14 @@ defmodule GraphQl.Resolvers.User do
   def device_login(_, _),
     do: Users.device_login()
 
+  def resolve_device_login_request(%{device_token: token}, _),
+    do: Users.pending_device_login(token)
+
+  def approve_device_login(%{device_token: token}, %{context: %{current_user: user}}) do
+    with {:ok, _} <- Users.activate_login_token(token, user),
+      do: {:ok, true}
+  end
+
   def get_eab_key(%{cluster: cluster, provider: prov}, %{context: %{current_user: user}}),
     do: Users.get_eab_key(cluster, prov, user)
 
@@ -343,9 +348,4 @@ defmodule GraphQl.Resolvers.User do
       else: {:ok, %{user | refresh_token: nil}}
   end
 
-  def activate_token({:ok, %User{} = user}, %{device_token: token}) when is_binary(token) do
-    with {:ok, _} <- Users.activate_login_token(token, user),
-      do: {:ok, user}
-  end
-  def activate_token(pass, _), do: pass
 end

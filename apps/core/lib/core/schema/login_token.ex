@@ -31,6 +31,9 @@ defmodule Core.Schema.LoginToken do
     from(l in unexpired(query), where: not l.active and is_nil(l.user_id))
   end
 
+  def for_token(query \\ __MODULE__, token) do
+    from(l in query, where: l.token == ^token)
+  end
   @valid ~w(user_id active ip country city)a
 
   def changeset(model, attrs \\ %{}) do

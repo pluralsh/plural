@@ -39,6 +39,11 @@ defmodule Core.Schema.DomainMapping do
     from(dm in query, where: dm.verified)
   end
 
+  @doc "the mapping, only if its domain and verification token are still the ones that were checked"
+  def unchanged(query \\ __MODULE__, %__MODULE__{id: id, domain: domain, verification_token: token}) do
+    from(dm in query, where: dm.id == ^id and dm.domain == ^domain and dm.verification_token == ^token)
+  end
+
   @doc "the dns name an account must publish its verification token under as a TXT record"
   def verification_record(%__MODULE__{domain: domain}), do: "#{@verification_prefix}.#{domain}"
 

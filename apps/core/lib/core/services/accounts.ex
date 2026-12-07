@@ -88,9 +88,18 @@ defmodule Core.Services.Accounts do
 
     with {:ok, _} <- allow(mapping.account, user, :edit),
          :ok <- check_verification_record(mapping) do
-      mapping
-      |> DomainMapping.verify_changeset()
-      |> Core.Repo.update()
+      confirm_verification(mapping)
+    end
+  end
+
+  defp confirm_verification(%DomainMapping{verified: true} = mapping), do: {:ok, mapping}
+  defp confirm_verification(%DomainMapping{id: id} = mapping) do
+    now = Timex.now()
+    DomainMapping.unchanged(mapping)
+    |> Core.Repo.update_all(set: [verified: true, verified_at: now, updated_at: now])
+    |> case do
+      {1, _} -> {:ok, Core.Repo.get!(DomainMapping, id) |> Core.Repo.preload([:account])}
+      _ -> {:error, "this domain mapping changed while it was being verified, please try again"}
     end
   end
 

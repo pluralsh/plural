@@ -775,6 +775,16 @@ defmodule Core.Services.UsersTest do
       {:error, :not_found} = Users.activate_login_token(token.token, insert(:user))
     end
 
+    test "only the first of two approvals binds the token" do
+      token = insert(:login_token, user: nil)
+      first = insert(:user)
+
+      {:ok, _} = Users.activate_login_token(token.token, first)
+      {:error, :not_found} = Users.activate_login_token(token.token, insert(:user))
+
+      assert refetch(token).user_id == first.id
+    end
+
     test "it will not activate expired tokens" do
       token = insert(:login_token, user: nil, inserted_at: Timex.shift(Timex.now(), minutes: -11))
 

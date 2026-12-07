@@ -755,12 +755,17 @@ defmodule Core.Services.Users do
   only within their expiry window, so a leaked or stale device link can't be reused.
   """
   @spec activate_login_token(binary, User.t) :: {:ok, %LoginToken{}} | error
-  def activate_login_token(token, %User{id: user_id}) do
-    with {:ok, token} <- pending_device_login(token) do
-      LoginToken.changeset(token, %{user_id: user_id, active: true})
-      |> Core.Repo.update()
+  def activate_login_token(token, %User{id: user_id}) when is_binary(token) do
+    LoginToken.pending()
+    |> LoginToken.for_token(token)
+    |> LoginToken.selected()
+    |> Core.Repo.update_all(set: [user_id: user_id, active: true, updated_at: Timex.now()])
+    |> case do
+      {1, [%LoginToken{} = token]} -> {:ok, token}
+      _ -> {:error, :not_found}
     end
   end
+  def activate_login_token(_, _), do: {:error, :not_found}
 
   @doc """
   Returns whether the user has installations or not.  This operation is cached and can lag

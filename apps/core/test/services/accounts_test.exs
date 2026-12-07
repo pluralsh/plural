@@ -922,6 +922,23 @@ defmodule Core.Services.AccountsTest do
       refute refetch(mapping).verified
     end
 
+    test "it will not verify a mapping renamed while its TXT record was being checked", %{user: user} do
+      mapping = insert(:domain_mapping, account: user.account, domain: "example.com", verified: false, verification_token: "plural-domain-verification=abc")
+      expect(Core.Clients.Dns, :txt_records, fn _ ->
+        mapping
+        |> Core.Schema.DomainMapping.changeset(%{domain: "other.com"})
+        |> Core.Repo.update!()
+
+        ["plural-domain-verification=abc"]
+      end)
+
+      {:error, _} = Accounts.verify_domain_mapping(mapping.id, user)
+
+      renamed = refetch(mapping)
+      assert renamed.domain == "other.com"
+      refute renamed.verified
+    end
+
     test "users outside the account cannot verify its domains" do
       mapping = insert(:domain_mapping, verified: false, verification_token: "plural-domain-verification=abc")
 

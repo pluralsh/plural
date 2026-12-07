@@ -20,6 +20,9 @@ defmodule Core.Services.Cloud.TokenRotation do
      or exit is turned into an error
   3. only if the sync succeeded, delete the service account's other persisted tokens (see `wipe/1`)
 
+  The whole sequence runs under a per-instance advisory lock (also taken by `wipe/1`), so overlapping rotations
+  can't publish tokens out of order; the second one fails immediately with an error.
+
   If the sync fails, or its outcome is unknown (eg a timeout after the console applied it), the old token is *not*
   deleted and the new one stays valid, so the deployment works whichever one it ends up with.  The instance's saved
   `plural_token` is the new one, so retrying the sync (`Core.Services.Cloud.Workflow.sync/1`) or rotating again both
@@ -94,7 +97,9 @@ defmodule Core.Services.Cloud.TokenRotation do
   says, and a concurrent rotation can't swap it mid-wipe.
   """
   @spec wipe(ConsoleInstance.t) :: {:ok, non_neg_integer} | {:error, term}
-  def wipe(%ConsoleInstance{id: id}) do
+  def wipe(%ConsoleInstance{id: id}), do: with_lock(id, fn -> do_wipe(id) end)
+
+  defp do_wipe(id) do
     Repo.transaction(fn ->
       with {:ok, %ConsoleInstance{owner_id: owner, configuration: %{plural_token: token}}} when is_binary(token) and is_binary(owner) <- lock(id),
            %PersistedToken{id: keep} <- Repo.get_by(PersistedToken, token: token, user_id: owner) do
@@ -108,11 +113,13 @@ defmodule Core.Services.Cloud.TokenRotation do
   end
 
   defp do_rotate(%ConsoleInstance{id: id}, wipe?) do
-    with {:ok, inst} <- mint(id),
-         {:ok, _} <- sync(inst),
-         {:ok, _} <- maybe_wipe(inst, wipe?) do
-      {:ok, inst}
-    end
+    with_lock(id, fn ->
+      with {:ok, inst} <- mint(id),
+           {:ok, _} <- sync(inst),
+           {:ok, _} <- maybe_wipe(id, wipe?) do
+        {:ok, inst}
+      end
+    end)
   rescue
     e -> {:error, Exception.message(e)}
   catch
@@ -141,8 +148,28 @@ defmodule Core.Services.Cloud.TokenRotation do
     end
   end
 
-  defp maybe_wipe(inst, true), do: wipe(inst)
+  defp maybe_wipe(id, true), do: do_wipe(id)
   defp maybe_wipe(_, _), do: {:ok, 0}
+
+  # Serializes everything that publishes or deletes an instance's tokens, sync included, which a row lock can't do
+  # without holding a transaction open across the remote call (and so rolling the new token back if it fails).  A
+  # session level advisory lock is held on one checked out connection, while the token transaction on it still
+  # commits on its own.  It's taken without waiting, so an overlapping rotation fails fast instead of queueing.
+  defp with_lock(id, fun) do
+    key = "plural_token_rotation:" <> id
+
+    Repo.checkout(fn ->
+      case Repo.query!("SELECT pg_try_advisory_lock(hashtextextended($1, 0))", [key]) do
+        %{rows: [[true]]} ->
+          try do
+            fun.()
+          after
+            Repo.query!("SELECT pg_advisory_unlock(hashtextextended($1, 0))", [key])
+          end
+        _ -> {:error, "another token rotation of instance #{id} is already running"}
+      end
+    end)
+  end
 
   defp fetch_owner(id) do
     case Users.get_user(id) do

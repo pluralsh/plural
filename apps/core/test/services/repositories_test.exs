@@ -406,10 +406,16 @@ defmodule Core.Services.RepositoriesTest do
       [:pull] = Repositories.authorize_docker(repo.name, registry.name, nil)
     end
 
-    test "Arbitrary users have no access" do
+    test "non-public repositories can still be pulled anonymously" do
+      %{repository: repo} = registry = insert(:docker_repository, public: false)
+
+      [:pull] = Repositories.authorize_docker(repo.name, registry.name, nil)
+    end
+
+    test "Arbitrary users can only pull" do
       repo = insert(:repository)
 
-      [] = Repositories.authorize_docker(repo.name, "some/image", insert(:user))
+      [:pull] = Repositories.authorize_docker(repo.name, "some/image", insert(:user))
     end
   end
 

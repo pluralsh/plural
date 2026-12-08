@@ -226,14 +226,8 @@ defmodule Core.Services.Repositories do
   given repository
   """
   @spec authorize_docker(binary, binary, User.t | nil) :: [:push | :pull]
-  def authorize_docker(repo_name, dkr_name, nil) do
-    DockerRepository.for_repository_name(repo_name)
-    |> Core.Repo.get_by(name: dkr_name)
-    |> case do
-      %DockerRepository{public: true} -> [:pull]
-      _ -> []
-    end
-  end
+  # all images are OSS, so pulls are always allowed anonymously
+  def authorize_docker(_repo_name, _dkr_name, nil), do: [:pull]
 
   def authorize_docker(repo_name, dkr_name, %User{} = user) do
     repo = get_repository_by_name!(repo_name)

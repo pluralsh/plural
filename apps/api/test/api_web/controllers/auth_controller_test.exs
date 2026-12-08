@@ -61,7 +61,7 @@ defmodule ApiWeb.AuthControllerTest do
       assert Enum.sort(perms["actions"]) == ["pull"]
     end
 
-    test "Nonpublic repos get no perms", %{conn: conn} do
+    test "Nonpublic repos still get anonymous pull", %{conn: conn} do
       %{repository: repo} = registry = insert(:docker_repository)
       path = Routes.auth_path(conn, :token)
 
@@ -75,7 +75,7 @@ defmodule ApiWeb.AuthControllerTest do
 
       assert perms["name"] == "#{repo.name}/#{registry.name}"
       assert perms["type"] == "repository"
-      assert Enum.sort(perms["actions"]) == []
+      assert Enum.sort(perms["actions"]) == ["pull"]
     end
   end
 

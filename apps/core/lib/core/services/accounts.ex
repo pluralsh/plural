@@ -199,6 +199,7 @@ defmodule Core.Services.Accounts do
   @spec update_account(map, User.t) :: account_resp
   def update_account(attributes, %User{account_id: aid} = user) do
     enforcing = Map.get(attributes, :enforce_domain_mappings) == true
+    editing_mappings = Map.has_key?(attributes, :domain_mappings) or Map.has_key?(attributes, "domain_mappings")
     start_transaction()
     |> add_operation(:db, fn _ ->
       get_account!(aid)
@@ -214,8 +215,9 @@ defmodule Core.Services.Accounts do
           do: Stripe.Customer.update(cid, stripe)
       %{db: db} -> {:ok, db}
     end)
+    # only validated when the mappings themselves are being edited, so unrelated updates still work on multi-domain accounts
     |> add_operation(:domain_mappings, fn
-      %{db: %Account{domain_mappings: [_ | _] = mappings} = account} ->
+      %{db: %Account{domain_mappings: [_ | _] = mappings} = account} when editing_mappings ->
         email_domain = user |> User.domain() |> String.downcase()
         case {Enum.all?(mappings, fn %DomainMapping{domain: domain} -> String.downcase(domain) == email_domain end), !!user.email_confirmed} do
           {true, false} -> {:error, "you must confirm your email to modify domain mappings"}

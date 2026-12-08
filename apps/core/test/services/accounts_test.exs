@@ -1134,6 +1134,17 @@ defmodule Core.Services.AccountsTest do
       refute updated.enforce_domain_mappings
     end
 
+    test "admins can toggle enforcement on accounts with multiple domains", %{account: account, admin: admin} do
+      insert(:domain_mapping, account: account, domain: "acme.com", enable_sso: true, workos_connection_id: "conn_id")
+      insert(:domain_mapping, account: account, domain: "acme.io")
+
+      {:ok, %{enforce_domain_mappings: true}} = Accounts.update_account(%{enforce_domain_mappings: true}, admin)
+      {:ok, %{enforce_domain_mappings: false}} = Accounts.update_account(%{enforce_domain_mappings: false}, admin)
+
+      {:error, "you cannot create a domain mapping that does not match your email domain"} =
+        Accounts.update_account(%{domain_mappings: [%{domain: "acme.com"}, %{domain: "acme.io"}]}, admin)
+    end
+
     test "enforcement requires an sso-enabled mapping", %{account: account, admin: admin} do
       insert(:domain_mapping, account: account, domain: "acme.com")
 

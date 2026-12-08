@@ -196,10 +196,16 @@ export function AccountAttributes() {
       : curUserDomain
   )
 
+  // read from the apollo-backed current user rather than local form state, so verifying a domain
+  // or toggling enforcement is reflected immediately
   const enforceDomainMappings = !!user.account?.enforceDomainMappings
-  const canEnforceDomains = sortedDomainMappings.some(
+  const canEnforceDomains = !!user.account?.domainMappings?.some(
     (mapping) => mapping?.verified && mapping?.enableSso
   )
+
+  // separate from the main mutation so toggling never resets unsaved form edits
+  const [enforceMutation, { loading: enforceLoading, error: enforceError }] =
+    useUpdateAccountMutation()
 
   const [mutation, { loading, error }] = useUpdateAccountMutation({
     variables: {
@@ -234,7 +240,7 @@ export function AccountAttributes() {
   }
 
   const setEnforceDomains = (enforce: boolean) =>
-    mutation({
+    enforceMutation({
       variables: { attributes: { enforceDomainMappings: enforce } },
     }).catch(() => undefined)
 
@@ -367,13 +373,19 @@ export function AccountAttributes() {
           >
             <Switch
               checked={enforceDomainMappings}
-              disabled={!canEdit || loading}
+              disabled={!canEdit || enforceLoading}
               onChange={(checked) => setEnforceDomains(checked)}
             >
               Enforce domain mappings
             </Switch>
             <InfoTooltip label={ENFORCE_DOMAINS_TOOLTIP} />
           </Flex>
+        )}
+        {enforceError && (
+          <GqlError
+            error={enforceError}
+            header="Could not update domain enforcement"
+          />
         )}
       </SubpageCard>
     </form>

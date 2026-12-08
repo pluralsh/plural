@@ -1142,6 +1142,25 @@ defmodule Core.Services.UsersTest do
       assert id == user.id
     end
 
+    test "oidc trust relationships can't mint tokens", %{outsider: outsider, member: member} do
+      claims = %{
+        "iss" => "https://token.actions.githubusercontent.com",
+        "sub" => "repo:pluralsh/plural:ref:refs/heads/master",
+      }
+
+      for user <- [outsider, member] do
+        insert(:oidc_trust_relationship,
+          user: user,
+          issuer: claims["iss"],
+          trust: "repo:pluralsh/plural:ref:refs/heads/master"
+        )
+      end
+
+      {:error, @error} = Users.oidc_token(claims, outsider.email)
+      {:error, "untrusted claims for oidc handshake"} = Users.oidc_token(%{claims | "sub" => "repo:evil/plural:ref:refs/heads/master"}, outsider.email)
+      {:ok, _, _} = Users.oidc_token(claims, member.email)
+    end
+
     test "service accounts are exempt", %{account: account} do
       sa = insert(:user, account: account, email: "sa@gmail.com", service_account: true)
 

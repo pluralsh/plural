@@ -368,7 +368,8 @@ defmodule Core.Services.Users do
     |> Enum.find(&OIDCTrustRelationship.allow?(&1, sub))
     |> case do
       %OIDCTrustRelationship{scopes: scopes} ->
-        Core.Guardian.encode_and_sign(user, %{"scopes" => scopes})
+        with :ok <- Accounts.allow_domain_login(user),
+          do: Core.Guardian.encode_and_sign(user, %{"scopes" => scopes})
       _ -> {:error, "untrusted claims for oidc handshake"}
     end
   end

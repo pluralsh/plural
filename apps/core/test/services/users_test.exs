@@ -1036,4 +1036,116 @@ defmodule Core.Services.UsersTest do
       refute refetch(c)
     end
   end
+
+  describe "domain mapping enforcement" do
+    @error "your organization only allows logins from users with an email on its verified domains"
+
+    setup do
+      account = insert(:account, enforce_domain_mappings: true)
+      insert(:domain_mapping, account: account, domain: "acme.com", enable_sso: true, workos_connection_id: "conn_id")
+      insert(:domain_mapping, account: account, domain: "acme.io")
+      pwd = Argon2.hash_pwd_salt("verystrongpassword")
+      outsider = insert(:user, account: account, email: "outsider@gmail.com", password_hash: pwd)
+      member = insert(:user, account: account, email: "member@ACME.io", password_hash: pwd)
+
+      [account: account, outsider: outsider, member: member]
+    end
+
+    test "password logins are rejected for users off the account's domains", %{outsider: outsider} do
+      {:error, @error} = Users.login_user(outsider.email, "verystrongpassword")
+    end
+
+    test "a wrong password doesn't reveal enforcement", %{outsider: outsider} do
+      {:error, "invalid password"} = Users.login_user(outsider.email, "wrongpassword")
+    end
+
+    test "password logins succeed for users on a verified account domain", %{member: member} do
+      {:ok, %{id: id}} = Users.login_user(member.email, "verystrongpassword")
+      assert id == member.id
+    end
+
+    test "nothing is enforced unless the account opts in", %{account: account, outsider: outsider} do
+      {:ok, _} = update_record(account, %{enforce_domain_mappings: false})
+
+      {:ok, _} = Users.login_user(outsider.email, "verystrongpassword")
+    end
+
+    test "nothing is enforced without a verified sso-enabled mapping", %{account: account, outsider: outsider} do
+      Core.Schema.DomainMapping.for_account(account.id)
+      |> Core.Repo.update_all(set: [enable_sso: false])
+
+      {:ok, _} = Users.login_user(outsider.email, "verystrongpassword")
+
+      Core.Schema.DomainMapping.for_account(account.id)
+      |> Core.Repo.update_all(set: [enable_sso: true, verified: false])
+
+      {:ok, _} = Users.login_user(outsider.email, "verystrongpassword")
+    end
+
+    test "unverified mappings don't admit users", %{account: account} do
+      insert(:domain_mapping, account: account, domain: "claimed.com", verified: false)
+      user = insert(:user,
+        account: account,
+        email: "someone@claimed.com",
+        password_hash: Argon2.hash_pwd_salt("verystrongpassword")
+      )
+
+      {:error, @error} = Users.login_user(user.email, "verystrongpassword")
+    end
+
+    test "other accounts are unaffected" do
+      user = insert(:user, email: "someone@gmail.com", password_hash: Argon2.hash_pwd_salt("verystrongpassword"))
+
+      {:ok, _} = Users.login_user(user.email, "verystrongpassword")
+    end
+
+    test "passwordless logins are rejected", %{outsider: outsider, member: member} do
+      {:ok, outsider} = update_record(outsider, %{login_method: :passwordless})
+      {:error, @error} = Users.login_method(outsider.email)
+      refute Core.Repo.get_by(Core.Schema.PasswordlessLogin, user_id: outsider.id)
+
+      login = insert(:passwordless_login, user: outsider)
+      {:error, @error} = Users.passwordless_login(login.token)
+
+      login = insert(:passwordless_login, user: member)
+      {:ok, %{id: id}} = Users.passwordless_login(login.token)
+      assert id == member.id
+    end
+
+    test "refresh tokens can't be redeemed", %{outsider: outsider, member: member} do
+      token = insert(:refresh_token, user: outsider)
+      {:error, @error} = Users.authorize_refresh(token.token)
+
+      token = insert(:refresh_token, user: member)
+      {:ok, _} = Users.authorize_refresh(token.token)
+    end
+
+    test "device login tokens can't be redeemed", %{outsider: outsider, member: member} do
+      token = insert(:login_token, user: outsider, active: true)
+      {:error, @error} = Users.poll_login_token(token.token)
+
+      token = insert(:login_token, user: member, active: true)
+      {:ok, _} = Users.poll_login_token(token.token)
+    end
+
+    test "oauth and sso logins are rejected for existing users", %{outsider: outsider} do
+      {:ok, outsider} = update_record(outsider, %{login_method: :google})
+
+      {:error, @error} = Users.bootstrap_user(:google, %{email: outsider.email})
+      {:error, @error} = Users.bootstrap_user(:sso, %{email: outsider.email})
+    end
+
+    test "sso logins succeed for users on the sso domain", %{account: account} do
+      user = insert(:user, account: account, email: "someone@acme.com")
+
+      {:ok, %{id: id}} = Users.bootstrap_user(:sso, %{email: user.email})
+      assert id == user.id
+    end
+
+    test "service accounts are exempt", %{account: account} do
+      sa = insert(:user, account: account, email: "sa@gmail.com", service_account: true)
+
+      :ok = Core.Services.Accounts.allow_domain_login(sa)
+    end
+  end
 end

@@ -124,7 +124,10 @@ defmodule Core.Services.Users do
         _ -> {:error, "could not fetch refresh token"}
       end
     end)
-    |> add_operation(:user, fn %{token: token} -> {:ok, token.user} end)
+    |> add_operation(:user, fn %{token: %{user: user}} ->
+      with :ok <- Accounts.allow_domain_login(user),
+        do: {:ok, user}
+    end)
     |> add_operation(:refresh, fn %{user: user} -> create_refresh_token(user) end)
     |> add_operation(:hydrated, fn %{refresh: token, user: user} ->
       {:ok, %{user | refresh_token: token}}
@@ -208,7 +211,7 @@ defmodule Core.Services.Users do
   def login_user(%User{login_method: :password} = user, password) do
     with :ok <- allow_login(:password, user.email) do
       case Argon2.check_pass(user, password) do
-        {:ok, user} -> {:ok, user}
+        {:ok, user} -> with :ok <- Accounts.allow_domain_login(user), do: {:ok, user}
         _ -> {:error, "invalid password"}
       end
     end
@@ -232,7 +235,10 @@ defmodule Core.Services.Users do
       end
     end)
     |> add_operation(:delete, fn %{login: login} -> Core.Repo.delete(login) end)
-    |> add_operation(:user, fn %{login: %{user: user}} -> {:ok, user} end)
+    |> add_operation(:user, fn %{login: %{user: user}} ->
+      with :ok <- Accounts.allow_domain_login(user),
+        do: {:ok, user}
+    end)
     |> execute(extract: :user)
   end
 
@@ -254,7 +260,10 @@ defmodule Core.Services.Users do
     end)
     |> add_operation(:rm , fn %{token: token} -> Core.Repo.delete(token) end)
     |> execute(extract: :token)
-    |> when_ok(& {:ok, Map.get(&1, :user)})
+    |> when_ok(fn %{user: user} ->
+      with :ok <- Accounts.allow_domain_login(user),
+        do: {:ok, user}
+    end)
   end
 
   @doc """
@@ -264,10 +273,12 @@ defmodule Core.Services.Users do
   def login_method(email, host \\ nil) do
     with nil <- determine_sso(email, host),
          %User{login_method: method} = user <- get_user_by_email(email),
+         :ok <- Accounts.allow_domain_login(user),
          {:ok, login} <- handle_login_method(user) do
       {:ok, build_login_method(method, login, host)}
     else
       {:sso, url} -> {:ok, %{login_method: :sso, authorize_url: url}}
+      {:error, msg} = error when is_binary(msg) -> error
       _ -> {:error, :not_found}
     end
   end
@@ -504,7 +515,8 @@ defmodule Core.Services.Users do
           |> Map.put(:password, Ecto.UUID.generate())
           |> create_user(service)
         {service, %User{login_method: svc} = user} when service == :sso or service == svc ->
-          update_user(login_args(service), user)
+          with :ok <- Accounts.allow_domain_login(user),
+            do: update_user(login_args(service), user)
         _ -> {:error, "you don't have login with #{service} enabled"}
       end
     end

@@ -1116,4 +1116,64 @@ defmodule Core.Services.AccountsTest do
       assert Accounts.remove_cross_account_group_members() == []
     end
   end
+
+  describe "domain mapping enforcement" do
+    setup do
+      account = insert(:account)
+      admin = insert(:user, account: account, email: "admin@acme.com", email_confirmed: true, roles: %{admin: true})
+      [account: account, admin: admin]
+    end
+
+    test "admins can enforce verified sso-enabled domain mappings", %{account: account, admin: admin} do
+      insert(:domain_mapping, account: account, domain: "acme.com", enable_sso: true, workos_connection_id: "conn_id")
+
+      {:ok, updated} = Accounts.update_account(%{enforce_domain_mappings: true}, admin)
+      assert updated.enforce_domain_mappings
+
+      {:ok, updated} = Accounts.update_account(%{enforce_domain_mappings: false}, admin)
+      refute updated.enforce_domain_mappings
+    end
+
+    test "enforcement requires an sso-enabled mapping", %{account: account, admin: admin} do
+      insert(:domain_mapping, account: account, domain: "acme.com")
+
+      {:error, "you can only enforce domain mappings once you have a verified, sso-enabled domain mapping"} =
+        Accounts.update_account(%{enforce_domain_mappings: true}, admin)
+
+      refute refetch(account).enforce_domain_mappings
+    end
+
+    test "enforcement requires a verified mapping", %{account: account, admin: admin} do
+      insert(:domain_mapping, account: account, domain: "acme.com", enable_sso: true, workos_connection_id: "conn_id", verified: false)
+
+      {:error, _} = Accounts.update_account(%{enforce_domain_mappings: true}, admin)
+    end
+
+    test "admins cannot lock themselves out", %{account: account} do
+      insert(:domain_mapping, account: account, domain: "acme.com", enable_sso: true, workos_connection_id: "conn_id")
+      admin = insert(:user, account: account, email: "admin@gmail.com", email_confirmed: true, roles: %{admin: true})
+
+      {:error, _} = Accounts.update_account(%{enforce_domain_mappings: true}, admin)
+      refute refetch(account).enforce_domain_mappings
+    end
+
+    test "non-admins cannot enforce domain mappings", %{account: account} do
+      insert(:domain_mapping, account: account, domain: "acme.com", enable_sso: true, workos_connection_id: "conn_id")
+      user = insert(:user, account: account, email: "someone@acme.com", email_confirmed: true)
+
+      {:error, _} = Accounts.update_account(%{enforce_domain_mappings: true}, user)
+      refute refetch(account).enforce_domain_mappings
+    end
+
+    test "invites cannot add users off the account's domains", %{account: account, admin: admin} do
+      insert(:domain_mapping, account: account, domain: "acme.com", enable_sso: true, workos_connection_id: "conn_id")
+      {:ok, _} = update_record(account, %{enforce_domain_mappings: true})
+      {:ok, invite} = Accounts.create_invite(%{email: "someone@gmail.com"}, admin)
+
+      {:error, "your organization only allows logins from users with an email on its verified domains"} =
+        Accounts.realize_invite(%{password: "some long password", name: "Some User"}, invite.secure_id)
+
+      refute Core.Services.Users.get_user_by_email("someone@gmail.com")
+    end
+  end
 end

@@ -177,6 +177,30 @@ defmodule GraphQl.AccountMutationTest do
       assert account["name"] == "updated"
       assert account["domainMappings"] == [%{"domain" => "example.com"}]
     end
+
+    test "it can enforce sso domain mappings", %{user: user, account: account} do
+      insert(:domain_mapping, account: account, domain: "example.com", enable_sso: true, workos_connection_id: "conn_id")
+
+      {:ok, %{data: %{"updateAccount" => updated}}} = run_query("""
+        mutation updateAccount($attrs: AccountAttributes!) {
+          updateAccount(attributes: $attrs) {
+            enforceDomainMappings
+          }
+        }
+      """, %{"attrs" => %{"enforceDomainMappings" => true}}, %{current_user: user})
+
+      assert updated["enforceDomainMappings"]
+    end
+
+    test "it cannot enforce domain mappings without an sso domain", %{user: user} do
+      {:ok, %{errors: [_ | _]}} = run_query("""
+        mutation updateAccount($attrs: AccountAttributes!) {
+          updateAccount(attributes: $attrs) {
+            enforceDomainMappings
+          }
+        }
+      """, %{"attrs" => %{"enforceDomainMappings" => true}}, %{current_user: user})
+    end
   end
 
   describe "createInvite" do

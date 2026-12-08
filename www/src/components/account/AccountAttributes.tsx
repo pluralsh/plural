@@ -5,6 +5,7 @@ import {
   Flex,
   FormField,
   Input,
+  Switch,
   ValidatedInput,
 } from '@pluralsh/design-system'
 import { useContext, useLayoutEffect, useMemo, useState } from 'react'
@@ -31,6 +32,13 @@ import { SubpageCard, SubpageHeader } from '../utils/layout/SubpageLayout'
 import { FROM_EMAIL_CONFIRMATION_KEY } from 'components/users/EmailConfirmation'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Confirm } from '../utils/Confirm'
+import { InfoTooltip } from '../profile/InfoTooltip'
+
+const ENFORCE_DOMAINS_TOOLTIP =
+  'When enabled, only users whose email is on one of your verified domains can log in to this account. ' +
+  'Anyone else in the account, including users who joined through invites, is locked out until this is disabled. ' +
+  'Enforcement requires a verified domain with SSO enabled and is paused if no such domain remains. ' +
+  'Service accounts are unaffected.'
 
 type DomainMappingFuncProps = {
   mapping: DomainMapping
@@ -188,6 +196,11 @@ export function AccountAttributes() {
       : curUserDomain
   )
 
+  const enforceDomainMappings = !!user.account?.enforceDomainMappings
+  const canEnforceDomains = sortedDomainMappings.some(
+    (mapping) => mapping?.verified && mapping?.enableSso
+  )
+
   const [mutation, { loading, error }] = useUpdateAccountMutation({
     variables: {
       attributes: {
@@ -219,6 +232,11 @@ export function AccountAttributes() {
 
     mutation({ variables: { attributes: { domainMappings: newDomains } } })
   }
+
+  const setEnforceDomains = (enforce: boolean) =>
+    mutation({
+      variables: { attributes: { enforceDomainMappings: enforce } },
+    }).catch(() => undefined)
 
   function handleAddDomain() {
     if (!domain) return
@@ -341,6 +359,21 @@ export function AccountAttributes() {
               />
             ))}
           </List>
+        )}
+        {(canEnforceDomains || enforceDomainMappings) && (
+          <Flex
+            alignItems="center"
+            gap="xxsmall"
+          >
+            <Switch
+              checked={enforceDomainMappings}
+              disabled={!canEdit || loading}
+              onChange={(checked) => setEnforceDomains(checked)}
+            >
+              Enforce domain mappings
+            </Switch>
+            <InfoTooltip label={ENFORCE_DOMAINS_TOOLTIP} />
+          </Flex>
         )}
       </SubpageCard>
     </form>

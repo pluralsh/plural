@@ -5,7 +5,14 @@ on:
     tags:
       - 'v*.*.*'
 jobs:
+  vouch:
+    name: Vouch
+    uses: ./.github/workflows/vouch-gate.yml
+    permissions:
+      contents: read
+
   test:
+    needs: [vouch]
     name: Test
     runs-on: ubuntu-latest
     steps:
@@ -49,7 +56,7 @@ jobs:
   publish:
     name: Build and push Plural containers
     runs-on: ubuntu-latest
-    needs: test
+    needs: [vouch, test]
     strategy:
       matrix:
         app: [ plural, cron, worker, rtc ]
@@ -129,7 +136,7 @@ jobs:
   publish-frontend:
     name: Build and push Plural frontend container
     runs-on: ubuntu-latest
-    needs: test
+    needs: [vouch, test]
     permissions:
       contents: 'read'
       id-token: 'write'
@@ -203,7 +210,7 @@ jobs:
   release:
     name: Create GitHub release
     runs-on: ubuntu-latest
-    needs: [publish, publish-frontend]
+    needs: [vouch, publish, publish-frontend]
     permissions:
       contents: write
       discussions: write

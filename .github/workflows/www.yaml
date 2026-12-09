@@ -8,7 +8,14 @@ on:
     branches:
       - "**"
 jobs:
+  vouch:
+    name: Vouch
+    uses: ./.github/workflows/vouch-gate.yml
+    permissions:
+      contents: read
+
   build:
+    needs: [vouch]
     name: Build image
     runs-on: ubuntu-latest
     permissions:
@@ -72,6 +79,7 @@ jobs:
         with:
           sarif_file: 'trivy-results.sarif'
   trivy-scan:
+    needs: [vouch]
     name: Trivy fs scan
     runs-on: ubuntu-latest
     permissions:
@@ -101,6 +109,7 @@ jobs:
         with:
           sarif_file: 'trivy-results.sarif'
   test:
+    needs: [vouch]
     name: Unit test
     runs-on: ubuntu-latest
     defaults:
@@ -120,6 +129,7 @@ jobs:
       - run: yarn --immutable
       - run: yarn test
   lint:
+    needs: [vouch]
     name: Lint
     runs-on: ubuntu-latest
     defaults:

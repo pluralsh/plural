@@ -7,7 +7,14 @@ on:
     paths:
       - "plural/**"
 jobs:
+  vouch:
+    name: Vouch
+    uses: ./.github/workflows/vouch-gate.yml
+    permissions:
+      contents: read
+
   deploy:
+    needs: [vouch]
     name: Push Plural artifact to Plural
     runs-on: ubuntu-latest
     permissions:

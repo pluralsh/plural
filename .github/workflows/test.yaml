@@ -29,7 +29,14 @@ on:
       - "plural/**"
       - "*.md"
 jobs:
+  vouch:
+    name: Vouch
+    uses: ./.github/workflows/vouch-gate.yml
+    permissions:
+      contents: read
+
   build:
+    needs: [vouch]
     name: Build image
     runs-on: ubuntu-latest
     strategy:
@@ -103,6 +110,7 @@ jobs:
         with:
           sarif_file: 'trivy-results.sarif'
   trivy-scan:
+    needs: [vouch]
     name: Trivy fs scan
     runs-on: ubuntu-latest
     permissions:
@@ -132,6 +140,7 @@ jobs:
         with:
           sarif_file: 'trivy-results.sarif'
   test-release:
+    needs: [vouch]
     name: Test release
     runs-on: ubuntu-latest
     steps:
@@ -143,6 +152,7 @@ jobs:
         release: v0.10.10
     - run: cat plural/helm/plural/Chart.yaml
   test:
+    needs: [vouch]
     name: Test
     runs-on: ubuntu-latest
     steps:
@@ -184,6 +194,7 @@ jobs:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK }} # required
         if: always()
   updateSchema:
+    needs: [vouch]
     name: Check that Schema is up to date
     runs-on: ubuntu-latest
     steps:

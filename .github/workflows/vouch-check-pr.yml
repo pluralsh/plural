@@ -53,6 +53,7 @@ jobs:
             gh run list \
               --repo "${{ github.repository }}" \
               --commit "$sha" \
+              --event pull_request \
               --json databaseId,status \
               --jq ".[] | select(.databaseId != ${{ github.run_id }} and (.status == \"in_progress\" or .status == \"queued\" or .status == \"pending\" or .status == \"waiting\")) | .databaseId"
           )"

@@ -1776,9 +1776,15 @@ enum OauthService {
 
 input AccountAttributes {
   name: String
+
   icon: UploadOrUrl
+
   domainMappings: [DomainMappingInput]
+
   billingAddress: AddressAttributes
+
+  "only allow users with an email on one of this account's verified domains to log in, requires a verified sso-enabled domain mapping"
+  enforceDomainMappings: Boolean
 }
 
 input DomainMappingInput {
@@ -1869,6 +1875,9 @@ type Account {
   billingAddress: Address
 
   trialed: Boolean
+
+  "whether only users with an email on one of this account's verified domains can log in, enforced while the account has a verified sso-enabled domain mapping"
+  enforceDomainMappings: Boolean
 
   "when this account's ai usage was cut off: after exhausting its trial usage without enabling billing, or as soon as it went delinquent"
   cutoffAt: DateTime

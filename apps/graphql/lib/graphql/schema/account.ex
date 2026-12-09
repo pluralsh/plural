@@ -12,6 +12,9 @@ defmodule GraphQl.Schema.Account do
     field :icon,            :upload_or_url
     field :domain_mappings, list_of(:domain_mapping_input)
     field :billing_address, :address_attributes
+
+    @desc "only allow users with an email on one of this account's verified domains to log in, requires a verified sso-enabled domain mapping"
+    field :enforce_domain_mappings, :boolean
   end
 
   input_object :domain_mapping_input do
@@ -93,6 +96,9 @@ defmodule GraphQl.Schema.Account do
     field :grandfathered_until,  :datetime
     field :billing_address,      :address
     field :trialed,              :boolean
+
+    @desc "whether only users with an email on one of this account's verified domains can log in, enforced while the account has a verified sso-enabled domain mapping"
+    field :enforce_domain_mappings, :boolean
 
     field :cutoff_at, :datetime,
       description: "when this account's ai usage was cut off: after exhausting its trial usage without enabling billing, or as soon as it went delinquent",

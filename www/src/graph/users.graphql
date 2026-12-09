@@ -5,6 +5,7 @@ fragment Account on Account {
   backgroundColor
   userCount
   trialed
+  enforceDomainMappings
 }
 
 fragment Group on Group {

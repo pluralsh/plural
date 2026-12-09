@@ -129,6 +129,45 @@ defmodule Core.Services.Accounts do
   def sso_required_error(), do: {:error, "your organization requires you to log in with sso"}
 
   @doc """
+  Whether an account's domain mappings can be enforced, which requires at least one verified, sso-enabled mapping
+  """
+  @spec enforceable_mappings?([DomainMapping.t]) :: boolean
+  def enforceable_mappings?(mappings) when is_list(mappings),
+    do: Enum.any?(mappings, &match?(%DomainMapping{verified: true, enable_sso: true}, &1))
+
+  @doc """
+  Checks whether a user may log into their account.  Accounts that enforce their domain mappings only admit
+  users whose email domain matches one of the account's verified domain mappings.  Enforcement only applies
+  while the account has a verified, sso-enabled mapping, so deleting or unverifying its sso domain can never
+  lock the whole account out.  Service accounts are exempt since they never log in directly.
+  """
+  @spec allow_domain_login(User.t) :: :ok | {:error, binary}
+  def allow_domain_login(%User{service_account: true}), do: :ok
+  def allow_domain_login(%User{account_id: aid} = user) when is_binary(aid) do
+    with %Account{enforce_domain_mappings: true} <- get_account(aid),
+         mappings = DomainMapping.for_account(aid) |> DomainMapping.verified() |> Core.Repo.all(),
+         true <- enforceable_mappings?(mappings),
+         false <- on_mapped_domain?(user, mappings) do
+      domain_enforced_error()
+    else
+      _ -> :ok
+    end
+  end
+  def allow_domain_login(_), do: :ok
+
+  defp on_mapped_domain?(%User{} = user, mappings) do
+    case User.domain(user) do
+      domain when is_binary(domain) ->
+        domain = String.downcase(domain)
+        Enum.any?(mappings, fn %DomainMapping{domain: d} -> String.downcase(d) == domain end)
+      _ -> false
+    end
+  end
+
+  def domain_enforced_error(),
+    do: {:error, "your organization only allows logins from users with an email on its verified domains"}
+
+  @doc """
   Creates a fresh account for the user, making him the root user. Returns everything to caller
   """
   @spec create_account(User.t) :: {:ok, %{account: Account.t, user: User.t}} | {:error, term}
@@ -159,6 +198,8 @@ defmodule Core.Services.Accounts do
   """
   @spec update_account(map, User.t) :: account_resp
   def update_account(attributes, %User{account_id: aid} = user) do
+    enforcing = Map.get(attributes, :enforce_domain_mappings) == true
+    editing_mappings = Map.has_key?(attributes, :domain_mappings) or Map.has_key?(attributes, "domain_mappings")
     start_transaction()
     |> add_operation(:db, fn _ ->
       get_account!(aid)
@@ -174,13 +215,28 @@ defmodule Core.Services.Accounts do
           do: Stripe.Customer.update(cid, stripe)
       %{db: db} -> {:ok, db}
     end)
+    # only validated when the mappings themselves are being edited, so unrelated updates still work on multi-domain accounts
     |> add_operation(:domain_mappings, fn
-      %{db: %Account{domain_mappings: [_ | _] = mappings} = account} ->
+      %{db: %Account{domain_mappings: [_ | _] = mappings} = account} when editing_mappings ->
         email_domain = user |> User.domain() |> String.downcase()
         case {Enum.all?(mappings, fn %DomainMapping{domain: domain} -> String.downcase(domain) == email_domain end), !!user.email_confirmed} do
           {true, false} -> {:error, "you must confirm your email to modify domain mappings"}
           {true, _} -> {:ok, account}
           {_, _} -> {:error, "you cannot create a domain mapping that does not match your email domain"}
+        end
+      %{db: db} -> {:ok, db}
+    end)
+    # only validated when turning enforcement on, enforcement is inert without a verified sso mapping anyways
+    |> add_operation(:enforcement, fn
+      %{db: %Account{enforce_domain_mappings: true} = account} when enforcing ->
+        %{domain_mappings: mappings} = Core.Repo.preload(account, [:domain_mappings], force: true)
+        verified = Enum.filter(mappings, & &1.verified)
+        cond do
+          !enforceable_mappings?(verified) ->
+            {:error, "you can only enforce domain mappings once you have a verified, sso-enabled domain mapping"}
+          !on_mapped_domain?(user, verified) ->
+            {:error, "you cannot enforce domain mappings that would lock you out of your account"}
+          true -> {:ok, account}
         end
       %{db: db} -> {:ok, db}
     end)
@@ -594,6 +650,10 @@ defmodule Core.Services.Accounts do
       |> User.invite_changeset(invite_attributes(user, attributes, invite))
       |> Ecto.Changeset.change(%{account_id: invite.account_id})
       |> Core.Repo.insert_or_update()
+    end)
+    |> add_operation(:domain, fn %{upsert: user} ->
+      with :ok <- allow_domain_login(user),
+        do: {:ok, user}
     end)
     |> add_operation(:limit, fn %{upsert: user} ->
       case Payments.limited?(user, :user) do

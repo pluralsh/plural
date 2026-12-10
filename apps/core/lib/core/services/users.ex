@@ -522,10 +522,15 @@ defmodule Core.Services.Users do
           with :ok <- Accounts.allow_domain_login(user),
             do: update_user(login_args(service), user)
         {:google, %User{} = user} ->
-          # accounts enforcing google auth migrate users off other login methods on their first google login
-          if Accounts.google_enforced?(user),
-            do: update_user(login_args(:google), user),
-            else: {:error, "you don't have login with google enabled"}
+          # accounts enforcing google auth migrate users off other login methods on their first google login,
+          # as long as every other login restriction (eg domain mapping enforcement) still admits them
+          with true <- Accounts.google_enforced?(user),
+               :ok <- Accounts.allow_domain_login(%{user | login_method: :google}) do
+            update_user(login_args(:google), user)
+          else
+            false -> {:error, "you don't have login with google enabled"}
+            err -> err
+          end
         _ -> {:error, "you don't have login with #{service} enabled"}
       end
     end

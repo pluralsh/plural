@@ -285,7 +285,9 @@ function CreateTokenModal({
     onCompleted: ({ createToken }) => setCreated(createToken?.token ?? null),
   })
 
+  // a pending creation would otherwise land its token in a later, unrelated opening of the modal
   const close = () => {
+    if (loading) return
     setCreated(null)
     setScope(FULL_ACCESS)
     onClose()
@@ -294,7 +296,7 @@ function CreateTokenModal({
   const create = () =>
     mutation({
       variables: {
-        scopes: scope === FULL_ACCESS ? null : [{ api: scope }],
+        ...(scope === FULL_ACCESS ? {} : { scopes: [{ api: scope }] }),
       },
     }).catch(() => undefined)
 
@@ -311,6 +313,7 @@ function CreateTokenModal({
             <Button
               secondary
               onClick={close}
+              disabled={loading}
             >
               Cancel
             </Button>

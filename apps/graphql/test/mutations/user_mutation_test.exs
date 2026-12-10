@@ -443,6 +443,19 @@ defmodule GraphQl.UserMutationTest do
       assert token["token"]
     end
 
+    test "a null scopes argument creates a full access token" do
+      user = insert(:user)
+
+      {:ok, %{data: %{"createToken" => token}}} = run_query("""
+        mutation Create($scopes: [AccessTokenScopeAttributes]) {
+          createToken(scopes: $scopes) { id token scopes { api } }
+        }
+      """, %{"scopes" => nil}, %{current_user: user})
+
+      assert token["token"]
+      assert token["scopes"] == []
+    end
+
     test "tokens can be scoped, and their plaintext is only readable on creation" do
       user = insert(:user)
 

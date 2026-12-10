@@ -1083,6 +1083,23 @@ defmodule Core.Services.UsersTest do
       [account: account]
     end
 
+    test "password users off the sso domain are switched to google on their first google login", %{account: account} do
+      user = insert(:user, account: account, email: "switch@gmail.com", login_method: :password)
+
+      {:ok, upd} = Users.bootstrap_user(:google, %{email: user.email})
+      assert upd.id == user.id
+      assert upd.login_method == :google
+    end
+
+    test "switching to google still honors domain mapping enforcement", %{account: account} do
+      {:ok, _} = update_record(account, %{enforce_domain_mappings: true})
+      user = insert(:user, account: account, email: "outsider@gmail.com", login_method: :password)
+
+      {:error, "your organization only allows logins from users with an email on its verified domains"} =
+        Users.bootstrap_user(:google, %{email: user.email})
+      assert refetch(user).login_method == :password
+    end
+
     test "users off the sso domain must use google", %{account: account} do
       user = insert(:user, account: account, email: "o@gmail.com", login_method: :password)
       {:error, "your organization requires you to log in with google"} = Core.Services.Accounts.allow_domain_login(user)

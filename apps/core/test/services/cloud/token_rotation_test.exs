@@ -30,7 +30,9 @@ defmodule Core.Services.Cloud.TokenRotationTest do
 
       %{configuration: %{plural_token: token}} = refetch(inst)
       refute token == old.token
-      assert [%PersistedToken{token: ^token}] = Core.Repo.all(PersistedToken.for_user(owner.id))
+      hashed = Core.Schema.TokenHash.hash(token)
+      assert [%PersistedToken{token: ^hashed} = rotated] = Core.Repo.all(PersistedToken.for_user(owner.id))
+      assert PersistedToken.apis(rotated) == ["cluster.ping"]
 
       assert_receive {:config, config}
       assert Enum.find(config, & &1.name == :plural_token).value == token
@@ -47,7 +49,8 @@ defmodule Core.Services.Cloud.TokenRotationTest do
       ids = Core.Repo.all(PersistedToken.for_user(owner.id)) |> Enum.map(& &1.id)
       assert length(ids) == 3
       assert Enum.all?([old.id, other.id], & &1 in ids)
-      assert Core.Repo.get_by(PersistedToken, token: token)
+      assert %PersistedToken{} = rotated = Core.Repo.one(PersistedToken.by_token(token))
+      assert PersistedToken.apis(rotated) == ["cluster.ping"]
     end
 
     test "a sync that exits is turned into an error and nothing is deleted", %{conf: conf, owner: owner} do
@@ -67,7 +70,8 @@ defmodule Core.Services.Cloud.TokenRotationTest do
       saved = refetch(inst).configuration.plural_token
 
       assert {:ok, 2} = TokenRotation.wipe(inst) # `inst` still carries the old token
-      assert [%{token: ^saved}] = Core.Repo.all(PersistedToken.for_user(owner.id))
+      hashed = Core.Schema.TokenHash.hash(saved)
+      assert [%{token: ^hashed}] = Core.Repo.all(PersistedToken.for_user(owner.id))
     end
 
     test "dedicated instances aren't wiped by default, but can be afterwards", %{conf: conf, owner: owner, old: old} do
@@ -89,7 +93,7 @@ defmodule Core.Services.Cloud.TokenRotationTest do
 
       assert {:ok, 2} = TokenRotation.wipe(inst)
       assert [%{token: token}] = Core.Repo.all(PersistedToken.for_user(owner.id))
-      assert token == inst.configuration.plural_token
+      assert token == Core.Schema.TokenHash.hash(inst.configuration.plural_token)
     end
 
     test "dry runs change nothing", %{conf: conf, owner: owner, old: old} do

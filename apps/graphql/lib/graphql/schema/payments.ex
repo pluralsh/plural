@@ -354,6 +354,7 @@ defmodule GraphQl.Schema.Payments do
     @desc "records ai token usage for the current user's account, returning the credits charged"
     field :record_ai_usage, :integer do
       middleware Authenticated
+      meta scopes: ~w(cluster.ping)
       arg :attributes, non_null(:ai_usage_attributes)
 
       safe_resolve &Payments.record_ai_usage/2

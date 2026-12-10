@@ -10,6 +10,11 @@ defmodule ApiWeb.Router do
     plug ApiWeb.Plugs.AbsintheContext
   end
 
+  # scoped access tokens are only honored by the graphql api
+  pipeline :unscoped do
+    plug ApiWeb.Plugs.DenyScoped
+  end
+
   forward "/graphiql", Absinthe.Plug.GraphiQL,
       schema: GraphQl,
       interface: :playground,
@@ -58,7 +63,7 @@ defmodule ApiWeb.Router do
   end
 
   scope "/mart", ApiWeb do
-    pipe_through [:api, :auth]
+    pipe_through [:api, :auth, :unscoped]
 
     get "/me", UserController, :me
 
@@ -75,7 +80,7 @@ defmodule ApiWeb.Router do
   end
 
   scope "/cm", ApiWeb do
-    pipe_through [:auth]
+    pipe_through [:auth, :unscoped]
 
     get "/:repo/index.yaml", ChartMuseumController, :index_db
     get "/:repo/charts/:chart", ChartMuseumController, :get

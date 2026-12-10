@@ -37,7 +37,8 @@ defmodule RtcWeb.UserSocket do
   defp resource_from_token("Bearer " <> token), do: Core.Guardian.resource_from_token(token)
 
   defp persisted_token(token) do
-    with %{} = persisted <- Core.Services.Users.get_persisted_token(token),
+    # scoped tokens are only usable against the graphql api, where their scopes are enforced
+    with %{scopes: []} = persisted <- Core.Services.Users.get_persisted_token(token),
          %{user: user}   <- Core.Repo.preload(persisted, [:user]) do
       {:ok, user, %{}}
     else

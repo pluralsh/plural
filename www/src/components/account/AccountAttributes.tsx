@@ -34,6 +34,12 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Confirm } from '../utils/Confirm'
 import { InfoTooltip } from '../profile/InfoTooltip'
 
+const ENFORCE_GOOGLE_TOOLTIP =
+  'When enabled, any user in this account who does not log in through an SSO domain mapping must log in with Google. ' +
+  'Users on other login methods are switched to Google on their next Google login. ' +
+  'Enforcement requires a verified domain with SSO enabled and is paused if no such domain remains. ' +
+  'Service accounts are unaffected.'
+
 const ENFORCE_DOMAINS_TOOLTIP =
   'When enabled, only users whose email is on one of your verified domains can log in to this account. ' +
   'Anyone else in the account, including users who joined through invites, is locked out until this is disabled. ' +
@@ -199,6 +205,7 @@ export function AccountAttributes() {
   // read from the apollo-backed current user rather than local form state, so verifying a domain
   // or toggling enforcement is reflected immediately
   const enforceDomainMappings = !!user.account?.enforceDomainMappings
+  const enforceGoogleAuth = !!user.account?.enforceGoogleAuth
   const canEnforceDomains = !!user.account?.domainMappings?.some(
     (mapping) => mapping?.verified && mapping?.enableSso
   )
@@ -242,6 +249,11 @@ export function AccountAttributes() {
   const setEnforceDomains = (enforce: boolean) =>
     enforceMutation({
       variables: { attributes: { enforceDomainMappings: enforce } },
+    }).catch(() => undefined)
+
+  const setEnforceGoogle = (enforce: boolean) =>
+    enforceMutation({
+      variables: { attributes: { enforceGoogleAuth: enforce } },
     }).catch(() => undefined)
 
   function handleAddDomain() {
@@ -379,6 +391,21 @@ export function AccountAttributes() {
               Enforce domain mappings
             </Switch>
             <InfoTooltip label={ENFORCE_DOMAINS_TOOLTIP} />
+          </Flex>
+        )}
+        {(canEnforceDomains || enforceGoogleAuth) && (
+          <Flex
+            alignItems="center"
+            gap="xxsmall"
+          >
+            <Switch
+              checked={enforceGoogleAuth}
+              disabled={!canEdit || enforceLoading}
+              onChange={(checked) => setEnforceGoogle(checked)}
+            >
+              Enforce Google auth
+            </Switch>
+            <InfoTooltip label={ENFORCE_GOOGLE_TOOLTIP} />
           </Flex>
         )}
         {enforceError && (

@@ -73,6 +73,9 @@ export const TokenFragment = gql`
   fragment TokenFragment on PersistedToken {
     id
     token
+    scopes {
+      api
+    }
     insertedAt
   }
 `

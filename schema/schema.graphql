@@ -257,7 +257,10 @@ type RootMutationType {
 
   realizeResetToken(id: ID!, attributes: ResetTokenRealization!): Boolean
 
-  createToken: PersistedToken
+  createToken(
+    "restricts the token to these apis, unrestricted if omitted"
+    scopes: [AccessTokenScopeAttributes]
+  ): PersistedToken
 
   deleteToken(id: ID!): PersistedToken
 
@@ -1785,6 +1788,9 @@ input AccountAttributes {
 
   "only allow users with an email on one of this account's verified domains to log in, requires a verified sso-enabled domain mapping"
   enforceDomainMappings: Boolean
+
+  "require users who do not log in through an sso domain mapping to log in with google, requires a verified sso-enabled domain mapping"
+  enforceGoogleAuth: Boolean
 }
 
 input DomainMappingInput {
@@ -1878,6 +1884,9 @@ type Account {
 
   "whether only users with an email on one of this account's verified domains can log in, enforced while the account has a verified sso-enabled domain mapping"
   enforceDomainMappings: Boolean
+
+  "whether users who do not log in through an sso domain mapping must log in with google, enforced while the account has a verified sso-enabled domain mapping"
+  enforceGoogleAuth: Boolean
 
   "when this account's ai usage was cut off: after exhausting its trial usage without enabling billing, or as soon as it went delinquent"
   cutoffAt: DateTime
@@ -3700,12 +3709,35 @@ type OidcTrustRelationship {
   updatedAt: DateTime
 }
 
+"an api scope an access token can be restricted to"
+enum AccessTokenScopeApi {
+  "only the apis a console needs to provision a cloud instance and ping it (account, console instances, cluster pings, ai usage)"
+  CLUSTER_PING
+}
+
+input AccessTokenScopeAttributes {
+  api: AccessTokenScopeApi!
+}
+
+type AccessTokenScope {
+  api: String
+}
+
 type PersistedToken {
   id: ID
+
+  "the plaintext token, only available in the response of the mutation that created it since tokens are hashed at rest"
   token: String
+
+  "the apis this token is restricted to, unrestricted if empty"
+  scopes: [AccessTokenScope]
+
   audits(after: String, first: Int, before: String, last: Int): PersistedTokenAuditConnection
+
   metrics: [GeoMetric]
+
   insertedAt: DateTime
+
   updatedAt: DateTime
 }
 
@@ -3842,7 +3874,7 @@ type PublicKeyConnection {
 type RefreshToken {
   id: ID!
 
-  "the token to use to request a refresh"
+  "the token to use to request a refresh, only returned when it is created since tokens are hashed at rest"
   token: String!
 
   insertedAt: DateTime

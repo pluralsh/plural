@@ -13,8 +13,8 @@ defmodule Core.Services.Cloud.TokenRotation do
   Unlike `Core.Services.Cloud.JwtRotation`, the database changes are atomic, and the old token is only deleted once
   the new one is known to have been handed to the deployment.  For each instance:
 
-  1. in one transaction (with the instance row locked), mint a new persisted token for the service account and save
-     it as the instance's `plural_token`.  This commits before anything is published, so the token the deployment
+  1. in one transaction (with the instance row locked), mint a new persisted token for the service account, scoped to
+     `cluster.ping` (see `Core.Services.Cloud.console_token_attrs/0`), and save it as the instance's `plural_token`.  This commits before anything is published, so the token the deployment
      might receive is always valid
   2. sync the instance's deployment with it (shared: service configuration, dedicated: stack environment).  A raise
      or exit is turned into an error
@@ -103,7 +103,7 @@ defmodule Core.Services.Cloud.TokenRotation do
   defp do_wipe(id) do
     Repo.transaction(fn ->
       with {:ok, %ConsoleInstance{owner_id: owner, configuration: %{plural_token: token}}} when is_binary(token) and is_binary(owner) <- lock(id),
-           %PersistedToken{id: keep} <- Repo.get_by(PersistedToken, token: token, user_id: owner) do
+           %PersistedToken{id: keep} <- Repo.one(PersistedToken.by_token(token) |> PersistedToken.for_user(owner)) do
         delete_others(owner, keep)
       else
         {:ok, _} -> Repo.rollback("instance has no plural token")
@@ -132,7 +132,7 @@ defmodule Core.Services.Cloud.TokenRotation do
     Repo.transaction(fn ->
       with {:ok, %ConsoleInstance{owner_id: owner_id} = inst} <- lock(id),
            {:ok, owner} <- fetch_owner(owner_id),
-           {:ok, %PersistedToken{token: token}} <- Users.create_persisted_token(owner),
+           {:ok, %PersistedToken{plain_token: token}} <- Users.create_persisted_token(Core.Services.Cloud.console_token_attrs(), owner),
            {:ok, inst} <- persist(inst, token) do
         Repo.preload(inst, [:cluster, :postgres])
       else

@@ -136,6 +136,7 @@ defmodule GraphQl.Schema.Cluster do
   object :cluster_mutations do
     field :ping_cluster, :cluster do
       middleware Authenticated
+      meta scopes: ~w(cluster.ping)
       arg :attributes, non_null(:cluster_ping_attributes), description: "The input attributes for the cluster that will be pinged."
 
       safe_resolve &Cluster.ping_cluster/2

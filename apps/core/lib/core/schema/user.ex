@@ -49,6 +49,8 @@ defmodule Core.Schema.User do
     field :jwt,             :string, virtual: true
     field :refresh_token,   :string, virtual: true
     field :external,        :boolean, virtual: true, default: false
+    # api scopes of the access token this user authenticated with, empty when unrestricted
+    field :scopes,          {:array, :string}, virtual: true, default: []
     field :service_account, :boolean, default: false
     field :demoed,          :boolean, default: false
     field :avatar_id,       :binary_id

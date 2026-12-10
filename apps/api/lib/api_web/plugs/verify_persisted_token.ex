@@ -48,7 +48,12 @@ defmodule Api.Plugs.VerifyPersistedToken do
     end
   end
 
-  defp build_claims(persisted), do: %{"sub" => "user:#{persisted.user_id}"}
+  defp build_claims(persisted) do
+    case Core.Schema.PersistedToken.apis(persisted) do
+      [_ | _] = scopes -> %{"sub" => "user:#{persisted.user_id}", "api_scopes" => scopes}
+      _ -> %{"sub" => "user:#{persisted.user_id}"}
+    end
+  end
 
   defp storage_key(conn, opts), do: Pipeline.fetch_key(conn, opts)
 end

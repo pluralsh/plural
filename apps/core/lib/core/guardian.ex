@@ -13,7 +13,7 @@ defmodule Core.Guardian do
   def resource_from_claims(%{"user" => user}), do: {:ok, user}
   def resource_from_claims(%{"sub" => "user:" <> id} = claims) do
     case fetch_user(id) do
-      %User{} = user -> {:ok, externalize(user, claims)}
+      %User{} = user -> {:ok, user |> externalize(claims) |> scope(claims)}
       _ -> {:error, :not_authorized}
     end
   end
@@ -30,4 +30,8 @@ defmodule Core.Guardian do
 
   defp externalize(user, %{"external" => true}), do: %{user | external: true}
   defp externalize(user, _), do: user
+
+  # set by `Api.Plugs.VerifyPersistedToken` for scoped access tokens, and enforced by `GraphQl.Middleware.Authenticated`
+  defp scope(user, %{"api_scopes" => [_ | _] = scopes}), do: %{user | scopes: scopes}
+  defp scope(user, _), do: user
 end

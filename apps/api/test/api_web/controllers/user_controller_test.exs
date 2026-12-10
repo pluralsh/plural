@@ -95,13 +95,24 @@ defmodule ApiWeb.UserControllerTest do
   end
 
   describe "#me" do
+    test "scoped persisted tokens are rejected outside the graphql api", %{conn: conn} do
+      user = insert(:user)
+      {:ok, token} = Users.create_persisted_token(%{scopes: [%{api: "cluster.ping"}]}, user)
+      path = Routes.user_path(conn, :me)
+
+      conn
+      |> Plug.Conn.put_req_header("authorization", "Bearer #{token.plain_token}")
+      |> get(path)
+      |> json_response(403)
+    end
+
     test "It can authorize with persisted tokens", %{conn: conn} do
       user = insert(:user)
       {:ok, token} = Users.create_persisted_token(user)
       path = Routes.user_path(conn, :me)
 
       conn
-      |> Plug.Conn.put_req_header("authorization", "Bearer #{token.token}")
+      |> Plug.Conn.put_req_header("authorization", "Bearer #{token.plain_token}")
       |> get(path)
       |> json_response(200)
 

@@ -15,6 +15,9 @@ defmodule GraphQl.Schema.Account do
 
     @desc "only allow users with an email on one of this account's verified domains to log in, requires a verified sso-enabled domain mapping"
     field :enforce_domain_mappings, :boolean
+
+    @desc "require users who do not log in through an sso domain mapping to log in with google, requires a verified sso-enabled domain mapping"
+    field :enforce_google_auth, :boolean
   end
 
   input_object :domain_mapping_input do
@@ -99,6 +102,9 @@ defmodule GraphQl.Schema.Account do
 
     @desc "whether only users with an email on one of this account's verified domains can log in, enforced while the account has a verified sso-enabled domain mapping"
     field :enforce_domain_mappings, :boolean
+
+    @desc "whether users who do not log in through an sso domain mapping must log in with google, enforced while the account has a verified sso-enabled domain mapping"
+    field :enforce_google_auth, :boolean
 
     field :cutoff_at, :datetime,
       description: "when this account's ai usage was cut off: after exhausting its trial usage without enabling billing, or as soon as it went delinquent",
@@ -273,6 +279,7 @@ defmodule GraphQl.Schema.Account do
   object :account_queries do
     field :account, :account do
       middleware Authenticated, :external
+      meta scopes: ~w(cluster.ping)
 
       resolve &Account.resolve_account/2
     end

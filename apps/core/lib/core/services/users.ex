@@ -68,10 +68,12 @@ defmodule Core.Services.Users do
     do: Core.Repo.get_by!(Publisher, name: name)
 
   @spec get_persisted_token(binary) :: PersistedToken.t | nil
-  def get_persisted_token(token) do
-    Core.Repo.get_by(PersistedToken, token: token)
+  def get_persisted_token(token) when is_binary(token) do
+    PersistedToken.by_token(token)
+    |> Core.Repo.one()
     |> Core.Repo.preload([:user])
   end
+  def get_persisted_token(_), do: nil
 
   @spec get_webhook!(binary) :: Webhook.t
   def get_webhook!(id), do: Core.Repo.get!(Webhook, id)
@@ -86,7 +88,9 @@ defmodule Core.Services.Users do
   def get_login_token(token), do: Core.Repo.get_by(LoginToken, token: token)
 
   @spec get_refresh_token(binary) :: RefreshToken.t | nil
-  def get_refresh_token(token), do: Core.Repo.get_by(RefreshToken, token: token)
+  def get_refresh_token(token) when is_binary(token),
+    do: Core.Repo.one(RefreshToken.by_token(token))
+  def get_refresh_token(_), do: nil
 
   @spec create_refresh_token(User.t) :: refresh_token_resp
   def create_refresh_token(%User{id: user_id}) do
@@ -182,8 +186,10 @@ defmodule Core.Services.Users do
     end
   end
 
+  # scoped tokens are only honored by the graphql api, where their scopes are enforced
   defp resolve_persisted_token(token) do
     case get_persisted_token(token) do
+      %PersistedToken{scopes: [_ | _]} -> {:error, "this access token is scoped and cannot be used here"}
       %PersistedToken{user: %User{} = user} -> {:ok, user}
       _ -> {:error, "could not resolve persisted token"}
     end
@@ -273,6 +279,8 @@ defmodule Core.Services.Users do
   def login_method(email, host \\ nil) do
     with nil <- determine_sso(email, host),
          %User{login_method: method} = user <- get_user_by_email(email),
+         method = if(Accounts.google_enforced?(user), do: :google, else: method),
+         user = %{user | login_method: method},
          :ok <- Accounts.allow_domain_login(user),
          {:ok, login} <- handle_login_method(user) do
       {:ok, build_login_method(method, login, host)}
@@ -419,27 +427,22 @@ defmodule Core.Services.Users do
   defp verify_sso_connection(_, _), do: {:error, "invalid sso profile"}
 
   @doc """
-  Returns the first persisted token for a user, or creates one
+  Mints a fresh persisted token for a user.  Tokens are hashed at rest, so an existing one can't be handed out again;
+  the plaintext is in `plain_token` of the returned struct.
   """
   @spec access_token(User.t) :: {:ok, PersistedToken.t} | error
-  def access_token(%User{} = user) do
-    # TODO: add a limit to this query
-    PersistedToken.for_user(user.id)
-    |> Core.Repo.all()
-    |> case do
-      [token | _] -> {:ok, token}
-      _ -> create_persisted_token(user)
-    end
-  end
+  def access_token(%User{} = user), do: create_persisted_token(user)
 
   @doc """
   Creates a new persisted token for the user which can substitute for jwt bearer
-  tokens for use in the forge cli.
+  tokens for use in the forge cli.  Pass `scopes` (eg `[%{api: "cluster.ping"}]`) to restrict what it can access.
+
+  Only the hash of the token is stored, its plaintext is in `plain_token` of the returned struct and can't be read again.
   """
-  @spec create_persisted_token(User.t) :: {:ok, PersistedToken.t} | error
-  def create_persisted_token(%User{} = user) do
+  @spec create_persisted_token(map, User.t) :: {:ok, PersistedToken.t} | error
+  def create_persisted_token(attrs \\ %{}, %User{} = user) do
     %PersistedToken{}
-    |> PersistedToken.changeset(%{user_id: user.id})
+    |> PersistedToken.changeset(Map.merge(attrs, %{user_id: user.id}))
     |> Core.Repo.insert()
     |> notify(:create, user)
   end
@@ -518,6 +521,11 @@ defmodule Core.Services.Users do
         {service, %User{login_method: svc} = user} when service == :sso or service == svc ->
           with :ok <- Accounts.allow_domain_login(user),
             do: update_user(login_args(service), user)
+        {:google, %User{} = user} ->
+          # accounts enforcing google auth migrate users off other login methods on their first google login
+          if Accounts.google_enforced?(user),
+            do: update_user(login_args(:google), user),
+            else: {:error, "you don't have login with google enabled"}
         _ -> {:error, "you don't have login with #{service} enabled"}
       end
     end

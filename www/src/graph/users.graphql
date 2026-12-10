@@ -6,6 +6,7 @@ fragment Account on Account {
   userCount
   trialed
   enforceDomainMappings
+  enforceGoogleAuth
 }
 
 fragment Group on Group {
@@ -87,6 +88,9 @@ fragment DomainMapping on DomainMapping {
 fragment Token on PersistedToken {
   id
   token
+  scopes {
+    api
+  }
   insertedAt
 }
 
@@ -268,8 +272,8 @@ mutation ImpersonateServiceAccount($id: ID, $email: String) {
   }
 }
 
-mutation CreateAccessToken {
-  createToken {
+mutation CreateAccessToken($scopes: [AccessTokenScopeAttributes]) {
+  createToken(scopes: $scopes) {
     token
   }
 }

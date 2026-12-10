@@ -442,6 +442,32 @@ defmodule GraphQl.UserMutationTest do
       assert token["id"]
       assert token["token"]
     end
+
+    test "tokens can be scoped, and their plaintext is only readable on creation" do
+      user = insert(:user)
+
+      {:ok, %{data: %{"createToken" => token}}} = run_query("""
+        mutation {
+          createToken(scopes: [{api: CLUSTER_PING}]) {
+            id
+            token
+            scopes { api }
+          }
+        }
+      """, %{}, %{current_user: user})
+
+      assert "plrl-" <> _ = token["token"]
+      assert token["scopes"] == [%{"api" => "cluster.ping"}]
+
+      {:ok, %{data: %{"token" => found}}} = run_query("""
+        query Token($id: ID!) {
+          token(id: $id) { id token }
+        }
+      """, %{"id" => token["id"]}, %{current_user: user})
+
+      assert found["id"] == token["id"]
+      refute found["token"]
+    end
   end
 
   describe "deleteToken" do

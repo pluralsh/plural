@@ -214,9 +214,28 @@ defmodule GraphQl.Schema.User do
     timestamps()
   end
 
+  @desc "an api scope an access token can be restricted to"
+  enum :access_token_scope_api do
+    value :cluster_ping, as: "cluster.ping", description: "only the apis a console needs to provision a cloud instance and ping it (account, console instances, cluster pings, ai usage)"
+  end
+
+  input_object :access_token_scope_attributes do
+    field :api, non_null(:access_token_scope_api)
+  end
+
+  object :access_token_scope do
+    field :api, :string
+  end
+
   object :persisted_token do
     field :id,    :id
-    field :token, :string
+    field :token, :string,
+      description: "the plaintext token, only available in the response of the mutation that created it since tokens are hashed at rest",
+      resolve: fn
+        %{plain_token: token}, _, _ when is_binary(token) -> {:ok, token}
+        _, _, _ -> {:ok, nil}
+      end
+    field :scopes, list_of(:access_token_scope), description: "the apis this token is restricted to, unrestricted if empty"
 
     connection field :audits, node_type: :persisted_token_audit do
       middleware Differentiate, feature: :audit
@@ -360,7 +379,11 @@ defmodule GraphQl.Schema.User do
   connection node_type: :public_key
   object :refresh_token do
     field :id,    non_null(:id)
-    field :token, non_null(:string), description: "the token to use to request a refresh"
+    field :token, non_null(:string), description: "the token to use to request a refresh, only returned when it is created since tokens are hashed at rest",
+      resolve: fn
+        %{plain_token: token}, _, _ when is_binary(token) -> {:ok, token}
+        _, _, _ -> {:error, "refresh tokens can only be read when they are created"}
+      end
 
     timestamps()
   end
@@ -371,6 +394,7 @@ defmodule GraphQl.Schema.User do
   object :user_queries do
     field :me, :user do
       middleware Authenticated, :external
+      meta scopes: ~w(cluster.ping)
       resolve fn _, %{context: %{current_user: user}} -> {:ok, user} end
     end
 
@@ -581,6 +605,7 @@ defmodule GraphQl.Schema.User do
     field :create_token, :persisted_token do
       middleware Authenticated
       middleware RateLimit, limit: 5, time: 60_000
+      arg :scopes, list_of(:access_token_scope_attributes), description: "restricts the token to these apis, unrestricted if omitted"
 
       safe_resolve &User.create_token/2
     end

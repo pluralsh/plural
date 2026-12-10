@@ -36,6 +36,12 @@ defmodule Core.Services.CloudTest do
       %{impersonation_policy: %{bindings: [binding]}} = Core.Repo.preload(sa, [impersonation_policy: :bindings])
       assert binding.user_id == user.id
 
+      # the injected plural token is hashed at rest and scoped to what consoles need
+      token = Core.Services.Users.get_persisted_token(instance.configuration.plural_token)
+      assert token.user_id == sa.id
+      assert Core.Schema.PersistedToken.apis(token) == ["cluster.ping"]
+      refute token.token == instance.configuration.plural_token
+
       assert_receive {:event, %PubSub.ConsoleInstanceCreated{item: ^instance}}
     end
 

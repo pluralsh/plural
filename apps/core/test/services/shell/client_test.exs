@@ -23,9 +23,8 @@ defmodule Core.Shell.ClientTest do
       shell = insert(:cloud_shell, demo: build(:demo_project))
 
       {:ok, req} = Client.request(shell)
-      {:ok, token} = Core.Services.Users.access_token(shell.user)
 
-      assert req.user.access_token == token.token
+      assert Core.Services.Users.get_persisted_token(req.user.access_token).user_id == shell.user_id
       assert req.is_demo
     end
   end

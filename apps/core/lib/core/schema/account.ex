@@ -20,6 +20,7 @@ defmodule Core.Schema.Account do
     field :address_updated,      :boolean, virtual: true
     field :trialed,              :boolean
     field :enforce_domain_mappings, :boolean, default: false
+    field :enforce_google_auth, :boolean, default: false
 
     embeds_one :billing_address, Address, on_replace: :update
 
@@ -58,7 +59,7 @@ defmodule Core.Schema.Account do
     )
   end
 
-  @valid ~w(name workos_connection_id sa_provisioned trialed enforce_domain_mappings)a
+  @valid ~w(name workos_connection_id sa_provisioned trialed enforce_domain_mappings enforce_google_auth)a
   @payment ~w(billing_customer_id delinquent_at cutoff_at)a
 
   def changeset(model, attrs \\ %{}) do

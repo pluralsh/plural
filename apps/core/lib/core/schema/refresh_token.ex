@@ -1,9 +1,12 @@
 defmodule Core.Schema.RefreshToken do
   use Piazza.Ecto.Schema
-  alias Core.Schema.User
+  alias Core.Schema.{User, TokenHash}
 
   schema "refresh_tokens" do
+    # stored as `sha256:{digest}`, older rows may still hold the plaintext token
     field :token, :string
+    # only set on a freshly created token, it is never persisted
+    field :plain_token, :string, virtual: true
     field :expires_at, :utc_datetime_usec
 
     belongs_to :user, User
@@ -36,6 +39,8 @@ defmodule Core.Schema.RefreshToken do
     |> put_new_change(:expires_at, &replacement_expiry/0)
   end
 
+  def by_token(query \\ __MODULE__, token), do: TokenHash.by_token(query, token)
+
   def for_user(query \\ __MODULE__, user_id) do
     from(rt in query, where: rt.user_id == ^user_id)
   end
@@ -45,9 +50,20 @@ defmodule Core.Schema.RefreshToken do
   def changeset(model, attrs \\ %{}) do
     model
     |> cast(attrs, @valid)
-    |> put_new_change(:token, fn -> Core.random_alphanum(32) end)
+    |> put_token()
     |> foreign_key_constraint(:user_id)
     |> validate_required(~w(token user_id)a)
+  end
+
+  defp put_token(cs) do
+    case get_field(cs, :token) do
+      nil ->
+        token = Core.random_alphanum(32)
+        cs
+        |> put_change(:plain_token, token)
+        |> put_change(:token, TokenHash.hash(token))
+      _ -> cs
+    end
   end
 
   defp expiry() do

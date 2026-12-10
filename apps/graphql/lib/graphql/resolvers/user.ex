@@ -174,8 +174,8 @@ defmodule GraphQl.Resolvers.User do
   def create_webhook(%{attributes: %{url: url}}, %{context: %{current_user: user}}),
     do: Users.upsert_webhook(url, user)
 
-  def create_token(_, %{context: %{current_user: user}}),
-    do: Users.create_persisted_token(user)
+  def create_token(args, %{context: %{current_user: user}}),
+    do: Users.create_persisted_token(Map.take(args, [:scopes]), user)
 
   def delete_token(%{id: id}, %{context: %{current_user: user}}),
     do: Users.delete_persisted_token(id, user)

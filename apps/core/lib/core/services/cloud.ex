@@ -64,7 +64,7 @@ defmodule Core.Services.Cloud do
         }
       }, user)
     end)
-    |> add_operation(:token, fn %{sa: sa} -> Users.create_persisted_token(sa) end)
+    |> add_operation(:token, fn %{sa: sa} -> Users.create_persisted_token(console_token_attrs(), sa) end)
     |> add_operation(:install, fn %{sa: sa} ->
       repo = Repositories.get_repository_by_name!("console")
       case Repositories.get_installation(sa.id, repo.id) do
@@ -83,13 +83,19 @@ defmodule Core.Services.Cloud do
     |> add_operation(:instance, fn %{inst: inst, oidc: oidc, token: token, cluster: cluster, postgres: roach, sa: sa} ->
       ConsoleInstance.changeset(inst, Map.merge(
         %{cluster_id: cluster.id, postgres_id: roach.id, owner_id: sa.id},
-        add_configuration(attrs, name, token.token, oidc, user)
+        add_configuration(attrs, name, token.plain_token, oidc, user)
       ))
       |> Repo.update()
     end)
     |> execute(extract: :instance)
     |> notify(:create, user)
   end
+
+  @doc """
+  Attributes for the plural token injected into cloud consoles, restricted to the apis they actually call
+  """
+  @spec console_token_attrs() :: map
+  def console_token_attrs(), do: %{scopes: [%{api: "cluster.ping"}]}
 
   def fqdn(%ConsoleInstance{name: name, domain_version: :v2}), do: "#{name}.console.#{domain()}"
   def fqdn(%ConsoleInstance{name: name}), do: "console.#{name}.#{domain()}"

@@ -39,6 +39,36 @@ defmodule GraphQl.CloudQueriesTest do
       assert from_connection(found)
              |> ids_equal(instances)
     end
+
+    test "cluster.ping scoped tokens can list instances, but not query unscoped fields" do
+      user = %{insert(:user) | scopes: ["cluster.ping"]}
+      instances = insert_list(2, :console_instance, owner: insert(:user, account: user.account))
+
+      {:ok, %{data: %{"consoleInstances" => found}}} = run_query("""
+        query {
+          consoleInstances(first: 5) {
+            edges { node { id } }
+          }
+        }
+      """, %{}, %{current_user: user})
+
+      assert from_connection(found)
+             |> ids_equal(instances)
+
+      {:ok, %{errors: [%{message: "this access token's scopes do not permit tokens"}]}} = run_query("""
+        query {
+          tokens(first: 5) {
+            edges { node { id } }
+          }
+        }
+      """, %{}, %{current_user: user})
+
+      {:ok, %{errors: [_ | _]}} = run_query("""
+        mutation {
+          createToken { id }
+        }
+      """, %{}, %{current_user: user})
+    end
   end
 
   describe "consoleInstance" do

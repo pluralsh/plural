@@ -149,20 +149,20 @@ defmodule Core.Services.UsersTest do
 
       assert hydrated.id == user.id
       assert hydrated.refresh_token.user_id == user.id
-      assert hydrated.refresh_token.token
-      refute hydrated.refresh_token.token == old.token
+      assert hydrated.refresh_token.plain_token
+      refute hydrated.refresh_token.plain_token == old.token
 
       persisted = Users.get_refresh_token(old.token)
       assert persisted
       assert persisted.expires_at
       assert Timex.after?(persisted.expires_at, Timex.now())
       assert Timex.before?(persisted.expires_at, Timex.shift(Timex.now(), hours: 2, minutes: 5))
-      refute Users.get_refresh_token(hydrated.refresh_token.token).expires_at
+      refute Users.get_refresh_token(hydrated.refresh_token.plain_token).expires_at
       assert refetch(keep)
 
-      {:ok, again} = Users.authorize_refresh(hydrated.refresh_token.token)
-      assert again.refresh_token.token != hydrated.refresh_token.token
-      assert Users.get_refresh_token(hydrated.refresh_token.token).expires_at
+      {:ok, again} = Users.authorize_refresh(hydrated.refresh_token.plain_token)
+      assert again.refresh_token.plain_token != hydrated.refresh_token.plain_token
+      assert Users.get_refresh_token(hydrated.refresh_token.plain_token).expires_at
     end
 
     test "concurrent tabs can still refresh the prior token during the grace period" do
@@ -172,14 +172,14 @@ defmodule Core.Services.UsersTest do
       {:ok, first} = Users.authorize_refresh(old.token)
       {:ok, second} = Users.authorize_refresh(old.token)
 
-      assert first.refresh_token.token != old.token
-      assert second.refresh_token.token != old.token
-      assert second.refresh_token.token != first.refresh_token.token
+      assert first.refresh_token.plain_token != old.token
+      assert second.refresh_token.plain_token != old.token
+      assert second.refresh_token.plain_token != first.refresh_token.plain_token
 
       persisted = Users.get_refresh_token(old.token)
       assert persisted.expires_at
-      assert Users.get_refresh_token(first.refresh_token.token)
-      assert Users.get_refresh_token(second.refresh_token.token)
+      assert Users.get_refresh_token(first.refresh_token.plain_token)
+      assert Users.get_refresh_token(second.refresh_token.plain_token)
     end
 
     test "reusing a rotated token does not extend its grace period" do
@@ -191,8 +191,8 @@ defmodule Core.Services.UsersTest do
 
       persisted = Users.get_refresh_token(old.token)
       assert Timex.equal?(persisted.expires_at, expires_at, :seconds)
-      refute hydrated.refresh_token.token == old.token
-      assert Users.get_refresh_token(hydrated.refresh_token.token)
+      refute hydrated.refresh_token.plain_token == old.token
+      assert Users.get_refresh_token(hydrated.refresh_token.plain_token)
     end
 
     test "it cannot refresh after the grace period expires" do
@@ -570,11 +570,50 @@ defmodule Core.Services.UsersTest do
     test "A user can create a persisted token for themselves" do
       user = insert(:user)
 
-      {:ok, %{token: "plrl-" <> _} = token} = Users.create_persisted_token(user)
+      {:ok, %{plain_token: "plrl-" <> _ = plain, token: "sha256:" <> _ = hashed} = token} = Users.create_persisted_token(user)
 
-      assert token.token
+      assert hashed == Core.Schema.TokenHash.hash(plain)
       assert token.user_id == user.id
-      assert Users.get_persisted_token(token.token)
+      assert token.scopes == []
+      assert Users.get_persisted_token(plain).id == token.id
+      refute Users.get_persisted_token(hashed)
+      refute refetch(token).plain_token
+    end
+
+    test "it can create scoped tokens" do
+      user = insert(:user)
+
+      {:ok, token} = Users.create_persisted_token(%{scopes: [%{api: "cluster.ping"}]}, user)
+
+      assert Core.Schema.PersistedToken.apis(token) == ["cluster.ping"]
+      {:error, _} = Users.from_token(token.plain_token)
+    end
+
+    test "it rejects unknown scopes" do
+      user = insert(:user)
+
+      {:error, %Ecto.Changeset{}} = Users.create_persisted_token(%{scopes: [%{api: "everything"}]}, user)
+    end
+
+    test "legacy plaintext tokens can still be looked up" do
+      legacy = insert(:persisted_token)
+
+      assert Users.get_persisted_token(legacy.token).id == legacy.id
+      {:ok, %{id: id}} = Users.from_token(legacy.token)
+      assert id == legacy.user_id
+    end
+  end
+
+  describe "refresh token hashing" do
+    test "new refresh tokens are hashed at rest and redeemable by their plaintext" do
+      user = insert(:user)
+
+      {:ok, %{plain_token: plain, token: "sha256:" <> _ = hashed} = rt} = Users.create_refresh_token(user)
+
+      assert Users.get_refresh_token(plain).id == rt.id
+      refute Users.get_refresh_token(hashed)
+      {:ok, %{refresh_token: %{plain_token: new}}} = Users.authorize_refresh(plain)
+      assert new != plain
     end
   end
 
@@ -1034,6 +1073,31 @@ defmodule Core.Services.UsersTest do
 
       refute refetch(q)
       refute refetch(c)
+    end
+  end
+
+  describe "google auth enforcement" do
+    setup do
+      account = insert(:account, enforce_google_auth: true)
+      insert(:domain_mapping, account: account, domain: "acme.com", enable_sso: true, workos_connection_id: "conn_id")
+      [account: account]
+    end
+
+    test "users off the sso domain must use google", %{account: account} do
+      user = insert(:user, account: account, email: "o@gmail.com", login_method: :password)
+      {:error, "your organization requires you to log in with google"} = Core.Services.Accounts.allow_domain_login(user)
+      :ok = Core.Services.Accounts.allow_domain_login(%{user | login_method: :google})
+    end
+
+    test "users on the sso domain are unaffected", %{account: account} do
+      user = insert(:user, account: account, email: "m@acme.com")
+      :ok = Core.Services.Accounts.allow_domain_login(user)
+    end
+
+    test "nothing is enforced unless opted in", %{account: account} do
+      {:ok, _} = update_record(account, %{enforce_google_auth: false})
+      user = insert(:user, account: account, email: "o@gmail.com")
+      :ok = Core.Services.Accounts.allow_domain_login(user)
     end
   end
 

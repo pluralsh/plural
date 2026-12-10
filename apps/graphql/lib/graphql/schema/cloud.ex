@@ -106,6 +106,7 @@ defmodule GraphQl.Schema.Cloud do
 
     field :console_instance, :console_instance do
       middleware Authenticated
+      meta scopes: ~w(cluster.ping)
       arg :id, non_null(:id)
 
       safe_resolve &Cloud.resolve_instance/2
@@ -113,6 +114,7 @@ defmodule GraphQl.Schema.Cloud do
 
     connection field :console_instances, node_type: :console_instance do
       middleware Authenticated
+      meta scopes: ~w(cluster.ping)
 
       safe_resolve &Cloud.list_instances/2
     end
@@ -121,6 +123,7 @@ defmodule GraphQl.Schema.Cloud do
   object :cloud_mutations do
     field :create_console_instance, :console_instance do
       middleware Authenticated
+      meta scopes: ~w(cluster.ping)
       arg :attributes, non_null(:console_instance_attributes)
 
       safe_resolve &Cloud.create_instance/2

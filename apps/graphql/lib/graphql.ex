@@ -89,8 +89,10 @@ defmodule GraphQl do
   end
 
   def middleware(middleware, _field, %{identifier: type}) when type in [:query, :mutation] do
-    Enum.map(middleware, &GraphQl.ExceptionMiddleware.wrap/1)
+    [GraphQl.Middleware.Scoped | Enum.map(middleware, &GraphQl.ExceptionMiddleware.wrap/1)]
   end
+  def middleware(middleware, _field, %{identifier: :subscription}),
+    do: [GraphQl.Middleware.Scoped | middleware]
   def middleware(middleware, _, _), do: middleware
 
   query do

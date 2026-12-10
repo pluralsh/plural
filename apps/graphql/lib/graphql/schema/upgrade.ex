@@ -130,6 +130,7 @@ defmodule GraphQl.Schema.Upgrade do
   object :upgrade_mutations do
     field :create_queue, :upgrade_queue do
       middleware Authenticated
+      meta scopes: ~w(cluster.ping)
       arg :attributes, non_null(:upgrade_queue_attributes)
 
       resolve &Upgrade.create_upgrade_queue/2

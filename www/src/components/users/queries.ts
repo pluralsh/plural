@@ -60,8 +60,8 @@ export const TOKENS_Q = gql`
 `
 
 export const CREATE_TOKEN = gql`
-  mutation {
-    createToken {
+  mutation CreateToken($scopes: [AccessTokenScopeAttributes]) {
+    createToken(scopes: $scopes) {
       ...TokenFragment
     }
   }

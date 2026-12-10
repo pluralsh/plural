@@ -2,17 +2,19 @@ import { useMutation, useQuery } from '@apollo/client'
 import moment from 'moment'
 import { useState } from 'react'
 import lookup from 'country-code-lookup'
-import { CopyToClipboard } from 'react-copy-to-clipboard'
 import {
   Button,
-  CopyIcon,
+  Callout,
+  Chip,
+  Codeline,
   Flex,
   EmptyState,
   GraphIcon,
   IconFrame,
+  ListBoxItem,
   ListIcon,
   Modal,
-  Toast,
+  Select,
 } from '@pluralsh/design-system'
 
 import { Placeholder } from '../utils/Placeholder'
@@ -30,7 +32,6 @@ import {
   TOKEN_AUDITS,
   TOKEN_METRICS,
 } from '../users/queries'
-import { obscure } from '../users/utils'
 import { StandardScroller } from '../utils/SmoothScroller'
 import { Table, TableData, TableRow } from '../utils/Table'
 import { formatLocation } from '../../utils/geo'
@@ -38,14 +39,36 @@ import { Chloropleth } from '../utils/Chloropleth'
 import { Confirm } from '../utils/Confirm'
 import { DeleteIconButton } from '../utils/IconButtons'
 import LoadingIndicator from '../utils/LoadingIndicator'
-import { Body2P, SpanSC } from '../utils/Typography'
+import { Body1P, Body2P, SpanSC } from '../utils/Typography'
 import { SubpageHeader } from '../utils/layout/SubpageLayout'
 
 import { InfoTooltip } from './InfoTooltip'
 import { ListItem } from './ListItem'
 
 const TOOLTIP =
-  'Access tokens allow you to access the Plural API for automation and active Plural clusters.'
+  'Access tokens allow you to access the Plural API for automation and active Plural clusters. ' +
+  'Tokens are hashed when stored, so their value is only shown once, right after they are created.'
+
+const FULL_ACCESS = 'full'
+
+// keep in sync with the access_token_scope_api enum in the graphql schema
+const SCOPES = {
+  [FULL_ACCESS]: {
+    label: 'Full access',
+    description: 'Can use every Plural API your user can.',
+  },
+  CLUSTER_PING: {
+    label: 'cluster.ping',
+    description:
+      'Can only create and list cloud instances, read your account, and ping clusters. Used by Plural consoles.',
+  },
+}
+
+const scopeLabel = (token) => {
+  const apis = (token.scopes ?? []).map((scope) => scope?.api).filter(Boolean)
+
+  return apis.length ? apis.join(', ') : SCOPES[FULL_ACCESS].label
+}
 
 function TokenAudits({ token }: any) {
   const [listRef, setListRef] = useState<any>(null)
@@ -147,7 +170,6 @@ function TokenMetrics({ token }: any) {
 }
 
 function AccessToken({ token, first, last }: any) {
-  const [displayCopyBanner, setDisplayCopyBanner] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [audits, setAudits] = useState(false)
   const [graph, setGraph] = useState(false)
@@ -173,7 +195,13 @@ function AccessToken({ token, first, last }: any) {
           width="100%"
           gap="xsmall"
         >
-          <span css={{ fontWeight: 'bold' }}>{obscure(token.token)}</span>
+          <Flex
+            gap="small"
+            align="center"
+          >
+            <span css={{ fontWeight: 'bold' }}>plrl-{'•'.repeat(15)}</span>
+            <Chip size="small">{scopeLabel(token)}</Chip>
+          </Flex>
           <SpanSC $color="text-light">
             Created {moment(token.insertedAt).fromNow()}
           </SpanSC>
@@ -186,24 +214,6 @@ function AccessToken({ token, first, last }: any) {
           justify="end"
           gap="small"
         >
-          {displayCopyBanner && (
-            <Toast severity="success">Access token copied successfully.</Toast>
-          )}
-          <CopyToClipboard
-            text={token.token}
-            onCopy={() => {
-              setDisplayCopyBanner(true)
-              setTimeout(() => setDisplayCopyBanner(false), 1000)
-            }}
-          >
-            <Button
-              secondary
-              small
-              startIcon={<CopyIcon size={12} />}
-            >
-              Copy key
-            </Button>
-          </CopyToClipboard>
           <>
             <IconFrame
               textValue="Usage metrics"
@@ -256,27 +266,123 @@ function AccessToken({ token, first, last }: any) {
   )
 }
 
-export function AccessTokens() {
-  const [displayNewBanner, setDisplayNewBanner] = useState(false)
-  const [listRef, setListRef] = useState<any>(null)
-  const { data, loading: loadingTokens, fetchMore } = useQuery(TOKENS_Q)
-  const [mutation, { loading }] = useMutation(CREATE_TOKEN, {
+function CreateTokenModal({
+  open,
+  onClose,
+}: {
+  open: boolean
+  onClose: () => void
+}) {
+  const [scope, setScope] = useState<string>(FULL_ACCESS)
+  const [created, setCreated] = useState<string | null>(null)
+  const [mutation, { loading, error }] = useMutation(CREATE_TOKEN, {
     update: (cache, { data: { createToken } }) =>
       // @ts-expect-error
       updateCache(cache, {
         query: TOKENS_Q,
         update: (prev) => appendConnection(prev, createToken, 'tokens'),
       }),
+    onCompleted: ({ createToken }) => setCreated(createToken?.token ?? null),
   })
+
+  const close = () => {
+    setCreated(null)
+    setScope(FULL_ACCESS)
+    onClose()
+  }
+
+  const create = () =>
+    mutation({
+      variables: {
+        scopes: scope === FULL_ACCESS ? null : [{ api: scope }],
+      },
+    }).catch(() => undefined)
+
+  return (
+    <Modal
+      header={created ? 'Access token created' : 'Create access token'}
+      open={open}
+      onClose={close}
+      actions={
+        created ? (
+          <Button onClick={close}>Done</Button>
+        ) : (
+          <Flex gap="small">
+            <Button
+              secondary
+              onClick={close}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={create}
+              loading={loading}
+            >
+              Create
+            </Button>
+          </Flex>
+        )
+      }
+    >
+      {created ? (
+        <Flex
+          direction="column"
+          gap="medium"
+        >
+          <Callout
+            severity="warning"
+            title="Copy your token now"
+          >
+            Tokens are hashed when stored, so this is the only time it will be
+            shown. If you lose it, delete it and create a new one.
+          </Callout>
+          <Codeline>{created}</Codeline>
+        </Flex>
+      ) : (
+        <Flex
+          direction="column"
+          gap="medium"
+        >
+          <Body1P>
+            Choose what this token can access. The token's value is only shown
+            once, right after it is created.
+          </Body1P>
+          <Select
+            label="Scope"
+            selectedKey={scope}
+            onSelectionChange={(key) => setScope(key as string)}
+          >
+            {Object.entries(SCOPES).map(([key, { label, description }]) => (
+              <ListBoxItem
+                key={key}
+                label={label}
+                description={description}
+              />
+            ))}
+          </Select>
+          {error && (
+            <Callout
+              severity="danger"
+              title="Could not create token"
+            >
+              {error.message}
+            </Callout>
+          )}
+        </Flex>
+      )}
+    </Modal>
+  )
+}
+
+export function AccessTokens() {
+  const [creating, setCreating] = useState(false)
+  const [listRef, setListRef] = useState<any>(null)
+  const { data, loading: loadingTokens, fetchMore } = useQuery(TOKENS_Q)
 
   if (!data) return <LoadingIndicator />
 
   const { edges, pageInfo } = data.tokens ?? {}
-  const createToken = () => {
-    setDisplayNewBanner(true)
-    setTimeout(() => setDisplayNewBanner(false), 1000)
-    mutation()
-  }
+  const createToken = () => setCreating(true)
 
   return (
     <Flex
@@ -296,14 +402,14 @@ export function AccessTokens() {
         <Button
           secondary
           onClick={createToken}
-          loading={loading}
         >
           Create access token
         </Button>
       </SubpageHeader>
-      {displayNewBanner && (
-        <Toast severity="success">New access token created.</Toast>
-      )}
+      <CreateTokenModal
+        open={creating}
+        onClose={() => setCreating(false)}
+      />
       <Flex height="100%">
         {edges?.length ? (
           <StandardScroller
@@ -332,12 +438,7 @@ export function AccessTokens() {
           />
         ) : (
           <EmptyState message="Looks like you don't have any access tokens yet.">
-            <Button
-              onClick={createToken}
-              loading={loading}
-            >
-              Create access token
-            </Button>
+            <Button onClick={createToken}>Create access token</Button>
           </EmptyState>
         )}
       </Flex>

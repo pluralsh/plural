@@ -60,6 +60,7 @@ defmodule Core.Services.Mfa do
   @spec confirm_totp(binary, binary, User.t) :: device_resp
   def confirm_totp(id, code, %User{id: user_id} = user) do
     start_transaction()
+    |> add_operation(:lock, fn _ -> lock_user(user) end)
     |> add_operation(:device, fn _ ->
       case Core.Repo.get_by(MfaDevice.for_user(user_id), id: id, type: :totp, confirmed: false) do
         %MfaDevice{} = device -> {:ok, device}
@@ -105,6 +106,7 @@ defmodule Core.Services.Mfa do
   @spec finish_webauthn(map, User.t) :: device_resp
   def finish_webauthn(%{challenge_id: id, attestation_object: att, client_data_json: client_data} = attrs, %User{} = user) do
     start_transaction()
+    |> add_operation(:lock, fn _ -> lock_user(user) end)
     |> add_operation(:challenge, fn _ -> fetch_challenge(id, :webauthn_registration, user) end)
     |> add_operation(:credential, fn %{challenge: challenge} ->
       with {:ok, att} <- b64d(att),
@@ -142,6 +144,7 @@ defmodule Core.Services.Mfa do
   @spec delete_device(binary, User.t) :: device_resp
   def delete_device(id, %User{id: user_id} = user) do
     start_transaction()
+    |> add_operation(:lock, fn _ -> lock_user(user) end)
     |> add_operation(:device, fn _ ->
       case Core.Repo.get_by(MfaDevice, id: id, user_id: user_id) do
         %MfaDevice{} = device -> {:ok, device}
@@ -159,6 +162,14 @@ defmodule Core.Services.Mfa do
     |> add_operation(:user, fn _ -> sync_enabled(user) end)
     |> execute(extract: :delete)
     |> notify_user(user)
+  end
+
+  # serializes every change to a user's devices, so concurrent requests can't race the last-device check or `mfa_enabled`
+  defp lock_user(%User{id: id}) do
+    case Core.Repo.one(from(u in User, where: u.id == ^id, lock: "FOR UPDATE")) do
+      %User{} = user -> {:ok, user}
+      _ -> {:error, "user not found"}
+    end
   end
 
   # keeps the denormalized flag the gate reads in step with the user's confirmed devices
@@ -212,15 +223,28 @@ defmodule Core.Services.Mfa do
   """
   @spec complete_login(binary, map | nil) :: {:ok, User.t} | error
   def complete_login(challenge_id, proof) do
-    with {:ok, challenge} <- take_attempt(challenge_id),
-         %User{} = user <- Core.Repo.get(User, challenge.user_id),
-         {:ok, user} <- verify(user, challenge, proof),
-         :ok <- Accounts.allow_domain_login(user),
-         {:ok, _} <- Core.Repo.delete(challenge, allow_stale: true) do
-      {:ok, user}
-    else
-      nil -> {:error, "invalid mfa challenge"}
-      error -> error
+    with {:ok, challenge} <- take_attempt(challenge_id) do
+      # the row lock makes redeeming a challenge atomic, so one proof can only ever open one session
+      Core.Repo.transaction(fn ->
+        with {:ok, challenge} <- lock_challenge(challenge),
+             %User{} = user <- Core.Repo.get(User, challenge.user_id),
+             {:ok, user} <- verify(user, challenge, proof),
+             :ok <- Accounts.allow_domain_login(user),
+             {:ok, _} <- Core.Repo.delete(challenge) do
+          user
+        else
+          nil -> Core.Repo.rollback("invalid mfa challenge")
+          {:error, err} -> Core.Repo.rollback(err)
+          err -> Core.Repo.rollback(err)
+        end
+      end)
+    end
+  end
+
+  defp lock_challenge(%MfaChallenge{id: id}) do
+    case Core.Repo.one(from(c in MfaChallenge, where: c.id == ^id, lock: "FOR UPDATE")) do
+      %MfaChallenge{} = challenge -> {:ok, challenge}
+      _ -> {:error, "invalid mfa challenge"}
     end
   end
 

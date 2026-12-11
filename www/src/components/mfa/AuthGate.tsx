@@ -115,10 +115,12 @@ function SetupMfa({ refetch }: GateProps) {
 }
 
 function ChallengeMfa() {
-  const { data, error: queryError } = useMfaChallengeQuery({
-    fetchPolicy: 'no-cache',
-  })
-  const [complete, { loading, error }] = useCompleteLoginMutation({
+  const {
+    data,
+    error: queryError,
+    refetch,
+  } = useMfaChallengeQuery({ fetchPolicy: 'no-cache' })
+  const [complete, { loading, error, reset }] = useCompleteLoginMutation({
     client: authlessClient,
     onCompleted: ({ completeLogin }) => {
       setAuthFromUser(completeLogin)
@@ -148,6 +150,16 @@ function ChallengeMfa() {
           }
         />
       )}
+      {/* challenges expire and are burned after repeated failures, so always allow starting a fresh one */}
+      <Button
+        secondary
+        onClick={() => {
+          reset()
+          refetch().catch(() => undefined)
+        }}
+      >
+        Start over with a new challenge
+      </Button>
     </GateLayout>
   )
 }

@@ -502,6 +502,7 @@ defmodule GraphQl.Schema.User do
     end
 
     field :reset_token, :reset_token do
+      meta gate: :all
       middleware RateLimit, limit: 10, time: 60_000
       arg :id, non_null(:id)
       safe_resolve &User.resolve_reset_token/2

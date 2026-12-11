@@ -234,6 +234,18 @@ defmodule GraphQl.MfaMutationsTest do
       assert session.gate == :ok
     end
 
+    test "passwordless logins are restricted the same way" do
+      account = insert(:account, enforce_mfa: true)
+      user = insert(:user, login_method: :passwordless, account: account, mfa_enabled: true)
+      login = insert(:passwordless_login, user: user)
+
+      {:ok, %{data: %{"passwordlessLogin" => %{"jwt" => jwt}}}} =
+        run_query("mutation Login($token: String!) { passwordlessLogin(token: $token) { jwt } }", %{"token" => login.token}, @origin)
+
+      {:ok, session, _} = Core.Guardian.resource_from_token(jwt)
+      assert session.gate == :challenge_mfa
+    end
+
     test "are unaffected when the account does not enforce mfa" do
       user = insert(:user, login_method: :google, mfa_enabled: true)
 

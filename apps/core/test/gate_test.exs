@@ -71,4 +71,19 @@ defmodule Core.GateTest do
       refute Gate.challenge_session?(%{user | account_id: nil, account: insert(:account)})
     end
   end
+
+  describe "account enforcement" do
+    test "takes effect immediately for cached sessions" do
+      account = insert(:account)
+      user = insert(:user, login_method: :google, account: account, mfa_enabled: false)
+      admin = insert(:user, account: account, roles: %{admin: true})
+      claims = %{"sub" => "user:#{user.id}"}
+
+      assert {:ok, %{gate: :ok}} = Core.Guardian.resource_from_claims(claims)
+
+      {:ok, _} = Core.Services.Accounts.update_account(%{enforce_mfa: true}, admin)
+
+      assert {:ok, %{gate: :setup_mfa}} = Core.Guardian.resource_from_claims(claims)
+    end
+  end
 end

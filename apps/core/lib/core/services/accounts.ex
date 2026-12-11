@@ -282,7 +282,20 @@ defmodule Core.Services.Accounts do
       %{db: db} -> {:ok, db}
     end)
     |> execute(extract: :db)
+    |> evict_cached_users(attributes)
   end
+
+  # the account is cached alongside each user, and `Core.Gate` reads mfa enforcement from it
+  defp evict_cached_users({:ok, %Account{id: aid}} = res, attributes) do
+    if Map.has_key?(attributes, :enforce_mfa) do
+      User.for_account(aid)
+      |> Ecto.Query.select([u], u.id)
+      |> Core.Repo.all()
+      |> Enum.each(&Core.Cache.delete({:login, &1}))
+    end
+    res
+  end
+  defp evict_cached_users(res, _), do: res
 
   @doc """
   Adds a domain mapping to an account, for use internally and via MCP

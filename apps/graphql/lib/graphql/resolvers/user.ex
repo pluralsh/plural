@@ -200,7 +200,7 @@ defmodule GraphQl.Resolvers.User do
 
   def passwordless_login(%{token: token}, _) do
     Users.passwordless_login(token)
-    |> with_jwt()
+    |> with_jwt(provider: true)
   end
 
   def poll_login_token(%{token: token}, _) do

@@ -26,6 +26,7 @@ import { Confirm } from '../utils/Confirm'
 import { DeleteIconButton } from '../utils/IconButtons'
 import { List, ListItem } from '../utils/List'
 import { SubpageCard, SubpageHeader } from '../utils/layout/SubpageLayout'
+import { SubpageSection } from '../utils/layout/SubpageSection'
 import { Body2P } from '../utils/Typography'
 
 import { FROM_EMAIL_CONFIRMATION_KEY } from 'components/users/EmailConfirmation'
@@ -253,95 +254,113 @@ export function LoginSecurity() {
       direction="column"
       paddingBottom={theme.spacing.large}
     >
-      {error && (
-        <GqlError
-          error={error}
-          header="Could not update login security"
-        />
-      )}
-      <SubpageHeader title="Domain mappings" />
+      <SubpageHeader title="Login security" />
       <SubpageCard>
-        {showDomainMappingCallout && (
-          <Callout title="Configure email domains">
-            We see you're using a work email. Please add a domain mapping to
-            ensure all members of your organization can access your account.
-          </Callout>
+        {error && (
+          <GqlError
+            error={error}
+            header="Could not update login security"
+          />
         )}
-        <FormField
-          label="Email domains"
-          hint="Register email domains to automatically add users to your account"
+        <SubpageSection
+          header="Domain mappings"
+          description="Register email domains to automatically add users to your account, and optionally log them in through SSO."
         >
-          <Flex gap="small">
-            <div css={{ flexGrow: 1 }}>
-              <Input
-                value={domain}
-                width="100%"
-                placeholder="enter an email domain"
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault()
-                    handleAddDomain()
-                  }
-                }}
-                onChange={({ target: { value } }) => setDomain(value)}
-              />
-            </div>
-            <Button
-              secondary
-              type="button"
-              disabled={!domain || !canEdit}
-              loading={loading}
-              onClick={handleAddDomain}
-            >
-              Add
-            </Button>
+          <Flex
+            direction="column"
+            gap="medium"
+          >
+            {showDomainMappingCallout && (
+              <Callout title="Configure email domains">
+                We see you're using a work email. Please add a domain mapping to
+                ensure all members of your organization can access your account.
+              </Callout>
+            )}
+            <FormField label="Email domains">
+              <Flex gap="small">
+                <div css={{ flexGrow: 1 }}>
+                  <Input
+                    value={domain}
+                    width="100%"
+                    placeholder="enter an email domain"
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault()
+                        handleAddDomain()
+                      }
+                    }}
+                    onChange={({ target: { value } }) => setDomain(value)}
+                  />
+                </div>
+                <Button
+                  secondary
+                  type="button"
+                  disabled={!domain || !canEdit}
+                  loading={loading}
+                  onClick={handleAddDomain}
+                >
+                  Add
+                </Button>
+              </Flex>
+            </FormField>
+            {domainMappings.length > 0 && (
+              <List hue="lighter">
+                {domainMappings.map((mapping, i) => (
+                  <DomainMappingFunc
+                    key={mapping.domain}
+                    mapping={mapping}
+                    first={i === 0}
+                    last={i === domainMappings.length - 1}
+                    canEdit={canEdit}
+                    remove={() => rmDomain(mapping.domain)}
+                  />
+                ))}
+              </List>
+            )}
           </Flex>
-        </FormField>
-        {domainMappings.length > 0 && (
-          <List hue="lighter">
-            {domainMappings.map((mapping, i) => (
-              <DomainMappingFunc
-                key={mapping.domain}
-                mapping={mapping}
-                first={i === 0}
-                last={i === domainMappings.length - 1}
-                canEdit={canEdit}
-                remove={() => rmDomain(mapping.domain)}
-              />
-            ))}
-          </List>
-        )}
-      </SubpageCard>
-      <SubpageHeader title="Enforcement" />
-      <SubpageCard>
-        <EnforcementSwitch
-          label="Enforce domain mappings"
-          tooltip={ENFORCE_DOMAINS_TOOLTIP}
-          checked={enforceDomainMappings}
-          disabled={
-            !canEdit || loading || !(canEnforceDomains || enforceDomainMappings)
-          }
-          hint={
-            !canEnforceDomains && !enforceDomainMappings
-              ? ENFORCE_REQUIRES_SSO
-              : undefined
-          }
-          onChange={(checked) => enforce({ enforceDomainMappings: checked })}
-        />
-        <EnforcementSwitch
-          label="Enforce Google auth"
-          tooltip={ENFORCE_GOOGLE_TOOLTIP}
-          checked={enforceGoogleAuth}
-          disabled={!canEdit || loading}
-          onChange={(checked) => enforce({ enforceGoogleAuth: checked })}
-        />
-        <EnforcementSwitch
-          label="Require multi-factor authentication"
-          tooltip={ENFORCE_MFA_TOOLTIP}
-          checked={enforceMfa}
-          disabled={!canEdit || loading}
-          onChange={(checked) => enforce({ enforceMfa: checked })}
-        />
+        </SubpageSection>
+        <SubpageSection
+          header="Enforcement"
+          description="Restrict how members of this organization can log in."
+        >
+          <Flex
+            direction="column"
+            gap="medium"
+          >
+            <EnforcementSwitch
+              label="Enforce domain mappings"
+              tooltip={ENFORCE_DOMAINS_TOOLTIP}
+              checked={enforceDomainMappings}
+              disabled={
+                !canEdit ||
+                loading ||
+                !(canEnforceDomains || enforceDomainMappings)
+              }
+              hint={
+                !canEnforceDomains && !enforceDomainMappings
+                  ? ENFORCE_REQUIRES_SSO
+                  : undefined
+              }
+              onChange={(checked) =>
+                enforce({ enforceDomainMappings: checked })
+              }
+            />
+            <EnforcementSwitch
+              label="Enforce Google auth"
+              tooltip={ENFORCE_GOOGLE_TOOLTIP}
+              checked={enforceGoogleAuth}
+              disabled={!canEdit || loading}
+              onChange={(checked) => enforce({ enforceGoogleAuth: checked })}
+            />
+            <EnforcementSwitch
+              label="Require multi-factor authentication"
+              tooltip={ENFORCE_MFA_TOOLTIP}
+              checked={enforceMfa}
+              disabled={!canEdit || loading}
+              onChange={(checked) => enforce({ enforceMfa: checked })}
+            />
+          </Flex>
+        </SubpageSection>
       </SubpageCard>
     </Flex>
   )

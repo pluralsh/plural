@@ -25,20 +25,7 @@ import { SubpageCard, SubpageHeader } from '../utils/layout/SubpageLayout'
 import { Body2BoldP, Body2P } from '../utils/Typography'
 
 import { LoginMethod as Method } from './types'
-
-function Section({ header, description, children }: any) {
-  const theme = useTheme()
-
-  return (
-    <div>
-      <div css={{ marginBottom: theme.spacing.small }}>
-        <Body2BoldP>{header}</Body2BoldP>
-        {description && <Body2P $color="text-light">{description}</Body2P>}
-      </div>
-      {children}
-    </div>
-  )
-}
+import { SubpageSection } from '../utils/layout/SubpageSection'
 
 const validPassword = (pass) =>
   pass.length < 8
@@ -301,7 +288,7 @@ export function Security() {
     <div css={{ paddingBottom: theme.spacing.large }}>
       <SubpageHeader title="Security" />
       <SubpageCard>
-        <Section header="Password">
+        <SubpageSection header="Password">
           {!pass && (
             <div>
               <Button
@@ -313,19 +300,19 @@ export function Security() {
             </div>
           )}
           {pass && <UpdatePassword cancel={() => setPass(false)} />}
-        </Section>
-        <Section
+        </SubpageSection>
+        <SubpageSection
           header="Login methods"
           description="Choose one method to login with."
         >
           <LoginMethods />
-        </Section>
-        <Section
+        </SubpageSection>
+        <SubpageSection
           header="Multi-factor authentication"
           description="Authenticator apps and security keys used as a second factor when you log in."
         >
           <MfaDevices />
-        </Section>
+        </SubpageSection>
       </SubpageCard>
     </div>
   )

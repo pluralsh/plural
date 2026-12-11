@@ -7,6 +7,9 @@ schema {
 type RootQueryType {
   me: User
 
+  "opens an mfa challenge for a session that signed in through a provider and still owes a second factor"
+  mfaChallenge: MfaLoginChallenge
+
   refresh(token: String!): User
 
   user(id: ID!): User
@@ -234,6 +237,25 @@ type RootQueryType {
 }
 
 type RootMutationType {
+  "first step of a password login, returns the mfa devices that can complete it once the password is verified"
+  startLogin(email: String!, password: String!, captcha: String!): MfaLoginChallenge
+
+  "final step of a login, answers the challenge from startLogin or mfaChallenge and returns the user with a jwt"
+  completeLogin(challengeId: ID!, proof: MfaProofAttributes): User
+
+  "sends the current user another email verification link"
+  resendEmailVerification: Boolean
+
+  createTotpDevice(name: String): TotpEnrollment
+
+  confirmTotpDevice(id: ID!, code: String!): MfaDevice
+
+  beginWebauthnRegistration: WebauthnRegistration
+
+  finishWebauthnRegistration(attributes: WebauthnRegistrationAttributes!): MfaDevice
+
+  deleteMfaDevice(id: ID!): MfaDevice
+
   login(
     email: String!, password: String!, deviceToken: String @deprecated(reason: "device logins are approved with approveDeviceLogin"), captcha: String!
   ): User
@@ -1791,6 +1813,9 @@ input AccountAttributes {
 
   "require users who do not log in through an sso domain mapping to log in with google, requires a verified sso-enabled domain mapping"
   enforceGoogleAuth: Boolean
+
+  "require every non-service-account user to register an mfa device, including users that log in with google or sso"
+  enforceMfa: Boolean
 }
 
 input DomainMappingInput {
@@ -1887,6 +1912,9 @@ type Account {
 
   "whether users who do not log in through an sso domain mapping must log in with google, enforced while the account has a verified sso-enabled domain mapping"
   enforceGoogleAuth: Boolean
+
+  "whether every user must register an mfa device before using the api"
+  enforceMfa: Boolean
 
   "when this account's ai usage was cut off: after exhausting its trial usage without enabling billing, or as soon as it went delinquent"
   cutoffAt: DateTime
@@ -3495,6 +3523,23 @@ enum LoginMethod {
   SSO
 }
 
+enum MfaDeviceType {
+  TOTP
+  WEBAUTHN
+}
+
+"what a session must still do before it can use the api"
+enum AuthGate {
+  "confirm the email address on the account"
+  VERIFY_EMAIL
+
+  "register an mfa device"
+  SETUP_MFA
+
+  "complete the second factor for a session that signed in through a provider"
+  CHALLENGE_MFA
+}
+
 enum UserEventStatus {
   OK
   ERROR
@@ -3623,6 +3668,15 @@ type User {
   provider: Provider
 
   roles: Roles
+
+  "what this session must still complete before it can use the api, null when it is unrestricted"
+  gate: AuthGate
+
+  "whether you have registered an mfa device, only visible for yourself"
+  mfaEnabled: Boolean
+
+  "the mfa devices registered to you, only visible for yourself"
+  mfaDevices: [MfaDevice]
 
   "the groups attached to this user, only fetch this when querying an individual user"
   groups: [Group]
@@ -3890,6 +3944,69 @@ type PersistedTokenAuditConnection {
 type KeyBackupConnection {
   pageInfo: PageInfo!
   edges: [KeyBackupEdge]
+}
+
+type MfaDevice {
+  id: ID!
+  type: MfaDeviceType!
+  name: String
+  lastUsedAt: DateTime
+  insertedAt: DateTime
+  updatedAt: DateTime
+}
+
+"a pending login that still needs a second factor, only handed out after a valid password"
+type MfaLoginChallenge {
+  id: ID!
+
+  "the registered devices that can answer this challenge, empty if the user has no mfa set up"
+  devices: [MfaDevice!]!
+
+  "json public key credential request options for navigator.credentials.get, if the user has a security key"
+  webauthn: String
+}
+
+type TotpEnrollment {
+  device: MfaDevice!
+
+  "the base32 shared secret, for manual entry"
+  secret: String!
+
+  "the otpauth uri to render as a qr code"
+  uri: String!
+}
+
+type WebauthnRegistration {
+  id: ID!
+
+  "json public key credential creation options for navigator.credentials.create"
+  options: String!
+}
+
+input MfaProofAttributes {
+  "a totp code"
+  code: String
+
+  "base64url encoded webauthn assertion fields"
+  credentialId: String
+
+  authenticatorData: String
+
+  signature: String
+
+  clientDataJson: String
+}
+
+input WebauthnRegistrationAttributes {
+  challengeId: ID!
+
+  name: String
+
+  "base64url encoded"
+  attestationObject: String!
+
+  "base64url encoded"
+  clientDataJson: String!
 }
 
 type Metric {

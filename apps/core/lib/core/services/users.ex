@@ -181,7 +181,8 @@ defmodule Core.Services.Users do
   def from_token("cmt-" <> _ = token), do: resolve_persisted_token(token)
   def from_token(token) when is_binary(token) do
     case Core.Guardian.resource_from_token(token) do
-      {:ok, user, _} -> {:ok, user}
+      {:ok, %User{gate: :ok} = user, _} -> {:ok, user}
+      {:ok, %User{gate: gate}, _} -> {:error, "this session must first complete #{gate} before it can be used"}
       error -> error
     end
   end
@@ -207,14 +208,36 @@ defmodule Core.Services.Users do
   end
 
   @doc """
-  Validates the given password using Argon2
+  Validates the given password using Argon2.  This is the legacy single step login, so it refuses users that have mfa
+  enabled, they must go through `Core.Services.Mfa.start_login/2` instead.
   """
   @spec login_user(binary | User.t, binary) :: user_resp
   def login_user(email, password) when is_binary(email) do
     get_user_by_email!(email)
     |> login_user(password)
   end
-  def login_user(%User{login_method: :password} = user, password) do
+  def login_user(%User{} = user, password) do
+    with {:ok, user} <- check_password(user, password),
+      do: reject_mfa(user)
+  end
+
+  defp reject_mfa(%User{mfa_enabled: true}), do: {:error, "this account requires mfa, log in with startLogin and completeLogin"}
+  defp reject_mfa(user), do: {:ok, user}
+
+  @doc """
+  Validates a user's password and whether they're currently permitted to log in with it, without considering mfa.
+  Takes the same time whether or not the email is registered.
+  """
+  @spec check_password(binary | User.t, binary) :: user_resp
+  def check_password(email, password) when is_binary(email) do
+    case get_user_by_email(email) do
+      %User{} = user -> check_password(user, password)
+      _ ->
+        Argon2.no_user_verify()
+        {:error, "invalid password"}
+    end
+  end
+  def check_password(%User{login_method: :password} = user, password) do
     with :ok <- allow_login(:password, user.email) do
       case Argon2.check_pass(user, password) do
         {:ok, user} -> with :ok <- Accounts.allow_domain_login(user), do: {:ok, user}
@@ -222,7 +245,7 @@ defmodule Core.Services.Users do
       end
     end
   end
-  def login_user(_, _), do: {:error, "user has disabled password login"}
+  def check_password(_, _), do: {:error, "user has disabled password login"}
 
   @doc """
   Realizes a passwordless login.  The session is only issued to whoever presents the emailed token,

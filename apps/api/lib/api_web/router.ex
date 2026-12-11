@@ -15,6 +15,11 @@ defmodule ApiWeb.Router do
     plug ApiWeb.Plugs.DenyScoped
   end
 
+  # sessions still verifying their email or registering mfa can only use the graphql api, see GraphQl.Middleware.Gated
+  pipeline :ungated do
+    plug ApiWeb.Plugs.DenyGated
+  end
+
   forward "/graphiql", Absinthe.Plug.GraphiQL,
       schema: GraphQl,
       interface: :playground,
@@ -63,7 +68,7 @@ defmodule ApiWeb.Router do
   end
 
   scope "/mart", ApiWeb do
-    pipe_through [:api, :auth, :unscoped]
+    pipe_through [:api, :auth, :unscoped, :ungated]
 
     get "/me", UserController, :me
 
@@ -80,7 +85,7 @@ defmodule ApiWeb.Router do
   end
 
   scope "/cm", ApiWeb do
-    pipe_through [:auth, :unscoped]
+    pipe_through [:auth, :unscoped, :ungated]
 
     get "/:repo/index.yaml", ChartMuseumController, :index_db
     get "/:repo/charts/:chart", ChartMuseumController, :get

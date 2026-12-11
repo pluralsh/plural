@@ -13649,6 +13649,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"qrcode.react@npm:^4.2.0":
+  version: 4.2.0
+  resolution: "qrcode.react@npm:4.2.0"
+  peerDependencies:
+    react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+  checksum: 10/665036d88b160e6d5de4e24d101bc63bd2b76712802e874bbffe56c6b6e5fe50c63f02c3cba2975b2e2b555c1f1e112cbb42987f8cb3a626ce2d17023cfde6ac
+  languageName: node
+  linkType: hard
+
 "query-string@npm:8.1.0":
   version: 8.1.0
   resolution: "query-string@npm:8.1.0"
@@ -17566,6 +17575,7 @@ __metadata:
     pluralsh-absinthe-socket-apollo-link: "npm:0.2.0"
     prettier: "npm:3.9.5"
     prop-types: "npm:15.8.1"
+    qrcode.react: "npm:^4.2.0"
     query-string: "npm:8.1.0"
     react: "npm:19.3.1"
     react-copy-to-clipboard: "npm:5.1.1"

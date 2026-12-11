@@ -89,14 +89,15 @@ defmodule GraphQl do
   end
 
   def middleware(middleware, _field, %{identifier: type}) when type in [:query, :mutation] do
-    [GraphQl.Middleware.Scoped | Enum.map(middleware, &GraphQl.ExceptionMiddleware.wrap/1)]
+    [GraphQl.Middleware.Gated, GraphQl.Middleware.Scoped | Enum.map(middleware, &GraphQl.ExceptionMiddleware.wrap/1)]
   end
   def middleware(middleware, _field, %{identifier: :subscription}),
-    do: [GraphQl.Middleware.Scoped | middleware]
+    do: [GraphQl.Middleware.Gated, GraphQl.Middleware.Scoped | middleware]
   def middleware(middleware, _, _), do: middleware
 
   query do
     field :configuration, :plural_configuration do
+      meta gate: :all
       resolve fn _, _ -> {:ok, Core.Configuration.new()} end
     end
 

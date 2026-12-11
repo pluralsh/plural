@@ -4,7 +4,9 @@ config :core,
   ecto_repos: [Core.Repo],
   broker: Core.Conduit.Broker,
   env: config_env(),
-  hostname: "app.plural.sh"
+  hostname: "app.plural.sh",
+  # rollout of email verification + mfa for password users, see Core.Gate
+  auth_gate: [verify_email_after: ~U[2026-12-11 00:00:00Z], legacy_mfa_deadline: nil]
 
 config :piazza_core,
   repos: [Core.Repo]

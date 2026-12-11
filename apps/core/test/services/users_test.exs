@@ -692,7 +692,7 @@ defmodule Core.Services.UsersTest do
 
       assert user.id == token.user.id
 
-      {:ok, _} = Users.login_user(user.email, "a long password")
+      {:ok, _} = Users.check_password(user.email, "a long password")
 
       refute refetch(token)
     end
@@ -1133,34 +1133,34 @@ defmodule Core.Services.UsersTest do
     end
 
     test "password logins are rejected for users off the account's domains", %{outsider: outsider} do
-      {:error, @error} = Users.login_user(outsider.email, "verystrongpassword")
+      {:error, @error} = Users.check_password(outsider.email, "verystrongpassword")
     end
 
     test "a wrong password doesn't reveal enforcement", %{outsider: outsider} do
-      {:error, "invalid password"} = Users.login_user(outsider.email, "wrongpassword")
+      {:error, "invalid password"} = Users.check_password(outsider.email, "wrongpassword")
     end
 
     test "password logins succeed for users on a verified account domain", %{member: member} do
-      {:ok, %{id: id}} = Users.login_user(member.email, "verystrongpassword")
+      {:ok, %{id: id}} = Users.check_password(member.email, "verystrongpassword")
       assert id == member.id
     end
 
     test "nothing is enforced unless the account opts in", %{account: account, outsider: outsider} do
       {:ok, _} = update_record(account, %{enforce_domain_mappings: false})
 
-      {:ok, _} = Users.login_user(outsider.email, "verystrongpassword")
+      {:ok, _} = Users.check_password(outsider.email, "verystrongpassword")
     end
 
     test "nothing is enforced without a verified sso-enabled mapping", %{account: account, outsider: outsider} do
       Core.Schema.DomainMapping.for_account(account.id)
       |> Core.Repo.update_all(set: [enable_sso: false])
 
-      {:ok, _} = Users.login_user(outsider.email, "verystrongpassword")
+      {:ok, _} = Users.check_password(outsider.email, "verystrongpassword")
 
       Core.Schema.DomainMapping.for_account(account.id)
       |> Core.Repo.update_all(set: [enable_sso: true, verified: false])
 
-      {:ok, _} = Users.login_user(outsider.email, "verystrongpassword")
+      {:ok, _} = Users.check_password(outsider.email, "verystrongpassword")
     end
 
     test "unverified mappings don't admit users", %{account: account} do
@@ -1171,13 +1171,13 @@ defmodule Core.Services.UsersTest do
         password_hash: Argon2.hash_pwd_salt("verystrongpassword")
       )
 
-      {:error, @error} = Users.login_user(user.email, "verystrongpassword")
+      {:error, @error} = Users.check_password(user.email, "verystrongpassword")
     end
 
     test "other accounts are unaffected" do
       user = insert(:user, email: "someone@gmail.com", password_hash: Argon2.hash_pwd_salt("verystrongpassword"))
 
-      {:ok, _} = Users.login_user(user.email, "verystrongpassword")
+      {:ok, _} = Users.check_password(user.email, "verystrongpassword")
     end
 
     test "passwordless logins are rejected", %{outsider: outsider, member: member} do

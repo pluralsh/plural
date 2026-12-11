@@ -50,8 +50,8 @@ defmodule Api.Plugs.VerifyPersistedToken do
 
   defp build_claims(persisted) do
     case Core.Schema.PersistedToken.apis(persisted) do
-      [_ | _] = scopes -> %{"sub" => "user:#{persisted.user_id}", "api_scopes" => scopes}
-      _ -> %{"sub" => "user:#{persisted.user_id}"}
+      [_ | _] = scopes -> %{"sub" => "user:#{persisted.user_id}", "api_scopes" => scopes, "persisted" => true}
+      _ -> %{"sub" => "user:#{persisted.user_id}", "persisted" => true}
     end
   end
 

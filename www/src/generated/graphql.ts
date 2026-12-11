@@ -60,6 +60,8 @@ export type Account = {
   enforceDomainMappings?: Maybe<Scalars['Boolean']['output']>;
   /** whether users who do not log in through an sso domain mapping must log in with google, enforced while the account has a verified sso-enabled domain mapping */
   enforceGoogleAuth?: Maybe<Scalars['Boolean']['output']>;
+  /** whether every user must register an mfa device before using the api */
+  enforceMfa?: Maybe<Scalars['Boolean']['output']>;
   grandfatheredUntil?: Maybe<Scalars['DateTime']['output']>;
   icon?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
@@ -89,6 +91,8 @@ export type AccountAttributes = {
   enforceDomainMappings?: InputMaybe<Scalars['Boolean']['input']>;
   /** require users who do not log in through an sso domain mapping to log in with google, requires a verified sso-enabled domain mapping */
   enforceGoogleAuth?: InputMaybe<Scalars['Boolean']['input']>;
+  /** require every non-service-account user to register an mfa device, including users that log in with google or sso */
+  enforceMfa?: InputMaybe<Scalars['Boolean']['input']>;
   icon?: InputMaybe<Scalars['UploadOrUrl']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
 };
@@ -255,6 +259,16 @@ export type AuditEdge = {
   cursor?: Maybe<Scalars['String']['output']>;
   node?: Maybe<Audit>;
 };
+
+/** what a session must still do before it can use the api */
+export enum AuthGate {
+  /** complete the second factor for a session that signed in through a provider */
+  ChallengeMfa = 'CHALLENGE_MFA',
+  /** register an mfa device */
+  SetupMfa = 'SETUP_MFA',
+  /** confirm the email address on the account */
+  VerifyEmail = 'VERIFY_EMAIL'
+}
 
 export type AuthorizationUrl = {
   __typename?: 'AuthorizationUrl';
@@ -1867,6 +1881,41 @@ export type MetricValue = {
   value?: Maybe<Scalars['Int']['output']>;
 };
 
+export type MfaDevice = {
+  __typename?: 'MfaDevice';
+  id: Scalars['ID']['output'];
+  insertedAt?: Maybe<Scalars['DateTime']['output']>;
+  lastUsedAt?: Maybe<Scalars['DateTime']['output']>;
+  name?: Maybe<Scalars['String']['output']>;
+  type: MfaDeviceType;
+  updatedAt?: Maybe<Scalars['DateTime']['output']>;
+};
+
+export enum MfaDeviceType {
+  Totp = 'TOTP',
+  Webauthn = 'WEBAUTHN'
+}
+
+/** a pending login that still needs a second factor, only handed out after a valid password */
+export type MfaLoginChallenge = {
+  __typename?: 'MfaLoginChallenge';
+  /** the registered devices that can answer this challenge, empty if the user has no mfa set up */
+  devices: Array<MfaDevice>;
+  id: Scalars['ID']['output'];
+  /** json public key credential request options for navigator.credentials.get, if the user has a security key */
+  webauthn?: Maybe<Scalars['String']['output']>;
+};
+
+export type MfaProofAttributes = {
+  authenticatorData?: InputMaybe<Scalars['String']['input']>;
+  clientDataJson?: InputMaybe<Scalars['String']['input']>;
+  /** a totp code */
+  code?: InputMaybe<Scalars['String']['input']>;
+  /** base64url encoded webauthn assertion fields */
+  credentialId?: InputMaybe<Scalars['String']['input']>;
+  signature?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type NetworkConfiguration = {
   __typename?: 'NetworkConfiguration';
   pluralDns?: Maybe<Scalars['Boolean']['output']>;
@@ -2992,8 +3041,12 @@ export type RootMutationType = {
   /** grants a pending device login (eg the plural cli) a session as the current user */
   approveDeviceLogin?: Maybe<Scalars['Boolean']['output']>;
   beginTrial?: Maybe<PlatformSubscription>;
+  beginWebauthnRegistration?: Maybe<WebauthnRegistration>;
   cancelPlatformSubscription?: Maybe<PlatformSubscription>;
   completeIncident?: Maybe<Incident>;
+  /** final step of a login, answers the challenge from startLogin or mfaChallenge and returns the user with a jwt */
+  completeLogin?: Maybe<User>;
+  confirmTotpDevice?: Maybe<MfaDevice>;
   createArtifact?: Maybe<Artifact>;
   createCard?: Maybe<Account>;
   /** Create a new cluster. */
@@ -3033,6 +3086,7 @@ export type RootMutationType = {
   createTerraform?: Maybe<Terraform>;
   createTest?: Maybe<Test>;
   createToken?: Maybe<PersistedToken>;
+  createTotpDevice?: Maybe<TotpEnrollment>;
   createTrustRelationship?: Maybe<OidcTrustRelationship>;
   createUpgrade?: Maybe<Upgrade>;
   createUserEvent?: Maybe<Scalars['Boolean']['output']>;
@@ -3058,6 +3112,7 @@ export type RootMutationType = {
   deleteInvite?: Maybe<Invite>;
   deleteKeyBackup?: Maybe<KeyBackup>;
   deleteMessage?: Maybe<IncidentMessage>;
+  deleteMfaDevice?: Maybe<MfaDevice>;
   deleteOidcProvider?: Maybe<OidcProvider>;
   deletePaymentMethod?: Maybe<PaymentMethod>;
   deletePlatformSubscription?: Maybe<Account>;
@@ -3076,6 +3131,7 @@ export type RootMutationType = {
   deviceLogin?: Maybe<DeviceLogin>;
   externalToken?: Maybe<Scalars['String']['output']>;
   finalizeCheckout?: Maybe<PlatformSubscription>;
+  finishWebauthnRegistration?: Maybe<MfaDevice>;
   followIncident?: Maybe<Follower>;
   impersonateServiceAccount?: Maybe<User>;
   initiateCheckout?: Maybe<CheckoutSession>;
@@ -3108,12 +3164,16 @@ export type RootMutationType = {
   recordAiUsage?: Maybe<Scalars['Int']['output']>;
   release?: Maybe<Scalars['Boolean']['output']>;
   releaseLock?: Maybe<ApplyLock>;
+  /** sends the current user another email verification link */
+  resendEmailVerification?: Maybe<Scalars['Boolean']['output']>;
   resetInstallations?: Maybe<Scalars['Int']['output']>;
   restartShell?: Maybe<Scalars['Boolean']['output']>;
   setupIntent?: Maybe<SetupIntent>;
   setupShell?: Maybe<CloudShell>;
   signup?: Maybe<User>;
   ssoCallback?: Maybe<User>;
+  /** first step of a password login, returns the mfa devices that can complete it once the password is verified */
+  startLogin?: Maybe<MfaLoginChallenge>;
   stopShell?: Maybe<Scalars['Boolean']['output']>;
   synced?: Maybe<Scalars['Boolean']['output']>;
   transferDemoProject?: Maybe<DemoProject>;
@@ -3179,6 +3239,18 @@ export type RootMutationTypeApproveDeviceLoginArgs = {
 export type RootMutationTypeCompleteIncidentArgs = {
   id: Scalars['ID']['input'];
   postmortem: PostmortemAttributes;
+};
+
+
+export type RootMutationTypeCompleteLoginArgs = {
+  challengeId: Scalars['ID']['input'];
+  proof?: InputMaybe<MfaProofAttributes>;
+};
+
+
+export type RootMutationTypeConfirmTotpDeviceArgs = {
+  code: Scalars['String']['input'];
+  id: Scalars['ID']['input'];
 };
 
 
@@ -3389,6 +3461,11 @@ export type RootMutationTypeCreateTokenArgs = {
 };
 
 
+export type RootMutationTypeCreateTotpDeviceArgs = {
+  name?: InputMaybe<Scalars['String']['input']>;
+};
+
+
 export type RootMutationTypeCreateTrustRelationshipArgs = {
   attributes: TrustRelationshipAttributes;
 };
@@ -3509,6 +3586,11 @@ export type RootMutationTypeDeleteMessageArgs = {
 };
 
 
+export type RootMutationTypeDeleteMfaDeviceArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
 export type RootMutationTypeDeleteOidcProviderArgs = {
   id: Scalars['ID']['input'];
 };
@@ -3579,6 +3661,11 @@ export type RootMutationTypeDestroyClusterArgs = {
 
 export type RootMutationTypeFinalizeCheckoutArgs = {
   sessionId: Scalars['String']['input'];
+};
+
+
+export type RootMutationTypeFinishWebauthnRegistrationArgs = {
+  attributes: WebauthnRegistrationAttributes;
 };
 
 
@@ -3763,6 +3850,13 @@ export type RootMutationTypeSignupArgs = {
 export type RootMutationTypeSsoCallbackArgs = {
   code: Scalars['String']['input'];
   deviceToken?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type RootMutationTypeStartLoginArgs = {
+  captcha: Scalars['String']['input'];
+  email: Scalars['String']['input'];
+  password: Scalars['String']['input'];
 };
 
 
@@ -4034,6 +4128,8 @@ export type RootQueryType = {
   loginMethod?: Maybe<LoginMethodResponse>;
   loginMetrics?: Maybe<Array<Maybe<GeoMetric>>>;
   me?: Maybe<User>;
+  /** opens an mfa challenge for a session that signed in through a provider and still owes a second factor */
+  mfaChallenge?: Maybe<MfaLoginChallenge>;
   notifications?: Maybe<NotificationConnection>;
   oauthConsent?: Maybe<Repository>;
   oauthIntegrations?: Maybe<Array<Maybe<OauthIntegration>>>;
@@ -5135,6 +5231,15 @@ export enum TestType {
   Git = 'GIT'
 }
 
+export type TotpEnrollment = {
+  __typename?: 'TotpEnrollment';
+  device: MfaDevice;
+  /** the base32 shared secret, for manual entry */
+  secret: Scalars['String']['output'];
+  /** the otpauth uri to render as a qr code */
+  uri: Scalars['String']['output'];
+};
+
 export type TrustRelationshipAttributes = {
   issuer: Scalars['String']['input'];
   scopes?: InputMaybe<Array<Scalars['String']['input']>>;
@@ -5290,6 +5395,8 @@ export type User = {
   email: Scalars['String']['output'];
   emailConfirmBy?: Maybe<Scalars['DateTime']['output']>;
   emailConfirmed?: Maybe<Scalars['Boolean']['output']>;
+  /** what this session must still complete before it can use the api, null when it is unrestricted */
+  gate?: Maybe<AuthGate>;
   /** the groups attached to this user, only fetch this when querying an individual user */
   groups?: Maybe<Array<Maybe<Group>>>;
   hasInstallations?: Maybe<Scalars['Boolean']['output']>;
@@ -5301,6 +5408,10 @@ export type User = {
   invites?: Maybe<Array<Maybe<Invite>>>;
   jwt?: Maybe<Scalars['String']['output']>;
   loginMethod?: Maybe<LoginMethod>;
+  /** the mfa devices registered to you, only visible for yourself */
+  mfaDevices?: Maybe<Array<Maybe<MfaDevice>>>;
+  /** whether you have registered an mfa device, only visible for yourself */
+  mfaEnabled?: Maybe<Scalars['Boolean']['output']>;
   name: Scalars['String']['output'];
   onboarding?: Maybe<OnboardingState>;
   onboardingChecklist?: Maybe<OnboardingChecklist>;
@@ -5467,6 +5578,22 @@ export type Vulnerability = {
   vulnerabilityId?: Maybe<Scalars['String']['output']>;
 };
 
+export type WebauthnRegistration = {
+  __typename?: 'WebauthnRegistration';
+  id: Scalars['ID']['output'];
+  /** json public key credential creation options for navigator.credentials.create */
+  options: Scalars['String']['output'];
+};
+
+export type WebauthnRegistrationAttributes = {
+  /** base64url encoded */
+  attestationObject: Scalars['String']['input'];
+  challengeId: Scalars['ID']['input'];
+  /** base64url encoded */
+  clientDataJson: Scalars['String']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type Webhook = {
   __typename?: 'Webhook';
   id?: Maybe<Scalars['ID']['output']>;
@@ -5571,7 +5698,7 @@ export type UpdateAccountMutationVariables = Exact<{
 }>;
 
 
-export type UpdateAccountMutation = { __typename?: 'RootMutationType', updateAccount?: { __typename?: 'Account', id: string, name?: string | null, billingCustomerId?: string | null, backgroundColor?: string | null, userCount?: string | null, trialed?: boolean | null, enforceDomainMappings?: boolean | null, enforceGoogleAuth?: boolean | null, domainMappings?: Array<{ __typename?: 'DomainMapping', id: string, domain: string, enableSso?: boolean | null, verified?: boolean | null, verificationToken?: string | null, verificationRecord?: string | null } | null> | null } | null };
+export type UpdateAccountMutation = { __typename?: 'RootMutationType', updateAccount?: { __typename?: 'Account', id: string, name?: string | null, billingCustomerId?: string | null, backgroundColor?: string | null, userCount?: string | null, trialed?: boolean | null, enforceDomainMappings?: boolean | null, enforceGoogleAuth?: boolean | null, enforceMfa?: boolean | null, domainMappings?: Array<{ __typename?: 'DomainMapping', id: string, domain: string, enableSso?: boolean | null, verified?: boolean | null, verificationToken?: string | null, verificationRecord?: string | null } | null> | null } | null };
 
 export type VerifyDomainMappingMutationVariables = Exact<{
   id: Scalars['ID']['input'];
@@ -5855,21 +5982,21 @@ export type CreateOauthIntegrationMutationVariables = Exact<{
 
 export type CreateOauthIntegrationMutation = { __typename?: 'RootMutationType', createOauthIntegration?: { __typename?: 'OauthIntegration', id: string, service: OauthService, insertedAt?: Date | null } | null };
 
-export type InviteFragment = { __typename?: 'Invite', id: string, secureId?: string | null, email?: string | null, existing: boolean, insertedAt?: Date | null, account?: { __typename?: 'Account', id: string, name?: string | null, billingCustomerId?: string | null, backgroundColor?: string | null, userCount?: string | null, trialed?: boolean | null, enforceDomainMappings?: boolean | null, enforceGoogleAuth?: boolean | null } | null, user?: { __typename?: 'User', id: string, name: string, email: string, avatar?: string | null, provider?: Provider | null, demoed?: boolean | null, onboarding?: OnboardingState | null, emailConfirmed?: boolean | null, emailConfirmBy?: Date | null, backgroundColor?: string | null, serviceAccount?: boolean | null, hasInstallations?: boolean | null, hasShell?: boolean | null, account: { __typename?: 'Account', id: string, name?: string | null, billingCustomerId?: string | null, backgroundColor?: string | null, userCount?: string | null, trialed?: boolean | null, enforceDomainMappings?: boolean | null, enforceGoogleAuth?: boolean | null }, onboardingChecklist?: { __typename?: 'OnboardingChecklist', dismissed?: boolean | null, status?: OnboardingChecklistState | null } | null, invites?: Array<{ __typename?: 'Invite', id: string, email?: string | null } | null> | null, roles?: { __typename?: 'Roles', admin?: boolean | null } | null, groups?: Array<{ __typename?: 'Group', id: string, name: string, global?: boolean | null, description?: string | null } | null> | null, impersonationPolicy?: { __typename?: 'ImpersonationPolicy', id: string, bindings?: Array<{ __typename?: 'ImpersonationPolicyBinding', id: string, group?: { __typename?: 'Group', id: string, name: string } | null, user?: { __typename?: 'User', id: string, name: string, email: string } | null } | null> | null } | null } | null };
+export type InviteFragment = { __typename?: 'Invite', id: string, secureId?: string | null, email?: string | null, existing: boolean, insertedAt?: Date | null, account?: { __typename?: 'Account', id: string, name?: string | null, billingCustomerId?: string | null, backgroundColor?: string | null, userCount?: string | null, trialed?: boolean | null, enforceDomainMappings?: boolean | null, enforceGoogleAuth?: boolean | null, enforceMfa?: boolean | null } | null, user?: { __typename?: 'User', id: string, name: string, email: string, avatar?: string | null, provider?: Provider | null, demoed?: boolean | null, onboarding?: OnboardingState | null, emailConfirmed?: boolean | null, emailConfirmBy?: Date | null, backgroundColor?: string | null, serviceAccount?: boolean | null, hasInstallations?: boolean | null, hasShell?: boolean | null, account: { __typename?: 'Account', id: string, name?: string | null, billingCustomerId?: string | null, backgroundColor?: string | null, userCount?: string | null, trialed?: boolean | null, enforceDomainMappings?: boolean | null, enforceGoogleAuth?: boolean | null, enforceMfa?: boolean | null }, onboardingChecklist?: { __typename?: 'OnboardingChecklist', dismissed?: boolean | null, status?: OnboardingChecklistState | null } | null, invites?: Array<{ __typename?: 'Invite', id: string, email?: string | null } | null> | null, roles?: { __typename?: 'Roles', admin?: boolean | null } | null, groups?: Array<{ __typename?: 'Group', id: string, name: string, global?: boolean | null, description?: string | null } | null> | null, impersonationPolicy?: { __typename?: 'ImpersonationPolicy', id: string, bindings?: Array<{ __typename?: 'ImpersonationPolicyBinding', id: string, group?: { __typename?: 'Group', id: string, name: string } | null, user?: { __typename?: 'User', id: string, name: string, email: string } | null } | null> | null } | null } | null };
 
 export type InviteQueryVariables = Exact<{
   id: Scalars['String']['input'];
 }>;
 
 
-export type InviteQuery = { __typename?: 'RootQueryType', invite?: { __typename?: 'Invite', id: string, secureId?: string | null, email?: string | null, existing: boolean, insertedAt?: Date | null, account?: { __typename?: 'Account', id: string, name?: string | null, billingCustomerId?: string | null, backgroundColor?: string | null, userCount?: string | null, trialed?: boolean | null, enforceDomainMappings?: boolean | null, enforceGoogleAuth?: boolean | null } | null, user?: { __typename?: 'User', id: string, name: string, email: string, avatar?: string | null, provider?: Provider | null, demoed?: boolean | null, onboarding?: OnboardingState | null, emailConfirmed?: boolean | null, emailConfirmBy?: Date | null, backgroundColor?: string | null, serviceAccount?: boolean | null, hasInstallations?: boolean | null, hasShell?: boolean | null, account: { __typename?: 'Account', id: string, name?: string | null, billingCustomerId?: string | null, backgroundColor?: string | null, userCount?: string | null, trialed?: boolean | null, enforceDomainMappings?: boolean | null, enforceGoogleAuth?: boolean | null }, onboardingChecklist?: { __typename?: 'OnboardingChecklist', dismissed?: boolean | null, status?: OnboardingChecklistState | null } | null, invites?: Array<{ __typename?: 'Invite', id: string, email?: string | null } | null> | null, roles?: { __typename?: 'Roles', admin?: boolean | null } | null, groups?: Array<{ __typename?: 'Group', id: string, name: string, global?: boolean | null, description?: string | null } | null> | null, impersonationPolicy?: { __typename?: 'ImpersonationPolicy', id: string, bindings?: Array<{ __typename?: 'ImpersonationPolicyBinding', id: string, group?: { __typename?: 'Group', id: string, name: string } | null, user?: { __typename?: 'User', id: string, name: string, email: string } | null } | null> | null } | null } | null } | null };
+export type InviteQuery = { __typename?: 'RootQueryType', invite?: { __typename?: 'Invite', id: string, secureId?: string | null, email?: string | null, existing: boolean, insertedAt?: Date | null, account?: { __typename?: 'Account', id: string, name?: string | null, billingCustomerId?: string | null, backgroundColor?: string | null, userCount?: string | null, trialed?: boolean | null, enforceDomainMappings?: boolean | null, enforceGoogleAuth?: boolean | null, enforceMfa?: boolean | null } | null, user?: { __typename?: 'User', id: string, name: string, email: string, avatar?: string | null, provider?: Provider | null, demoed?: boolean | null, onboarding?: OnboardingState | null, emailConfirmed?: boolean | null, emailConfirmBy?: Date | null, backgroundColor?: string | null, serviceAccount?: boolean | null, hasInstallations?: boolean | null, hasShell?: boolean | null, account: { __typename?: 'Account', id: string, name?: string | null, billingCustomerId?: string | null, backgroundColor?: string | null, userCount?: string | null, trialed?: boolean | null, enforceDomainMappings?: boolean | null, enforceGoogleAuth?: boolean | null, enforceMfa?: boolean | null }, onboardingChecklist?: { __typename?: 'OnboardingChecklist', dismissed?: boolean | null, status?: OnboardingChecklistState | null } | null, invites?: Array<{ __typename?: 'Invite', id: string, email?: string | null } | null> | null, roles?: { __typename?: 'Roles', admin?: boolean | null } | null, groups?: Array<{ __typename?: 'Group', id: string, name: string, global?: boolean | null, description?: string | null } | null> | null, impersonationPolicy?: { __typename?: 'ImpersonationPolicy', id: string, bindings?: Array<{ __typename?: 'ImpersonationPolicyBinding', id: string, group?: { __typename?: 'Group', id: string, name: string } | null, user?: { __typename?: 'User', id: string, name: string, email: string } | null } | null> | null } | null } | null } | null };
 
 export type CreateInviteMutationVariables = Exact<{
   attributes: InviteAttributes;
 }>;
 
 
-export type CreateInviteMutation = { __typename?: 'RootMutationType', createInvite?: { __typename?: 'Invite', id: string, secureId?: string | null, email?: string | null, existing: boolean, insertedAt?: Date | null, account?: { __typename?: 'Account', id: string, name?: string | null, billingCustomerId?: string | null, backgroundColor?: string | null, userCount?: string | null, trialed?: boolean | null, enforceDomainMappings?: boolean | null, enforceGoogleAuth?: boolean | null } | null, user?: { __typename?: 'User', id: string, name: string, email: string, avatar?: string | null, provider?: Provider | null, demoed?: boolean | null, onboarding?: OnboardingState | null, emailConfirmed?: boolean | null, emailConfirmBy?: Date | null, backgroundColor?: string | null, serviceAccount?: boolean | null, hasInstallations?: boolean | null, hasShell?: boolean | null, account: { __typename?: 'Account', id: string, name?: string | null, billingCustomerId?: string | null, backgroundColor?: string | null, userCount?: string | null, trialed?: boolean | null, enforceDomainMappings?: boolean | null, enforceGoogleAuth?: boolean | null }, onboardingChecklist?: { __typename?: 'OnboardingChecklist', dismissed?: boolean | null, status?: OnboardingChecklistState | null } | null, invites?: Array<{ __typename?: 'Invite', id: string, email?: string | null } | null> | null, roles?: { __typename?: 'Roles', admin?: boolean | null } | null, groups?: Array<{ __typename?: 'Group', id: string, name: string, global?: boolean | null, description?: string | null } | null> | null, impersonationPolicy?: { __typename?: 'ImpersonationPolicy', id: string, bindings?: Array<{ __typename?: 'ImpersonationPolicyBinding', id: string, group?: { __typename?: 'Group', id: string, name: string } | null, user?: { __typename?: 'User', id: string, name: string, email: string } | null } | null> | null } | null } | null } | null };
+export type CreateInviteMutation = { __typename?: 'RootMutationType', createInvite?: { __typename?: 'Invite', id: string, secureId?: string | null, email?: string | null, existing: boolean, insertedAt?: Date | null, account?: { __typename?: 'Account', id: string, name?: string | null, billingCustomerId?: string | null, backgroundColor?: string | null, userCount?: string | null, trialed?: boolean | null, enforceDomainMappings?: boolean | null, enforceGoogleAuth?: boolean | null, enforceMfa?: boolean | null } | null, user?: { __typename?: 'User', id: string, name: string, email: string, avatar?: string | null, provider?: Provider | null, demoed?: boolean | null, onboarding?: OnboardingState | null, emailConfirmed?: boolean | null, emailConfirmBy?: Date | null, backgroundColor?: string | null, serviceAccount?: boolean | null, hasInstallations?: boolean | null, hasShell?: boolean | null, account: { __typename?: 'Account', id: string, name?: string | null, billingCustomerId?: string | null, backgroundColor?: string | null, userCount?: string | null, trialed?: boolean | null, enforceDomainMappings?: boolean | null, enforceGoogleAuth?: boolean | null, enforceMfa?: boolean | null }, onboardingChecklist?: { __typename?: 'OnboardingChecklist', dismissed?: boolean | null, status?: OnboardingChecklistState | null } | null, invites?: Array<{ __typename?: 'Invite', id: string, email?: string | null } | null> | null, roles?: { __typename?: 'Roles', admin?: boolean | null } | null, groups?: Array<{ __typename?: 'Group', id: string, name: string, global?: boolean | null, description?: string | null } | null> | null, impersonationPolicy?: { __typename?: 'ImpersonationPolicy', id: string, bindings?: Array<{ __typename?: 'ImpersonationPolicyBinding', id: string, group?: { __typename?: 'Group', id: string, name: string } | null, user?: { __typename?: 'User', id: string, name: string, email: string } | null } | null> | null } | null } | null } | null };
 
 export type SignupInviteMutationVariables = Exact<{
   attributes: UserAttributes;
@@ -5891,7 +6018,7 @@ export type DeleteInviteMutationVariables = Exact<{
 }>;
 
 
-export type DeleteInviteMutation = { __typename?: 'RootMutationType', deleteInvite?: { __typename?: 'Invite', id: string, secureId?: string | null, email?: string | null, existing: boolean, insertedAt?: Date | null, account?: { __typename?: 'Account', id: string, name?: string | null, billingCustomerId?: string | null, backgroundColor?: string | null, userCount?: string | null, trialed?: boolean | null, enforceDomainMappings?: boolean | null, enforceGoogleAuth?: boolean | null } | null, user?: { __typename?: 'User', id: string, name: string, email: string, avatar?: string | null, provider?: Provider | null, demoed?: boolean | null, onboarding?: OnboardingState | null, emailConfirmed?: boolean | null, emailConfirmBy?: Date | null, backgroundColor?: string | null, serviceAccount?: boolean | null, hasInstallations?: boolean | null, hasShell?: boolean | null, account: { __typename?: 'Account', id: string, name?: string | null, billingCustomerId?: string | null, backgroundColor?: string | null, userCount?: string | null, trialed?: boolean | null, enforceDomainMappings?: boolean | null, enforceGoogleAuth?: boolean | null }, onboardingChecklist?: { __typename?: 'OnboardingChecklist', dismissed?: boolean | null, status?: OnboardingChecklistState | null } | null, invites?: Array<{ __typename?: 'Invite', id: string, email?: string | null } | null> | null, roles?: { __typename?: 'Roles', admin?: boolean | null } | null, groups?: Array<{ __typename?: 'Group', id: string, name: string, global?: boolean | null, description?: string | null } | null> | null, impersonationPolicy?: { __typename?: 'ImpersonationPolicy', id: string, bindings?: Array<{ __typename?: 'ImpersonationPolicyBinding', id: string, group?: { __typename?: 'Group', id: string, name: string } | null, user?: { __typename?: 'User', id: string, name: string, email: string } | null } | null> | null } | null } | null } | null };
+export type DeleteInviteMutation = { __typename?: 'RootMutationType', deleteInvite?: { __typename?: 'Invite', id: string, secureId?: string | null, email?: string | null, existing: boolean, insertedAt?: Date | null, account?: { __typename?: 'Account', id: string, name?: string | null, billingCustomerId?: string | null, backgroundColor?: string | null, userCount?: string | null, trialed?: boolean | null, enforceDomainMappings?: boolean | null, enforceGoogleAuth?: boolean | null, enforceMfa?: boolean | null } | null, user?: { __typename?: 'User', id: string, name: string, email: string, avatar?: string | null, provider?: Provider | null, demoed?: boolean | null, onboarding?: OnboardingState | null, emailConfirmed?: boolean | null, emailConfirmBy?: Date | null, backgroundColor?: string | null, serviceAccount?: boolean | null, hasInstallations?: boolean | null, hasShell?: boolean | null, account: { __typename?: 'Account', id: string, name?: string | null, billingCustomerId?: string | null, backgroundColor?: string | null, userCount?: string | null, trialed?: boolean | null, enforceDomainMappings?: boolean | null, enforceGoogleAuth?: boolean | null, enforceMfa?: boolean | null }, onboardingChecklist?: { __typename?: 'OnboardingChecklist', dismissed?: boolean | null, status?: OnboardingChecklistState | null } | null, invites?: Array<{ __typename?: 'Invite', id: string, email?: string | null } | null> | null, roles?: { __typename?: 'Roles', admin?: boolean | null } | null, groups?: Array<{ __typename?: 'Group', id: string, name: string, global?: boolean | null, description?: string | null } | null> | null, impersonationPolicy?: { __typename?: 'ImpersonationPolicy', id: string, bindings?: Array<{ __typename?: 'ImpersonationPolicyBinding', id: string, group?: { __typename?: 'Group', id: string, name: string } | null, user?: { __typename?: 'User', id: string, name: string, email: string } | null } | null> | null } | null } | null } | null };
 
 export type KeyBackupUserFragment = { __typename?: 'User', email: string };
 
@@ -6489,7 +6616,9 @@ export type UpgradeFragment = { __typename?: 'Upgrade', id: string, message?: st
 
 export type DeferredUpdateFragment = { __typename?: 'DeferredUpdate', id: string, dequeueAt?: Date | null, attempts?: number | null, insertedAt?: Date | null, version?: { __typename?: 'Version', version: string } | null };
 
-export type AccountFragment = { __typename?: 'Account', id: string, name?: string | null, billingCustomerId?: string | null, backgroundColor?: string | null, userCount?: string | null, trialed?: boolean | null, enforceDomainMappings?: boolean | null, enforceGoogleAuth?: boolean | null };
+export type AccountFragment = { __typename?: 'Account', id: string, name?: string | null, billingCustomerId?: string | null, backgroundColor?: string | null, userCount?: string | null, trialed?: boolean | null, enforceDomainMappings?: boolean | null, enforceGoogleAuth?: boolean | null, enforceMfa?: boolean | null };
+
+export type MfaDeviceFragment = { __typename?: 'MfaDevice', id: string, type: MfaDeviceType, name?: string | null, lastUsedAt?: Date | null };
 
 export type GroupFragment = { __typename?: 'Group', id: string, name: string, global?: boolean | null, description?: string | null };
 
@@ -6520,7 +6649,7 @@ export type EabCredentialFragment = { __typename?: 'EabCredential', id: string, 
 export type MeQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type MeQuery = { __typename?: 'RootQueryType', me?: { __typename?: 'User', demoing?: boolean | null, loginMethod?: LoginMethod | null, hasInstallations?: boolean | null, hasShell?: boolean | null, id: string, name: string, email: string, avatar?: string | null, provider?: Provider | null, demoed?: boolean | null, onboarding?: OnboardingState | null, emailConfirmed?: boolean | null, emailConfirmBy?: Date | null, backgroundColor?: string | null, serviceAccount?: boolean | null, account: { __typename?: 'Account', id: string, name?: string | null, billingCustomerId?: string | null, backgroundColor?: string | null, userCount?: string | null, trialed?: boolean | null, enforceDomainMappings?: boolean | null, enforceGoogleAuth?: boolean | null, rootUser?: { __typename?: 'User', id: string, name: string, email: string } | null, domainMappings?: Array<{ __typename?: 'DomainMapping', id: string, domain: string, enableSso?: boolean | null, verified?: boolean | null, verificationToken?: string | null, verificationRecord?: string | null } | null> | null }, publisher?: { __typename?: 'Publisher', billingAccountId?: string | null, id?: string | null, name: string, phone?: string | null, avatar?: string | null, description?: string | null, backgroundColor?: string | null, owner?: { __typename?: 'User', id: string, name: string, email: string, avatar?: string | null, provider?: Provider | null, demoed?: boolean | null, onboarding?: OnboardingState | null, emailConfirmed?: boolean | null, emailConfirmBy?: Date | null, backgroundColor?: string | null, serviceAccount?: boolean | null, hasInstallations?: boolean | null, hasShell?: boolean | null, onboardingChecklist?: { __typename?: 'OnboardingChecklist', dismissed?: boolean | null, status?: OnboardingChecklistState | null } | null, invites?: Array<{ __typename?: 'Invite', id: string, email?: string | null } | null> | null, roles?: { __typename?: 'Roles', admin?: boolean | null } | null, groups?: Array<{ __typename?: 'Group', id: string, name: string, global?: boolean | null, description?: string | null } | null> | null, impersonationPolicy?: { __typename?: 'ImpersonationPolicy', id: string, bindings?: Array<{ __typename?: 'ImpersonationPolicyBinding', id: string, group?: { __typename?: 'Group', id: string, name: string } | null, user?: { __typename?: 'User', id: string, name: string, email: string } | null } | null> | null } | null } | null, address?: { __typename?: 'Address', line1?: string | null, line2?: string | null, city?: string | null, country?: string | null, state?: string | null, zip?: string | null } | null } | null, boundRoles?: Array<{ __typename?: 'Role', id: string, name: string, description?: string | null, repositories?: Array<string | null> | null, permissions?: Array<Permission | null> | null, roleBindings?: Array<{ __typename?: 'RoleBinding', id: string, user?: { __typename?: 'User', id: string, name: string, email: string, avatar?: string | null, provider?: Provider | null, demoed?: boolean | null, onboarding?: OnboardingState | null, emailConfirmed?: boolean | null, emailConfirmBy?: Date | null, backgroundColor?: string | null, serviceAccount?: boolean | null, hasInstallations?: boolean | null, hasShell?: boolean | null, onboardingChecklist?: { __typename?: 'OnboardingChecklist', dismissed?: boolean | null, status?: OnboardingChecklistState | null } | null, invites?: Array<{ __typename?: 'Invite', id: string, email?: string | null } | null> | null, roles?: { __typename?: 'Roles', admin?: boolean | null } | null, groups?: Array<{ __typename?: 'Group', id: string, name: string, global?: boolean | null, description?: string | null } | null> | null, impersonationPolicy?: { __typename?: 'ImpersonationPolicy', id: string, bindings?: Array<{ __typename?: 'ImpersonationPolicyBinding', id: string, group?: { __typename?: 'Group', id: string, name: string } | null, user?: { __typename?: 'User', id: string, name: string, email: string } | null } | null> | null } | null } | null, group?: { __typename?: 'Group', id: string, name: string, global?: boolean | null, description?: string | null } | null } | null> | null } | null> | null, onboardingChecklist?: { __typename?: 'OnboardingChecklist', dismissed?: boolean | null, status?: OnboardingChecklistState | null } | null, invites?: Array<{ __typename?: 'Invite', id: string, email?: string | null } | null> | null, roles?: { __typename?: 'Roles', admin?: boolean | null } | null, groups?: Array<{ __typename?: 'Group', id: string, name: string, global?: boolean | null, description?: string | null } | null> | null, impersonationPolicy?: { __typename?: 'ImpersonationPolicy', id: string, bindings?: Array<{ __typename?: 'ImpersonationPolicyBinding', id: string, group?: { __typename?: 'Group', id: string, name: string } | null, user?: { __typename?: 'User', id: string, name: string, email: string } | null } | null> | null } | null } | null, configuration?: { __typename?: 'PluralConfiguration', stripeConnectId?: string | null, stripePublishableKey?: string | null, registry?: string | null, gitCommit?: string | null } | null };
+export type MeQuery = { __typename?: 'RootQueryType', me?: { __typename?: 'User', gate?: AuthGate | null, mfaEnabled?: boolean | null, demoing?: boolean | null, loginMethod?: LoginMethod | null, hasInstallations?: boolean | null, hasShell?: boolean | null, id: string, name: string, email: string, avatar?: string | null, provider?: Provider | null, demoed?: boolean | null, onboarding?: OnboardingState | null, emailConfirmed?: boolean | null, emailConfirmBy?: Date | null, backgroundColor?: string | null, serviceAccount?: boolean | null, mfaDevices?: Array<{ __typename?: 'MfaDevice', id: string, type: MfaDeviceType, name?: string | null, lastUsedAt?: Date | null } | null> | null, account: { __typename?: 'Account', id: string, name?: string | null, billingCustomerId?: string | null, backgroundColor?: string | null, userCount?: string | null, trialed?: boolean | null, enforceDomainMappings?: boolean | null, enforceGoogleAuth?: boolean | null, enforceMfa?: boolean | null, rootUser?: { __typename?: 'User', id: string, name: string, email: string } | null, domainMappings?: Array<{ __typename?: 'DomainMapping', id: string, domain: string, enableSso?: boolean | null, verified?: boolean | null, verificationToken?: string | null, verificationRecord?: string | null } | null> | null }, publisher?: { __typename?: 'Publisher', billingAccountId?: string | null, id?: string | null, name: string, phone?: string | null, avatar?: string | null, description?: string | null, backgroundColor?: string | null, owner?: { __typename?: 'User', id: string, name: string, email: string, avatar?: string | null, provider?: Provider | null, demoed?: boolean | null, onboarding?: OnboardingState | null, emailConfirmed?: boolean | null, emailConfirmBy?: Date | null, backgroundColor?: string | null, serviceAccount?: boolean | null, hasInstallations?: boolean | null, hasShell?: boolean | null, onboardingChecklist?: { __typename?: 'OnboardingChecklist', dismissed?: boolean | null, status?: OnboardingChecklistState | null } | null, invites?: Array<{ __typename?: 'Invite', id: string, email?: string | null } | null> | null, roles?: { __typename?: 'Roles', admin?: boolean | null } | null, groups?: Array<{ __typename?: 'Group', id: string, name: string, global?: boolean | null, description?: string | null } | null> | null, impersonationPolicy?: { __typename?: 'ImpersonationPolicy', id: string, bindings?: Array<{ __typename?: 'ImpersonationPolicyBinding', id: string, group?: { __typename?: 'Group', id: string, name: string } | null, user?: { __typename?: 'User', id: string, name: string, email: string } | null } | null> | null } | null } | null, address?: { __typename?: 'Address', line1?: string | null, line2?: string | null, city?: string | null, country?: string | null, state?: string | null, zip?: string | null } | null } | null, boundRoles?: Array<{ __typename?: 'Role', id: string, name: string, description?: string | null, repositories?: Array<string | null> | null, permissions?: Array<Permission | null> | null, roleBindings?: Array<{ __typename?: 'RoleBinding', id: string, user?: { __typename?: 'User', id: string, name: string, email: string, avatar?: string | null, provider?: Provider | null, demoed?: boolean | null, onboarding?: OnboardingState | null, emailConfirmed?: boolean | null, emailConfirmBy?: Date | null, backgroundColor?: string | null, serviceAccount?: boolean | null, hasInstallations?: boolean | null, hasShell?: boolean | null, onboardingChecklist?: { __typename?: 'OnboardingChecklist', dismissed?: boolean | null, status?: OnboardingChecklistState | null } | null, invites?: Array<{ __typename?: 'Invite', id: string, email?: string | null } | null> | null, roles?: { __typename?: 'Roles', admin?: boolean | null } | null, groups?: Array<{ __typename?: 'Group', id: string, name: string, global?: boolean | null, description?: string | null } | null> | null, impersonationPolicy?: { __typename?: 'ImpersonationPolicy', id: string, bindings?: Array<{ __typename?: 'ImpersonationPolicyBinding', id: string, group?: { __typename?: 'Group', id: string, name: string } | null, user?: { __typename?: 'User', id: string, name: string, email: string } | null } | null> | null } | null } | null, group?: { __typename?: 'Group', id: string, name: string, global?: boolean | null, description?: string | null } | null } | null> | null } | null> | null, onboardingChecklist?: { __typename?: 'OnboardingChecklist', dismissed?: boolean | null, status?: OnboardingChecklistState | null } | null, invites?: Array<{ __typename?: 'Invite', id: string, email?: string | null } | null> | null, roles?: { __typename?: 'Roles', admin?: boolean | null } | null, groups?: Array<{ __typename?: 'Group', id: string, name: string, global?: boolean | null, description?: string | null } | null> | null, impersonationPolicy?: { __typename?: 'ImpersonationPolicy', id: string, bindings?: Array<{ __typename?: 'ImpersonationPolicyBinding', id: string, group?: { __typename?: 'Group', id: string, name: string } | null, user?: { __typename?: 'User', id: string, name: string, email: string } | null } | null> | null } | null } | null, configuration?: { __typename?: 'PluralConfiguration', stripeConnectId?: string | null, stripePublishableKey?: string | null, registry?: string | null, gitCommit?: string | null } | null };
 
 export type GetLoginMethodQueryVariables = Exact<{
   email: Scalars['String']['input'];
@@ -6553,6 +6682,69 @@ export type DevLoginMutationVariables = Exact<{ [key: string]: never; }>;
 
 
 export type DevLoginMutation = { __typename?: 'RootMutationType', deviceLogin?: { __typename?: 'DeviceLogin', loginUrl: string, deviceToken: string } | null };
+
+export type MfaLoginChallengeFragment = { __typename?: 'MfaLoginChallenge', id: string, webauthn?: string | null, devices: Array<{ __typename?: 'MfaDevice', id: string, type: MfaDeviceType, name?: string | null, lastUsedAt?: Date | null }> };
+
+export type StartLoginMutationVariables = Exact<{
+  email: Scalars['String']['input'];
+  password: Scalars['String']['input'];
+  captcha: Scalars['String']['input'];
+}>;
+
+
+export type StartLoginMutation = { __typename?: 'RootMutationType', startLogin?: { __typename?: 'MfaLoginChallenge', id: string, webauthn?: string | null, devices: Array<{ __typename?: 'MfaDevice', id: string, type: MfaDeviceType, name?: string | null, lastUsedAt?: Date | null }> } | null };
+
+export type CompleteLoginMutationVariables = Exact<{
+  challengeId: Scalars['ID']['input'];
+  proof?: InputMaybe<MfaProofAttributes>;
+}>;
+
+
+export type CompleteLoginMutation = { __typename?: 'RootMutationType', completeLogin?: { __typename?: 'User', jwt?: string | null, refreshToken?: { __typename?: 'RefreshToken', token: string } | null } | null };
+
+export type MfaChallengeQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type MfaChallengeQuery = { __typename?: 'RootQueryType', mfaChallenge?: { __typename?: 'MfaLoginChallenge', id: string, webauthn?: string | null, devices: Array<{ __typename?: 'MfaDevice', id: string, type: MfaDeviceType, name?: string | null, lastUsedAt?: Date | null }> } | null };
+
+export type ResendEmailVerificationMutationVariables = Exact<{ [key: string]: never; }>;
+
+
+export type ResendEmailVerificationMutation = { __typename?: 'RootMutationType', resendEmailVerification?: boolean | null };
+
+export type CreateTotpDeviceMutationVariables = Exact<{
+  name?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type CreateTotpDeviceMutation = { __typename?: 'RootMutationType', createTotpDevice?: { __typename?: 'TotpEnrollment', secret: string, uri: string, device: { __typename?: 'MfaDevice', id: string, type: MfaDeviceType, name?: string | null, lastUsedAt?: Date | null } } | null };
+
+export type ConfirmTotpDeviceMutationVariables = Exact<{
+  id: Scalars['ID']['input'];
+  code: Scalars['String']['input'];
+}>;
+
+
+export type ConfirmTotpDeviceMutation = { __typename?: 'RootMutationType', confirmTotpDevice?: { __typename?: 'MfaDevice', id: string, type: MfaDeviceType, name?: string | null, lastUsedAt?: Date | null } | null };
+
+export type BeginWebauthnRegistrationMutationVariables = Exact<{ [key: string]: never; }>;
+
+
+export type BeginWebauthnRegistrationMutation = { __typename?: 'RootMutationType', beginWebauthnRegistration?: { __typename?: 'WebauthnRegistration', id: string, options: string } | null };
+
+export type FinishWebauthnRegistrationMutationVariables = Exact<{
+  attributes: WebauthnRegistrationAttributes;
+}>;
+
+
+export type FinishWebauthnRegistrationMutation = { __typename?: 'RootMutationType', finishWebauthnRegistration?: { __typename?: 'MfaDevice', id: string, type: MfaDeviceType, name?: string | null, lastUsedAt?: Date | null } | null };
+
+export type DeleteMfaDeviceMutationVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type DeleteMfaDeviceMutation = { __typename?: 'RootMutationType', deleteMfaDevice?: { __typename?: 'MfaDevice', id: string } | null };
 
 export type LoginMutationVariables = Exact<{
   email: Scalars['String']['input'];
@@ -7571,6 +7763,7 @@ export const AccountFragmentDoc = gql`
   trialed
   enforceDomainMappings
   enforceGoogleAuth
+  enforceMfa
 }
     `;
 export const InviteFragmentDoc = gql`
@@ -8270,6 +8463,23 @@ export const EabCredentialFragmentDoc = gql`
   insertedAt
 }
     `;
+export const MfaDeviceFragmentDoc = gql`
+    fragment MfaDevice on MfaDevice {
+  id
+  type
+  name
+  lastUsedAt
+}
+    `;
+export const MfaLoginChallengeFragmentDoc = gql`
+    fragment MfaLoginChallenge on MfaLoginChallenge {
+  id
+  webauthn
+  devices {
+    ...MfaDevice
+  }
+}
+    ${MfaDeviceFragmentDoc}`;
 export const VersionTagFragmentDoc = gql`
     fragment VersionTag on VersionTag {
   id
@@ -12487,6 +12697,11 @@ export const MeDocument = gql`
     query Me {
   me {
     ...User
+    gate
+    mfaEnabled
+    mfaDevices {
+      ...MfaDevice
+    }
     demoing
     loginMethod
     hasInstallations
@@ -12518,6 +12733,7 @@ export const MeDocument = gql`
   }
 }
     ${UserFragmentDoc}
+${MfaDeviceFragmentDoc}
 ${AccountFragmentDoc}
 ${DomainMappingFragmentDoc}
 ${PublisherFragmentDoc}
@@ -12771,6 +12987,320 @@ export function useDevLoginMutation(baseOptions?: Apollo.MutationHookOptions<Dev
 export type DevLoginMutationHookResult = ReturnType<typeof useDevLoginMutation>;
 export type DevLoginMutationResult = Apollo.MutationResult<DevLoginMutation>;
 export type DevLoginMutationOptions = Apollo.BaseMutationOptions<DevLoginMutation, DevLoginMutationVariables>;
+export const StartLoginDocument = gql`
+    mutation StartLogin($email: String!, $password: String!, $captcha: String!) {
+  startLogin(email: $email, password: $password, captcha: $captcha) {
+    ...MfaLoginChallenge
+  }
+}
+    ${MfaLoginChallengeFragmentDoc}`;
+export type StartLoginMutationFn = Apollo.MutationFunction<StartLoginMutation, StartLoginMutationVariables>;
+
+/**
+ * __useStartLoginMutation__
+ *
+ * To run a mutation, you first call `useStartLoginMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useStartLoginMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [startLoginMutation, { data, loading, error }] = useStartLoginMutation({
+ *   variables: {
+ *      email: // value for 'email'
+ *      password: // value for 'password'
+ *      captcha: // value for 'captcha'
+ *   },
+ * });
+ */
+export function useStartLoginMutation(baseOptions?: Apollo.MutationHookOptions<StartLoginMutation, StartLoginMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<StartLoginMutation, StartLoginMutationVariables>(StartLoginDocument, options);
+      }
+export type StartLoginMutationHookResult = ReturnType<typeof useStartLoginMutation>;
+export type StartLoginMutationResult = Apollo.MutationResult<StartLoginMutation>;
+export type StartLoginMutationOptions = Apollo.BaseMutationOptions<StartLoginMutation, StartLoginMutationVariables>;
+export const CompleteLoginDocument = gql`
+    mutation CompleteLogin($challengeId: ID!, $proof: MfaProofAttributes) {
+  completeLogin(challengeId: $challengeId, proof: $proof) {
+    jwt
+    refreshToken {
+      token
+    }
+  }
+}
+    `;
+export type CompleteLoginMutationFn = Apollo.MutationFunction<CompleteLoginMutation, CompleteLoginMutationVariables>;
+
+/**
+ * __useCompleteLoginMutation__
+ *
+ * To run a mutation, you first call `useCompleteLoginMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useCompleteLoginMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [completeLoginMutation, { data, loading, error }] = useCompleteLoginMutation({
+ *   variables: {
+ *      challengeId: // value for 'challengeId'
+ *      proof: // value for 'proof'
+ *   },
+ * });
+ */
+export function useCompleteLoginMutation(baseOptions?: Apollo.MutationHookOptions<CompleteLoginMutation, CompleteLoginMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<CompleteLoginMutation, CompleteLoginMutationVariables>(CompleteLoginDocument, options);
+      }
+export type CompleteLoginMutationHookResult = ReturnType<typeof useCompleteLoginMutation>;
+export type CompleteLoginMutationResult = Apollo.MutationResult<CompleteLoginMutation>;
+export type CompleteLoginMutationOptions = Apollo.BaseMutationOptions<CompleteLoginMutation, CompleteLoginMutationVariables>;
+export const MfaChallengeDocument = gql`
+    query MfaChallenge {
+  mfaChallenge {
+    ...MfaLoginChallenge
+  }
+}
+    ${MfaLoginChallengeFragmentDoc}`;
+
+/**
+ * __useMfaChallengeQuery__
+ *
+ * To run a query within a React component, call `useMfaChallengeQuery` and pass it any options that fit your needs.
+ * When your component renders, `useMfaChallengeQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useMfaChallengeQuery({
+ *   variables: {
+ *   },
+ * });
+ */
+export function useMfaChallengeQuery(baseOptions?: Apollo.QueryHookOptions<MfaChallengeQuery, MfaChallengeQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<MfaChallengeQuery, MfaChallengeQueryVariables>(MfaChallengeDocument, options);
+      }
+export function useMfaChallengeLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<MfaChallengeQuery, MfaChallengeQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<MfaChallengeQuery, MfaChallengeQueryVariables>(MfaChallengeDocument, options);
+        }
+// @ts-ignore
+export function useMfaChallengeSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<MfaChallengeQuery, MfaChallengeQueryVariables>): Apollo.UseSuspenseQueryResult<MfaChallengeQuery, MfaChallengeQueryVariables>;
+export function useMfaChallengeSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<MfaChallengeQuery, MfaChallengeQueryVariables>): Apollo.UseSuspenseQueryResult<MfaChallengeQuery | undefined, MfaChallengeQueryVariables>;
+export function useMfaChallengeSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<MfaChallengeQuery, MfaChallengeQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<MfaChallengeQuery, MfaChallengeQueryVariables>(MfaChallengeDocument, options);
+        }
+export type MfaChallengeQueryHookResult = ReturnType<typeof useMfaChallengeQuery>;
+export type MfaChallengeLazyQueryHookResult = ReturnType<typeof useMfaChallengeLazyQuery>;
+export type MfaChallengeSuspenseQueryHookResult = ReturnType<typeof useMfaChallengeSuspenseQuery>;
+export type MfaChallengeQueryResult = Apollo.QueryResult<MfaChallengeQuery, MfaChallengeQueryVariables>;
+export const ResendEmailVerificationDocument = gql`
+    mutation ResendEmailVerification {
+  resendEmailVerification
+}
+    `;
+export type ResendEmailVerificationMutationFn = Apollo.MutationFunction<ResendEmailVerificationMutation, ResendEmailVerificationMutationVariables>;
+
+/**
+ * __useResendEmailVerificationMutation__
+ *
+ * To run a mutation, you first call `useResendEmailVerificationMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useResendEmailVerificationMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [resendEmailVerificationMutation, { data, loading, error }] = useResendEmailVerificationMutation({
+ *   variables: {
+ *   },
+ * });
+ */
+export function useResendEmailVerificationMutation(baseOptions?: Apollo.MutationHookOptions<ResendEmailVerificationMutation, ResendEmailVerificationMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<ResendEmailVerificationMutation, ResendEmailVerificationMutationVariables>(ResendEmailVerificationDocument, options);
+      }
+export type ResendEmailVerificationMutationHookResult = ReturnType<typeof useResendEmailVerificationMutation>;
+export type ResendEmailVerificationMutationResult = Apollo.MutationResult<ResendEmailVerificationMutation>;
+export type ResendEmailVerificationMutationOptions = Apollo.BaseMutationOptions<ResendEmailVerificationMutation, ResendEmailVerificationMutationVariables>;
+export const CreateTotpDeviceDocument = gql`
+    mutation CreateTotpDevice($name: String) {
+  createTotpDevice(name: $name) {
+    secret
+    uri
+    device {
+      ...MfaDevice
+    }
+  }
+}
+    ${MfaDeviceFragmentDoc}`;
+export type CreateTotpDeviceMutationFn = Apollo.MutationFunction<CreateTotpDeviceMutation, CreateTotpDeviceMutationVariables>;
+
+/**
+ * __useCreateTotpDeviceMutation__
+ *
+ * To run a mutation, you first call `useCreateTotpDeviceMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useCreateTotpDeviceMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [createTotpDeviceMutation, { data, loading, error }] = useCreateTotpDeviceMutation({
+ *   variables: {
+ *      name: // value for 'name'
+ *   },
+ * });
+ */
+export function useCreateTotpDeviceMutation(baseOptions?: Apollo.MutationHookOptions<CreateTotpDeviceMutation, CreateTotpDeviceMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<CreateTotpDeviceMutation, CreateTotpDeviceMutationVariables>(CreateTotpDeviceDocument, options);
+      }
+export type CreateTotpDeviceMutationHookResult = ReturnType<typeof useCreateTotpDeviceMutation>;
+export type CreateTotpDeviceMutationResult = Apollo.MutationResult<CreateTotpDeviceMutation>;
+export type CreateTotpDeviceMutationOptions = Apollo.BaseMutationOptions<CreateTotpDeviceMutation, CreateTotpDeviceMutationVariables>;
+export const ConfirmTotpDeviceDocument = gql`
+    mutation ConfirmTotpDevice($id: ID!, $code: String!) {
+  confirmTotpDevice(id: $id, code: $code) {
+    ...MfaDevice
+  }
+}
+    ${MfaDeviceFragmentDoc}`;
+export type ConfirmTotpDeviceMutationFn = Apollo.MutationFunction<ConfirmTotpDeviceMutation, ConfirmTotpDeviceMutationVariables>;
+
+/**
+ * __useConfirmTotpDeviceMutation__
+ *
+ * To run a mutation, you first call `useConfirmTotpDeviceMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useConfirmTotpDeviceMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [confirmTotpDeviceMutation, { data, loading, error }] = useConfirmTotpDeviceMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      code: // value for 'code'
+ *   },
+ * });
+ */
+export function useConfirmTotpDeviceMutation(baseOptions?: Apollo.MutationHookOptions<ConfirmTotpDeviceMutation, ConfirmTotpDeviceMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<ConfirmTotpDeviceMutation, ConfirmTotpDeviceMutationVariables>(ConfirmTotpDeviceDocument, options);
+      }
+export type ConfirmTotpDeviceMutationHookResult = ReturnType<typeof useConfirmTotpDeviceMutation>;
+export type ConfirmTotpDeviceMutationResult = Apollo.MutationResult<ConfirmTotpDeviceMutation>;
+export type ConfirmTotpDeviceMutationOptions = Apollo.BaseMutationOptions<ConfirmTotpDeviceMutation, ConfirmTotpDeviceMutationVariables>;
+export const BeginWebauthnRegistrationDocument = gql`
+    mutation BeginWebauthnRegistration {
+  beginWebauthnRegistration {
+    id
+    options
+  }
+}
+    `;
+export type BeginWebauthnRegistrationMutationFn = Apollo.MutationFunction<BeginWebauthnRegistrationMutation, BeginWebauthnRegistrationMutationVariables>;
+
+/**
+ * __useBeginWebauthnRegistrationMutation__
+ *
+ * To run a mutation, you first call `useBeginWebauthnRegistrationMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useBeginWebauthnRegistrationMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [beginWebauthnRegistrationMutation, { data, loading, error }] = useBeginWebauthnRegistrationMutation({
+ *   variables: {
+ *   },
+ * });
+ */
+export function useBeginWebauthnRegistrationMutation(baseOptions?: Apollo.MutationHookOptions<BeginWebauthnRegistrationMutation, BeginWebauthnRegistrationMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<BeginWebauthnRegistrationMutation, BeginWebauthnRegistrationMutationVariables>(BeginWebauthnRegistrationDocument, options);
+      }
+export type BeginWebauthnRegistrationMutationHookResult = ReturnType<typeof useBeginWebauthnRegistrationMutation>;
+export type BeginWebauthnRegistrationMutationResult = Apollo.MutationResult<BeginWebauthnRegistrationMutation>;
+export type BeginWebauthnRegistrationMutationOptions = Apollo.BaseMutationOptions<BeginWebauthnRegistrationMutation, BeginWebauthnRegistrationMutationVariables>;
+export const FinishWebauthnRegistrationDocument = gql`
+    mutation FinishWebauthnRegistration($attributes: WebauthnRegistrationAttributes!) {
+  finishWebauthnRegistration(attributes: $attributes) {
+    ...MfaDevice
+  }
+}
+    ${MfaDeviceFragmentDoc}`;
+export type FinishWebauthnRegistrationMutationFn = Apollo.MutationFunction<FinishWebauthnRegistrationMutation, FinishWebauthnRegistrationMutationVariables>;
+
+/**
+ * __useFinishWebauthnRegistrationMutation__
+ *
+ * To run a mutation, you first call `useFinishWebauthnRegistrationMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useFinishWebauthnRegistrationMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [finishWebauthnRegistrationMutation, { data, loading, error }] = useFinishWebauthnRegistrationMutation({
+ *   variables: {
+ *      attributes: // value for 'attributes'
+ *   },
+ * });
+ */
+export function useFinishWebauthnRegistrationMutation(baseOptions?: Apollo.MutationHookOptions<FinishWebauthnRegistrationMutation, FinishWebauthnRegistrationMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<FinishWebauthnRegistrationMutation, FinishWebauthnRegistrationMutationVariables>(FinishWebauthnRegistrationDocument, options);
+      }
+export type FinishWebauthnRegistrationMutationHookResult = ReturnType<typeof useFinishWebauthnRegistrationMutation>;
+export type FinishWebauthnRegistrationMutationResult = Apollo.MutationResult<FinishWebauthnRegistrationMutation>;
+export type FinishWebauthnRegistrationMutationOptions = Apollo.BaseMutationOptions<FinishWebauthnRegistrationMutation, FinishWebauthnRegistrationMutationVariables>;
+export const DeleteMfaDeviceDocument = gql`
+    mutation DeleteMfaDevice($id: ID!) {
+  deleteMfaDevice(id: $id) {
+    id
+  }
+}
+    `;
+export type DeleteMfaDeviceMutationFn = Apollo.MutationFunction<DeleteMfaDeviceMutation, DeleteMfaDeviceMutationVariables>;
+
+/**
+ * __useDeleteMfaDeviceMutation__
+ *
+ * To run a mutation, you first call `useDeleteMfaDeviceMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useDeleteMfaDeviceMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [deleteMfaDeviceMutation, { data, loading, error }] = useDeleteMfaDeviceMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useDeleteMfaDeviceMutation(baseOptions?: Apollo.MutationHookOptions<DeleteMfaDeviceMutation, DeleteMfaDeviceMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<DeleteMfaDeviceMutation, DeleteMfaDeviceMutationVariables>(DeleteMfaDeviceDocument, options);
+      }
+export type DeleteMfaDeviceMutationHookResult = ReturnType<typeof useDeleteMfaDeviceMutation>;
+export type DeleteMfaDeviceMutationResult = Apollo.MutationResult<DeleteMfaDeviceMutation>;
+export type DeleteMfaDeviceMutationOptions = Apollo.BaseMutationOptions<DeleteMfaDeviceMutation, DeleteMfaDeviceMutationVariables>;
 export const LoginDocument = gql`
     mutation Login($email: String!, $password: String!, $captcha: String!) {
   login(email: $email, password: $password, captcha: $captcha) {
@@ -13725,6 +14255,7 @@ export const namedOperations = {
     ListTokens: 'ListTokens',
     ListKeys: 'ListKeys',
     GetEabCredential: 'GetEabCredential',
+    MfaChallenge: 'MfaChallenge',
     Refresh: 'Refresh',
     LoginMethod: 'LoginMethod',
     DeviceLoginRequest: 'DeviceLoginRequest',
@@ -13794,6 +14325,14 @@ export const namedOperations = {
     UpdateStep: 'UpdateStep',
     PublishLogs: 'PublishLogs',
     DevLogin: 'DevLogin',
+    StartLogin: 'StartLogin',
+    CompleteLogin: 'CompleteLogin',
+    ResendEmailVerification: 'ResendEmailVerification',
+    CreateTotpDevice: 'CreateTotpDevice',
+    ConfirmTotpDevice: 'ConfirmTotpDevice',
+    BeginWebauthnRegistration: 'BeginWebauthnRegistration',
+    FinishWebauthnRegistration: 'FinishWebauthnRegistration',
+    DeleteMfaDevice: 'DeleteMfaDevice',
     Login: 'Login',
     Logout: 'Logout',
     CreateServiceAccount: 'CreateServiceAccount',
@@ -13902,6 +14441,7 @@ export const namedOperations = {
     Upgrade: 'Upgrade',
     DeferredUpdate: 'DeferredUpdate',
     Account: 'Account',
+    MfaDevice: 'MfaDevice',
     Group: 'Group',
     User: 'User',
     ImpersonationPolicy: 'ImpersonationPolicy',
@@ -13915,6 +14455,7 @@ export const namedOperations = {
     Webhook: 'Webhook',
     PublicKey: 'PublicKey',
     EabCredential: 'EabCredential',
+    MfaLoginChallenge: 'MfaLoginChallenge',
     VersionTag: 'VersionTag',
     Version: 'Version'
   }

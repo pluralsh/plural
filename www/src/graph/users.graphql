@@ -7,6 +7,14 @@ fragment Account on Account {
   trialed
   enforceDomainMappings
   enforceGoogleAuth
+  enforceMfa
+}
+
+fragment MfaDevice on MfaDevice {
+  id
+  type
+  name
+  lastUsedAt
 }
 
 fragment Group on Group {
@@ -158,6 +166,11 @@ fragment EabCredential on EabCredential {
 query Me {
   me {
     ...User
+    gate
+    mfaEnabled
+    mfaDevices {
+      ...MfaDevice
+    }
     demoing
     loginMethod
     hasInstallations
@@ -226,6 +239,76 @@ mutation DevLogin {
   deviceLogin {
     loginUrl
     deviceToken
+  }
+}
+
+fragment MfaLoginChallenge on MfaLoginChallenge {
+  id
+  webauthn
+  devices {
+    ...MfaDevice
+  }
+}
+
+mutation StartLogin($email: String!, $password: String!, $captcha: String!) {
+  startLogin(email: $email, password: $password, captcha: $captcha) {
+    ...MfaLoginChallenge
+  }
+}
+
+mutation CompleteLogin($challengeId: ID!, $proof: MfaProofAttributes) {
+  completeLogin(challengeId: $challengeId, proof: $proof) {
+    jwt
+    refreshToken {
+      token
+    }
+  }
+}
+
+query MfaChallenge {
+  mfaChallenge {
+    ...MfaLoginChallenge
+  }
+}
+
+mutation ResendEmailVerification {
+  resendEmailVerification
+}
+
+mutation CreateTotpDevice($name: String) {
+  createTotpDevice(name: $name) {
+    secret
+    uri
+    device {
+      ...MfaDevice
+    }
+  }
+}
+
+mutation ConfirmTotpDevice($id: ID!, $code: String!) {
+  confirmTotpDevice(id: $id, code: $code) {
+    ...MfaDevice
+  }
+}
+
+mutation BeginWebauthnRegistration {
+  beginWebauthnRegistration {
+    id
+    options
+  }
+}
+
+mutation FinishWebauthnRegistration(
+  $attributes: WebauthnRegistrationAttributes!
+) {
+  finishWebauthnRegistration(attributes: $attributes) {
+    ...MfaDevice
+  }
+}
+
+mutation DeleteMfaDevice($id: ID!) {
+  deleteMfaDevice(id: $id) {
+    id
   }
 }
 

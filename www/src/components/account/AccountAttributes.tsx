@@ -40,6 +40,10 @@ const ENFORCE_GOOGLE_TOOLTIP =
   'Enforcement requires a verified domain with SSO enabled and is paused if no such domain remains. ' +
   'Service accounts are unaffected.'
 
+const ENFORCE_MFA_TOOLTIP =
+  'When enabled, every user in this account must register an mfa device before using Plural, including users who log in with Google or SSO. ' +
+  'Users without a device are sent through setup on their next request. Service accounts are unaffected.'
+
 const ENFORCE_DOMAINS_TOOLTIP =
   'When enabled, only users whose email is on one of your verified domains can log in to this account. ' +
   'Anyone else in the account, including users who joined through invites, is locked out until this is disabled. ' +
@@ -206,6 +210,7 @@ export function AccountAttributes() {
   // or toggling enforcement is reflected immediately
   const enforceDomainMappings = !!user.account?.enforceDomainMappings
   const enforceGoogleAuth = !!user.account?.enforceGoogleAuth
+  const enforceMfa = !!user.account?.enforceMfa
   const canEnforceDomains = !!user.account?.domainMappings?.some(
     (mapping) => mapping?.verified && mapping?.enableSso
   )
@@ -254,6 +259,11 @@ export function AccountAttributes() {
   const setEnforceGoogle = (enforce: boolean) =>
     enforceMutation({
       variables: { attributes: { enforceGoogleAuth: enforce } },
+    }).catch(() => undefined)
+
+  const setEnforceMfa = (enforce: boolean) =>
+    enforceMutation({
+      variables: { attributes: { enforceMfa: enforce } },
     }).catch(() => undefined)
 
   function handleAddDomain() {
@@ -408,6 +418,19 @@ export function AccountAttributes() {
             <InfoTooltip label={ENFORCE_GOOGLE_TOOLTIP} />
           </Flex>
         )}
+        <Flex
+          alignItems="center"
+          gap="xxsmall"
+        >
+          <Switch
+            checked={enforceMfa}
+            disabled={!canEdit || enforceLoading}
+            onChange={(checked) => setEnforceMfa(checked)}
+          >
+            Require multi-factor authentication
+          </Switch>
+          <InfoTooltip label={ENFORCE_MFA_TOOLTIP} />
+        </Flex>
         {enforceError && (
           <GqlError
             error={enforceError}

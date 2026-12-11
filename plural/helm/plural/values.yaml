@@ -191,6 +191,10 @@ crons:
   cronModule: Prune.ResetTokens
   crontab: "20 * * * *"
   envVars: []
+- cronName: plrl-prune-mfa
+  cronModule: Prune.Mfa
+  crontab: "25 * * * *"
+  envVars: []
 - cronName: plrl-prune-queues
   cronModule: Prune.Queues
   crontab: "15 */3 * * *"

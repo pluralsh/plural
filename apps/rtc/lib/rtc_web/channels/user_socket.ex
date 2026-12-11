@@ -23,7 +23,7 @@ defmodule RtcWeb.UserSocket do
 
   def build_context(params) do
     with {:ok, token} <- fetch_token(params),
-         {:ok, current_user, _claims} = resource_from_token(token) do
+         {:ok, %{gate: :ok} = current_user, _claims} <- resource_from_token(token) do
       {:ok, %{current_user: current_user}}
     end
   end

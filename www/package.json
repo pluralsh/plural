@@ -57,6 +57,7 @@
     "phoenix": "1.8.9",
     "pluralsh-absinthe-socket-apollo-link": "0.2.0",
     "prop-types": "15.8.1",
+    "qrcode.react": "^4.2.0",
     "query-string": "8.1.0",
     "react": "19.3.1",
     "react-copy-to-clipboard": "5.1.1",

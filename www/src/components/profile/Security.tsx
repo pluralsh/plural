@@ -7,6 +7,14 @@ import {
 } from '@pluralsh/design-system'
 import { createElement, useContext, useState } from 'react'
 
+import {
+  MeDocument,
+  MfaDeviceType,
+  useDeleteMfaDeviceMutation,
+} from '../../generated/graphql'
+import { MfaEnroll } from '../mfa/MfaEnroll'
+import { GqlError } from '../utils/Alert'
+
 import styled, { useTheme } from 'styled-components'
 
 import { METHOD_ICONS } from '../users/utils'
@@ -205,6 +213,86 @@ function LoginMethods() {
   )
 }
 
+function MfaDevices() {
+  const theme = useTheme()
+  const me = useContext(CurrentUserContext)
+  const [adding, setAdding] = useState(false)
+  const [remove, { loading, error }] = useDeleteMfaDeviceMutation({
+    refetchQueries: [MeDocument],
+  })
+  const devices = (me.mfaDevices ?? []).filter(
+    (d): d is NonNullable<typeof d> => !!d
+  )
+
+  return (
+    <div
+      css={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: theme.spacing.small,
+      }}
+    >
+      {error && (
+        <GqlError
+          error={error}
+          header="Could not remove device"
+        />
+      )}
+      {devices.length === 0 && !adding && (
+        <Body2P $color="text-light">No devices registered.</Body2P>
+      )}
+      {devices.map((device) => (
+        <div
+          key={device.id}
+          css={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: theme.spacing.small,
+          }}
+        >
+          <div css={{ flexGrow: 1 }}>
+            <Body2BoldP>{device.name}</Body2BoldP>
+            <Body2P $color="text-light">
+              {device.type === MfaDeviceType.Totp
+                ? 'Authenticator app'
+                : 'Security key'}
+            </Body2P>
+          </div>
+          <Button
+            secondary
+            small
+            destructive
+            loading={loading}
+            onClick={() =>
+              remove({ variables: { id: device.id } }).catch(() => undefined)
+            }
+          >
+            Remove
+          </Button>
+        </div>
+      ))}
+      {adding ? (
+        <MfaEnroll
+          onDone={() => {
+            setAdding(false)
+            window.location.reload()
+          }}
+          onCancel={() => setAdding(false)}
+        />
+      ) : (
+        <div>
+          <Button
+            secondary
+            onClick={() => setAdding(true)}
+          >
+            Add device
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function Security() {
   const theme = useTheme()
   const [pass, setPass] = useState(false)
@@ -231,6 +319,12 @@ export function Security() {
           description="Choose one method to login with."
         >
           <LoginMethods />
+        </Section>
+        <Section
+          header="Multi-factor authentication"
+          description="Authenticator apps and security keys used as a second factor when you log in."
+        >
+          <MfaDevices />
         </Section>
       </SubpageCard>
     </div>

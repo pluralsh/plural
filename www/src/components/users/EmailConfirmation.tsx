@@ -26,7 +26,7 @@ export function EmailConfirmed() {
     variables: { id, attributes: {} },
     onCompleted: () => {
       setTimeout(() => {
-        navigate(`/account/edit?${FROM_EMAIL_CONFIRMATION_KEY}=true`)
+        navigate(`/account/login-security?${FROM_EMAIL_CONFIRMATION_KEY}=true`)
       }, 2000)
     },
   })

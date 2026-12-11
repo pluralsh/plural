@@ -200,7 +200,7 @@ defmodule GraphQl.Resolvers.User do
 
   def passwordless_login(%{token: token}, _) do
     Users.passwordless_login(token)
-    |> with_jwt()
+    |> with_jwt(provider: true)
   end
 
   def poll_login_token(%{token: token}, _) do
@@ -337,12 +337,24 @@ defmodule GraphQl.Resolvers.User do
 
   def with_jwt(res, opts \\ [])
   def with_jwt({:ok, user}, opts) do
+    {claims, opts} = session_claims(user, opts)
+
     with {:ok, user} <- maybe_ensure_refresh_token(user, opts),
-         {:ok, token, _} <- Core.Guardian.encode_and_sign(user) do
+         {:ok, token, _} <- Core.Guardian.encode_and_sign(user, claims) do
       {:ok, %{user | jwt: token}}
     end
   end
   def with_jwt(error, _), do: error
+
+  # Sessions that authenticated through a provider (google, sso, ...) skip the password flow, so when their account
+  # enforces mfa they get a restricted jwt that must be upgraded with `completeLogin`.  It can't be given a refresh
+  # token, as refreshing would otherwise mint an unrestricted session without the second factor.
+  defp session_claims(user, opts) do
+    case Keyword.get(opts, :provider, false) and Core.Gate.challenge_session?(user) do
+      true -> {%{"mfa" => "pending"}, Keyword.put(opts, :refresh, false)}
+      false -> {%{}, opts}
+    end
+  end
 
   # Impersonation must not mint refresh tokens: refresh only identifies the
   # service account and would outlive removal from the impersonation policy.

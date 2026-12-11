@@ -19,8 +19,10 @@ import styled, { useTheme } from 'styled-components'
 import {
   AcceptLoginDocument,
   LoginMethod,
+  MfaLoginChallengeFragment,
+  useCompleteLoginMutation,
   useLoginMethodLazyQuery,
-  useLoginMutation,
+  useStartLoginMutation,
   useOauthUrlsQuery,
   usePasswordlessLoginMutation,
 } from '../../generated/graphql'
@@ -41,6 +43,8 @@ import {
 
 import { getLocalReturnUrl } from './utils'
 import { isValidEmail } from '../../utils/email'
+
+import { MfaProofForm } from '../mfa/MfaProofForm'
 
 import { LabelledInput } from './LabelledInput'
 import { LOGIN_BREAKPOINT, LoginPortal } from './LoginPortal'
@@ -217,6 +221,7 @@ type LoginState =
   | 'CheckingEmail'
   | 'PwdLogin_CheckingPwd'
   | 'PwdLogin'
+  | 'MfaLogin'
   | 'PasswordlessLogin'
   | 'Signup'
 
@@ -225,6 +230,7 @@ const State = {
   CheckEmail: 'CheckEmail',
   CheckingEmail: 'CheckingEmail',
   PwdLogin: 'PwdLogin',
+  MfaLogin: 'MfaLogin',
   PwdLogin_CheckingPwd: 'PwdLogin_CheckingPwd',
   PasswordlessLogin: 'PasswordlessLogin',
   Signup: 'Signup',
@@ -316,12 +322,34 @@ function LoginInternal() {
     }
   }, [challenge, client, deviceToken, navigate])
 
+  const [mfaChallenge, setMfaChallenge] = useState<MfaLoginChallengeFragment>()
+
+  // second step of the login, answers the challenge opened by startLogin
+  const [
+    completeLoginMutation,
+    { loading: completeLoading, error: completeError },
+  ] = useCompleteLoginMutation({
+    client: authlessClient,
+    onCompleted: ({ completeLogin: user }) => {
+      setAuthFromUser(user)
+      completeLogin()
+    },
+  })
+
+  // first step, checks the password.  Users without mfa devices finish immediately, everyone else answers a challenge.
   const [loginMutation, { loading: loginMLoading, error: loginMError }] =
-    useLoginMutation({
+    useStartLoginMutation({
       client: authlessClient,
-      onCompleted: ({ login }) => {
-        setAuthFromUser(login)
-        completeLogin()
+      onCompleted: ({ startLogin }) => {
+        if (!startLogin) return
+        if (startLogin.devices.length === 0) {
+          completeLoginMutation({
+            variables: { challengeId: startLogin.id },
+          }).catch(() => undefined)
+        } else {
+          setMfaChallenge(startLogin)
+          setState(State.MfaLogin)
+        }
       },
     })
 
@@ -352,14 +380,19 @@ function LoginInternal() {
   })
 
   useEffect(() => {
-    if (state === State.PwdLogin_CheckingPwd && loginMError) {
+    if (
+      state === State.PwdLogin_CheckingPwd &&
+      (loginMError || completeError)
+    ) {
       setState(State.PwdLogin)
       setPassword('')
     }
-  }, [loginMError, state])
+  }, [loginMError, completeError, state])
   const passwordErrorMsg =
     loginMError?.message === 'invalid password' ? 'Invalid password' : undefined
-  const loginError = !passwordErrorMsg && loginMError
+  const loginError =
+    !passwordErrorMsg &&
+    (loginMError || (state !== State.MfaLogin && completeError))
 
   useEffect(() => {
     if (
@@ -456,7 +489,8 @@ function LoginInternal() {
     [disableSubmit, state, submitPasswordLogin]
   )
 
-  const loading = loginMethodLoading || loginMLoading || isVerifyingCaptcha
+  const loading =
+    loginMethodLoading || loginMLoading || completeLoading || isVerifyingCaptcha
 
   // This is to ensure that if both login token and login challenge are
   // available, user will not see the login view while oauth challenge
@@ -484,7 +518,35 @@ function LoginInternal() {
             <PasswordlessPending onLogin={completeLogin} />
           </div>
         )}
-        {state !== State.PasswordlessLogin && (
+        {state === State.MfaLogin && mfaChallenge && (
+          <Flex
+            direction="column"
+            gap="medium"
+          >
+            <Subtitle1H1 as="p">Two-factor authentication</Subtitle1H1>
+            <MfaProofForm
+              challenge={mfaChallenge}
+              loading={completeLoading}
+              error={completeError}
+              onSubmit={(proof) =>
+                completeLoginMutation({
+                  variables: { challengeId: mfaChallenge.id, proof },
+                }).catch(() => undefined)
+              }
+            />
+            <InlineLinkButtonSC
+              type="button"
+              onClick={() => {
+                setPassword('')
+                setMfaChallenge(undefined)
+                setState(State.PwdLogin)
+              }}
+            >
+              start over
+            </InlineLinkButtonSC>
+          </Flex>
+        )}
+        {state !== State.PasswordlessLogin && state !== State.MfaLogin && (
           <>
             <form onSubmit={onSubmit}>
               {loginError && (

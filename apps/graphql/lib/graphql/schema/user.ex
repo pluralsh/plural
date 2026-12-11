@@ -5,13 +5,22 @@ defmodule GraphQl.Schema.User do
   alias GraphQl.Resolvers.{
     User,
     Payments,
-    Account
+    Account,
+    Mfa
   }
   alias GraphQl.Middleware.{Authenticated, AllowJwt, RateLimit, Differentiate, CheckOrigin, Captcha}
 
   ecto_enum :notification_type, Schema.Notification.Type
   ecto_enum :reset_token_type, Schema.ResetToken.Type
   ecto_enum :login_method, Schema.User.LoginMethod
+  ecto_enum :mfa_device_type, Schema.MfaDevice.Type
+
+  @desc "what a session must still do before it can use the api"
+  enum :auth_gate do
+    value :verify_email, description: "confirm the email address on the account"
+    value :setup_mfa, description: "register an mfa device"
+    value :challenge_mfa, description: "complete the second factor for a session that signed in through a provider"
+  end
   ecto_enum :user_event_status, Schema.UserEvent.Status
   ecto_enum :onboarding_state, Schema.User.OnboardingStatus
   ecto_enum :onboarding_checklist_state, Schema.User.OnboardingChecklistStatus
@@ -109,6 +118,24 @@ defmodule GraphQl.Schema.User do
     field :email_confirm_by,     :datetime
     field :provider,             :provider
     field :roles,                :roles
+
+    @desc "what this session must still complete before it can use the api, null when it is unrestricted"
+    field :gate, :auth_gate, resolve: fn
+      %{gate: gate}, _, _ when gate not in [:ok, nil] -> {:ok, gate}
+      _, _, _ -> {:ok, nil}
+    end
+
+    @desc "whether you have registered an mfa device, only visible for yourself"
+    field :mfa_enabled, :boolean, resolve: fn
+      %{id: id, mfa_enabled: enabled}, _, %{context: %{current_user: %{id: id}}} -> {:ok, !!enabled}
+      _, _, _ -> {:ok, nil}
+    end
+
+    @desc "the mfa devices registered to you, only visible for yourself"
+    field :mfa_devices, list_of(:mfa_device), resolve: fn
+      %{id: id} = user, _, %{context: %{current_user: %{id: id}}} -> {:ok, Core.Services.Mfa.list_devices(user)}
+      _, _, _ -> {:ok, nil}
+    end
 
     @desc "the groups attached to this user, only fetch this when querying an individual user"
     field :groups,           list_of(:group), resolve: dataloader(User)
@@ -391,14 +418,67 @@ defmodule GraphQl.Schema.User do
   connection node_type: :persisted_token_audit
   connection node_type: :key_backup
 
+  object :mfa_device do
+    field :id,           non_null(:id)
+    field :type,         non_null(:mfa_device_type)
+    field :name,         :string
+    field :last_used_at, :datetime
+
+    timestamps()
+  end
+
+  @desc "a pending login that still needs a second factor, only handed out after a valid password"
+  object :mfa_login_challenge do
+    field :id,       non_null(:id)
+    field :devices,  non_null(list_of(non_null(:mfa_device))), description: "the registered devices that can answer this challenge, empty if the user has no mfa set up"
+    field :webauthn, :string, description: "json public key credential request options for navigator.credentials.get, if the user has a security key"
+  end
+
+  object :totp_enrollment do
+    field :device, non_null(:mfa_device)
+    field :secret, non_null(:string), description: "the base32 shared secret, for manual entry"
+    field :uri,    non_null(:string), description: "the otpauth uri to render as a qr code"
+  end
+
+  object :webauthn_registration do
+    field :id,      non_null(:id)
+    field :options, non_null(:string), description: "json public key credential creation options for navigator.credentials.create"
+  end
+
+  input_object :mfa_proof_attributes do
+    field :code,               :string, description: "a totp code"
+    field :credential_id,      :string, description: "base64url encoded webauthn assertion fields"
+    field :authenticator_data, :string
+    field :signature,          :string
+    field :client_data_json,   :string
+  end
+
+  input_object :webauthn_registration_attributes do
+    field :challenge_id,       non_null(:id)
+    field :name,               :string
+    field :attestation_object, non_null(:string), description: "base64url encoded"
+    field :client_data_json,   non_null(:string), description: "base64url encoded"
+  end
+
   object :user_queries do
     field :me, :user do
+      meta gate: :all
       middleware Authenticated, :external
       meta scopes: ~w(cluster.ping)
       resolve fn _, %{context: %{current_user: user}} -> {:ok, user} end
     end
 
+    @desc "opens an mfa challenge for a session that signed in through a provider and still owes a second factor"
+    field :mfa_challenge, :mfa_login_challenge do
+      middleware Authenticated
+      middleware RateLimit, limit: 10, time: 60_000
+      meta gate: [:challenge_mfa]
+
+      safe_resolve &Mfa.challenge/2
+    end
+
     field :refresh, :user do
+      meta gate: :all
       middleware AllowJwt
       arg :token, non_null(:string)
 
@@ -413,6 +493,7 @@ defmodule GraphQl.Schema.User do
     end
 
     field :login_method, :login_method_response do
+      meta gate: :all
       middleware RateLimit, limit: 10, time: 60_000
       arg :email, non_null(:string)
       arg :host,  :string
@@ -421,6 +502,7 @@ defmodule GraphQl.Schema.User do
     end
 
     field :reset_token, :reset_token do
+      meta gate: :all
       middleware RateLimit, limit: 10, time: 60_000
       arg :id, non_null(:id)
       safe_resolve &User.resolve_reset_token/2
@@ -526,7 +608,89 @@ defmodule GraphQl.Schema.User do
   end
 
   object :user_mutations do
+    @desc "first step of a password login, returns the mfa devices that can complete it once the password is verified"
+    field :start_login, :mfa_login_challenge do
+      meta gate: :all
+      middleware RateLimit, limit: 10, time: 60_000
+      middleware CheckOrigin
+
+      arg :email,    non_null(:string)
+      arg :password, non_null(:string)
+      arg :captcha,  non_null(:string)
+
+      middleware Captcha
+
+      safe_resolve &Mfa.start_login/2
+    end
+
+    @desc "final step of a login, answers the challenge from startLogin or mfaChallenge and returns the user with a jwt"
+    field :complete_login, :user do
+      meta gate: :all
+      middleware AllowJwt
+      middleware RateLimit, limit: 10, time: 60_000
+      middleware CheckOrigin
+
+      arg :challenge_id, non_null(:id)
+      arg :proof,        :mfa_proof_attributes
+
+      safe_resolve &Mfa.complete_login/2
+    end
+
+    @desc "sends the current user another email verification link"
+    field :resend_email_verification, :boolean do
+      middleware Authenticated
+      middleware RateLimit, limit: 5, time: 60_000
+      meta gate: [:verify_email]
+
+      safe_resolve &Mfa.resend_verification/2
+    end
+
+    field :create_totp_device, :totp_enrollment do
+      middleware Authenticated
+      middleware RateLimit, limit: 10, time: 60_000
+      meta gate: [:setup_mfa]
+      arg :name, :string
+
+      safe_resolve &Mfa.create_totp/2
+    end
+
+    field :confirm_totp_device, :mfa_device do
+      middleware Authenticated
+      middleware RateLimit, limit: 10, time: 60_000
+      meta gate: [:setup_mfa]
+      arg :id,   non_null(:id)
+      arg :code, non_null(:string)
+
+      safe_resolve &Mfa.confirm_totp/2
+    end
+
+    field :begin_webauthn_registration, :webauthn_registration do
+      middleware Authenticated
+      middleware RateLimit, limit: 10, time: 60_000
+      meta gate: [:setup_mfa]
+
+      safe_resolve &Mfa.begin_webauthn/2
+    end
+
+    field :finish_webauthn_registration, :mfa_device do
+      middleware Authenticated
+      middleware RateLimit, limit: 10, time: 60_000
+      meta gate: [:setup_mfa]
+      arg :attributes, non_null(:webauthn_registration_attributes)
+
+      safe_resolve &Mfa.finish_webauthn/2
+    end
+
+    field :delete_mfa_device, :mfa_device do
+      middleware Authenticated
+      meta gate: [:setup_mfa]
+      arg :id, non_null(:id)
+
+      safe_resolve &Mfa.delete_device/2
+    end
+
     field :login, :user do
+      meta gate: :all
       middleware AllowJwt
       middleware RateLimit, limit: 10, time: 60_000
       middleware CheckOrigin
@@ -542,6 +706,7 @@ defmodule GraphQl.Schema.User do
     end
 
     field :logout, :user do
+      meta gate: :all
       middleware Authenticated
 
       safe_resolve &User.logout/2
@@ -563,6 +728,7 @@ defmodule GraphQl.Schema.User do
     end
 
     field :passwordless_login, :user do
+      meta gate: :all
       middleware AllowJwt
       middleware RateLimit, limit: 30, time: 60_000
       arg :token, non_null(:string)
@@ -571,6 +737,7 @@ defmodule GraphQl.Schema.User do
     end
 
     field :login_token, :user do
+      meta gate: :all
       middleware AllowJwt
       middleware RateLimit, limit: 30, time: 60_000
       arg :token, non_null(:string)
@@ -588,6 +755,7 @@ defmodule GraphQl.Schema.User do
     end
 
     field :create_reset_token, :boolean do
+      meta gate: :all
       middleware RateLimit, limit: 5, time: 60_000
       arg :attributes, non_null(:reset_token_attributes)
 
@@ -595,6 +763,7 @@ defmodule GraphQl.Schema.User do
     end
 
     field :realize_reset_token, :boolean do
+      meta gate: :all
       middleware RateLimit, limit: 5, time: 60_000
       arg :id, non_null(:id)
       arg :attributes, non_null(:reset_token_realization)
@@ -618,6 +787,7 @@ defmodule GraphQl.Schema.User do
     end
 
     field :signup, :user do
+      meta gate: :all
       middleware GraphQl.Middleware.AllowJwt
       middleware RateLimit, limit: 5, time: 60_000
       middleware CheckOrigin

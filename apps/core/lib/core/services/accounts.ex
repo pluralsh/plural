@@ -170,16 +170,15 @@ defmodule Core.Services.Accounts do
   end
 
   @doc """
-  Whether the user must log in with google: the account enforces google auth, has a verified sso-enabled mapping,
-  and the user is not on an sso-enabled mapped domain.  Service accounts are exempt.
+  Whether the user must log in with google: the account enforces google auth and the user is not on one of its verified
+  sso-enabled domains, which log in through sso instead.  Needs no domain mapping, so an account can require google for
+  every member.  Service accounts are exempt.
   """
   @spec google_enforced?(User.t) :: boolean
   def google_enforced?(%User{service_account: true}), do: false
   def google_enforced?(%User{account_id: aid} = user) when is_binary(aid) do
-    with %Account{enforce_google_auth: true} <- get_account(aid),
-         mappings = DomainMapping.for_account(aid) |> DomainMapping.verified() |> Core.Repo.all(),
-         true <- enforceable_mappings?(mappings) do
-      sso = Enum.filter(mappings, & &1.enable_sso)
+    with %Account{enforce_google_auth: true} <- get_account(aid) do
+      sso = DomainMapping.for_account(aid) |> DomainMapping.verified() |> Core.Repo.all() |> Enum.filter(& &1.enable_sso)
       !on_mapped_domain?(user, sso)
     else
       _ -> false
@@ -267,22 +266,32 @@ defmodule Core.Services.Accounts do
         end
       %{db: db} -> {:ok, db}
     end)
-    # google enforcement is inert without a verified sso mapping, and must not lock out the actor
+    # google enforcement must not lock out the actor
     |> add_operation(:google_enforcement, fn
       %{db: %Account{enforce_google_auth: true} = account} when enforcing_google ->
         %{domain_mappings: mappings} = Core.Repo.preload(account, [:domain_mappings], force: true)
-        verified = Enum.filter(mappings, & &1.verified)
-        cond do
-          !enforceable_mappings?(verified) ->
-            {:error, "you can only enforce google auth once you have a verified, sso-enabled domain mapping"}
-          user.login_method != :google and !on_mapped_domain?(user, Enum.filter(verified, & &1.enable_sso)) ->
-            {:error, "you cannot enforce google auth while you are not logged in with google or sso"}
-          true -> {:ok, account}
+        sso = Enum.filter(mappings, & &1.verified and &1.enable_sso)
+        case user.login_method != :google and !on_mapped_domain?(user, sso) do
+          true -> {:error, "you cannot enforce google auth while you are not logged in with google or sso"}
+          false -> {:ok, account}
         end
       %{db: db} -> {:ok, db}
     end)
     |> execute(extract: :db)
+    |> evict_cached_users(attributes)
   end
+
+  # the account is cached alongside each user, and `Core.Gate` reads mfa enforcement from it
+  defp evict_cached_users({:ok, %Account{id: aid}} = res, attributes) do
+    if Map.has_key?(attributes, :enforce_mfa) do
+      User.for_account(aid)
+      |> User.ids()
+      |> Core.Repo.all()
+      |> Enum.each(&Core.Cache.delete({:login, &1}))
+    end
+    res
+  end
+  defp evict_cached_users(res, _), do: res
 
   @doc """
   Adds a domain mapping to an account, for use internally and via MCP

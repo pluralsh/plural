@@ -6,6 +6,9 @@ defmodule Core.Factory do
     %Schema.User{
       name: "Some user",
       email: sequence(:user, & "user-#{&1}@example.com"),
+      # fully set up by default so jwt sessions aren't caught by Core.Gate, tests of the gate override these
+      email_confirmed: true,
+      mfa_enabled: true,
       account: build(:account)
     }
   end

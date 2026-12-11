@@ -7,6 +7,7 @@ import { SubpageLayout } from '../utils/layout/SubpageLayout'
 
 const DIRECTORY = [
   { path: '/account/edit', label: 'General' },
+  { path: '/account/login-security', label: 'Login security' },
   { path: '/account/users', label: 'Users' },
   { path: '/account/service-accounts', label: 'Service accounts' },
   { path: '/account/groups', label: 'Groups' },
@@ -16,6 +17,7 @@ const DIRECTORY = [
 
 const CRUMB_LABELS: Record<string, string> = {
   edit: 'general',
+  'login-security': 'login security',
   'service-accounts': 'service accounts',
   domains: 'dns domains',
 }

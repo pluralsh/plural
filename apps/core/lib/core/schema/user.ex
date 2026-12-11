@@ -14,7 +14,8 @@ defmodule Core.Schema.User do
     Role,
     DemoProject,
     Invite,
-    OIDCTrustRelationship
+    OIDCTrustRelationship,
+    MfaDevice
   }
 
   @email_re ~r/^[a-zA-Z0-9.!#$%&'*+\/=?^_`{|}~-]+@[a-zA-Z0-9-\.]+\.[a-zA-Z]{2,}$/
@@ -67,6 +68,11 @@ defmodule Core.Schema.User do
     field :email_confirmed,  :boolean, default: false
     field :email_confirm_by, :utc_datetime_usec
 
+    # denormalized from `mfa_devices` so the auth gate needs no queries, kept in sync by `Core.Services.Mfa`
+    field :mfa_enabled,      :boolean, default: false
+    # what this session must still do before it can use the api, see `Core.Gate`.  Only ever set when resolving a jwt.
+    field :gate,             :any, virtual: true, default: :ok
+
     embeds_one :address, Address, on_replace: :update
     embeds_one :roles, Roles, on_replace: :update do
       boolean_fields [:admin]
@@ -86,6 +92,7 @@ defmodule Core.Schema.User do
     has_many :invites, Invite, foreign_key: :service_account_id
     has_many :webhooks,  Webhook
     has_many :trust_relationships, OIDCTrustRelationship
+    has_many :mfa_devices, MfaDevice
     has_many :role_bindings, RoleBinding
     many_to_many :groups, Group, join_through: "group_members"
     has_many :group_role_bindings, through: [:groups, :role_bindings]
@@ -166,6 +173,10 @@ defmodule Core.Schema.User do
   def for_account(query \\ __MODULE__, account_id) do
     from(u in query, where: u.account_id == ^account_id)
   end
+
+  def locked(query \\ __MODULE__, id), do: from(u in query, where: u.id == ^id, lock: "FOR UPDATE")
+
+  def ids(query \\ __MODULE__), do: from(u in query, select: u.id)
 
   def for_emails(query \\ __MODULE__, emails) do
     from(u in query, where: u.email in ^emails)
@@ -321,7 +332,7 @@ defmodule Core.Schema.User do
 end
 
 defimpl Jason.Encoder, for: Core.Schema.User do
-  @ignore ~w(password password_hash jwt onboarding_checklist)a
+  @ignore ~w(password password_hash jwt onboarding_checklist mfa_devices)a
 
   def encode(struct, opts) do
     Piazza.Ecto.Schema.mapify(struct)

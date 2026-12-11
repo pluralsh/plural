@@ -30,6 +30,11 @@ const AccessTokens = lazy(() =>
 const Account = lazy(() =>
   import('./account/Account').then((module) => ({ default: module.Account }))
 )
+const LoginSecurity = lazy(() =>
+  import('./account/LoginSecurity').then((module) => ({
+    default: module.LoginSecurity,
+  }))
+)
 const AccountAttributes = lazy(() =>
   import('./account/AccountAttributes').then((module) => ({
     default: module.AccountAttributes,
@@ -266,6 +271,10 @@ export function PluralInner() {
                     element={<AccountAttributes />}
                   />
                 </Route>
+                <Route
+                  path="login-security"
+                  element={<LoginSecurity />}
+                />
                 <Route
                   path="users"
                   element={<Users />}

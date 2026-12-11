@@ -70,6 +70,8 @@ defmodule Core.MixProject do
       {:ex_machina, "~> 2.7.0", only: :test},
       {:comeonin, "~> 5.3.0"},
       {:argon2_elixir, "~> 4.1"},
+      {:wax_, "~> 0.7"},
+      {:nimble_totp, "~> 1.0"},
       {:piazza_core, "~> 0.3.9", git: "https://github.com/michaeljguarino/piazza_core", commit: "2a91145d0d567f1aab40d52843d77dfb491c424a", override: true},
       {:inet_cidr, "~> 1.0.0"},
       {:dns, "~> 2.4.0"},

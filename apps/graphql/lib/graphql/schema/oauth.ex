@@ -84,6 +84,7 @@ defmodule GraphQl.Schema.OAuth do
     end
 
     field :oauth_urls, list_of(:oauth_info) do
+      meta gate: :all
       arg :host, :string
 
       resolve &OAuth.list_urls/2
@@ -125,6 +126,7 @@ defmodule GraphQl.Schema.OAuth do
     end
 
     field :oauth_callback, :user do
+      meta gate: :all
       middleware GraphQl.Middleware.AllowJwt
       arg :provider, non_null(:oauth_provider)
       arg :host, :string
@@ -135,6 +137,7 @@ defmodule GraphQl.Schema.OAuth do
     end
 
     field :sso_callback, :user do
+      meta gate: :all
       middleware GraphQl.Middleware.AllowJwt
       arg :code, non_null(:string)
       arg :device_token, :string, deprecate: "device logins are approved with approveDeviceLogin"

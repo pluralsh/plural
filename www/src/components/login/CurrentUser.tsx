@@ -5,7 +5,11 @@ import { ConsoleInstancesContextProvider } from '../../contexts/ConsoleInstances
 
 import { CurrentUserContextProvider } from '../../contexts/CurrentUserContext'
 import PluralConfigurationContext from '../../contexts/PluralConfigurationContext'
-import { useMeQuery, useSubscriptionQuery } from '../../generated/graphql'
+import {
+  MeQuery,
+  useMeQuery,
+  useSubscriptionQuery,
+} from '../../generated/graphql'
 import {
   setPreviousUserData,
   setRefreshToken,
@@ -17,6 +21,7 @@ import { useNotificationSubscription } from '../../hooks/useNotificationSubscrip
 import BillingPlatformPlansProvider from '../account/billing/BillingPlatformPlansProvider'
 import BillingSubscriptionProvider from '../account/billing/BillingSubscriptionProvider'
 import { PLATFORM_PLANS_QUERY } from '../account/billing/queries'
+import { AuthGate } from '../mfa/AuthGate'
 import LoadingIndicator from '../utils/LoadingIndicator'
 import { getLoginUrlWithReturn } from 'components/users/utils'
 
@@ -28,11 +33,36 @@ export function handlePreviousUserClick({ jwt, refreshToken }: any) {
 }
 
 export function PluralProvider({ children }: any) {
-  const { loading, error, data } = useMeQuery({
+  const { loading, error, data, refetch } = useMeQuery({
     fetchPolicy: 'network-only',
     pollInterval: 60_000,
   })
 
+  if (!data && loading) return <LoadingIndicator />
+
+  if (error || !data?.me?.id) {
+    wipeToken()
+    wipeRefreshToken()
+
+    return <Navigate to={getLoginUrlWithReturn()} />
+  }
+
+  // The api rejects everything but `me` for a gated session, so the rest of the app must not mount at all.
+  if (data.me.gate)
+    return (
+      <AuthGate
+        gate={data.me.gate}
+        email={data.me.email}
+        refetch={() => {
+          refetch()
+        }}
+      />
+    )
+
+  return <PluralShell data={data}>{children}</PluralShell>
+}
+
+function PluralShell({ data, children }: { data: MeQuery; children: any }) {
   // Below queries were extracted from providers to use less loading animations.
   // This should be handled by parent Suspense element once Apollo Client will support it.
   //
@@ -55,15 +85,7 @@ export function PluralProvider({ children }: any) {
 
   useNotificationSubscription()
 
-  if ((!data && loading) || (!platformPlansData && platformPlansLoading))
-    return <LoadingIndicator />
-
-  if (error || !data?.me?.id) {
-    wipeToken()
-    wipeRefreshToken()
-
-    return <Navigate to={getLoginUrlWithReturn()} />
-  }
+  if (!platformPlansData && platformPlansLoading) return <LoadingIndicator />
 
   const { configuration } = data
 

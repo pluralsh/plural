@@ -201,7 +201,7 @@ defmodule Core.Services.AccountsTest do
     end
 
     test "users cannot update domain mappings if emails are unconfirmed", %{user: user} do
-      admin = insert(:user, account: user.account, roles: %{admin: true})
+      admin = insert(:user, account: user.account, email_confirmed: false, roles: %{admin: true})
 
       {:error, _} = Accounts.update_account(%{
         domain_mappings: [%{"domain" => "example.com"}]
@@ -583,7 +583,7 @@ defmodule Core.Services.AccountsTest do
       }, invite.secure_id, existing)
 
       assert accepted.name == "Existing"
-      {:ok, _} = Core.Services.Users.login_user(existing.email, "existing long password")
+      {:ok, _} = Core.Services.Users.check_password(existing.email, "existing long password")
     end
 
     test "it will ignore privileged fields", %{user: user, account: account} do

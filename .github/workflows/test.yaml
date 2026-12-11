@@ -56,6 +56,9 @@ jobs:
       - name: Docker meta ${{ matrix.app }}
         id: meta
         uses: docker/metadata-action@v4
+        env:
+          # on pull requests github.sha is the synthetic merge commit, tag images with the pr's real head commit
+          DOCKER_METADATA_PR_HEAD_SHA: "true"
         with:
           # list of Docker images to use as base name for tags
           images: |
@@ -89,7 +92,7 @@ jobs:
           cache-to: type=gha,mode=max
           build-args: |
             APP_NAME=${{ matrix.app }}
-            GIT_COMMIT=$GITHUB_SHA
+            GIT_COMMIT=${{ github.event.pull_request.head.sha || github.sha }}
       - name: Run Trivy vulnerability scanner on ${{ matrix.app }} image
         uses: aquasecurity/trivy-action@master
         with:

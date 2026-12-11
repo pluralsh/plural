@@ -24,10 +24,13 @@ export function MfaProofForm({
 }) {
   const [code, setCode] = useState('')
   const [keyError, setKeyError] = useState<string>()
+  // which control was used, so only that one shows a spinner
+  const [method, setMethod] = useState<'totp' | 'key'>()
   const hasTotp = challenge.devices.some((d) => d.type === MfaDeviceType.Totp)
 
   const useKey = async () => {
     setKeyError(undefined)
+    setMethod('key')
     try {
       onSubmit(await getAssertion(challenge.webauthn ?? '{}'))
     } catch (e: any) {
@@ -56,7 +59,9 @@ export function MfaProofForm({
         <form
           onSubmit={(e) => {
             e.preventDefault()
-            if (code.trim()) onSubmit({ code: code.trim() })
+            if (!code.trim()) return
+            setMethod('totp')
+            onSubmit({ code: code.trim() })
           }}
         >
           <Flex
@@ -76,8 +81,8 @@ export function MfaProofForm({
             />
             <Button
               type="submit"
-              loading={loading}
-              disabled={code.trim().length < 6}
+              loading={loading && method === 'totp'}
+              disabled={loading || code.trim().length < 6}
             >
               Verify
             </Button>
@@ -87,7 +92,8 @@ export function MfaProofForm({
       {challenge.webauthn && (
         <Button
           secondary={hasTotp}
-          loading={loading}
+          loading={loading && method === 'key'}
+          disabled={loading}
           onClick={useKey}
         >
           Use security key

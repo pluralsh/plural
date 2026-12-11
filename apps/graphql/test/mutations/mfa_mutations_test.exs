@@ -234,6 +234,36 @@ defmodule GraphQl.MfaMutationsTest do
       assert session.gate == :ok
     end
 
+    for method <- [:google, :github, :sso] do
+      test "#{method} users without a device are forced through setup on their next sign in" do
+        account = insert(:account, enforce_mfa: true)
+        user = insert(:user, login_method: unquote(method), account: account, mfa_enabled: false)
+
+        {:ok, %User{jwt: jwt}} = UserResolver.with_jwt({:ok, user}, provider: true)
+        {:ok, session, _} = Core.Guardian.resource_from_token(jwt)
+        assert session.gate == :setup_mfa
+
+        # the session can only fetch itself and enroll, nothing else
+        {:ok, %{errors: [_ | _]}} = run_query(@token, %{}, %{current_user: session})
+        {:ok, %{data: %{"me" => %{"gate" => "SETUP_MFA"}}}} = run_query("query { me { gate } }", %{}, %{current_user: session})
+        {:ok, %{data: %{"createTotpDevice" => %{"secret" => secret, "device" => %{"id" => id}}}}} =
+          run_query("mutation { createTotpDevice { secret device { id } } }", %{}, %{current_user: session})
+
+        code = NimbleTOTP.verification_code(Base.decode32!(secret, padding: false))
+        {:ok, %{data: %{"confirmTotpDevice" => %{"id" => ^id}}}} =
+          run_query("mutation C($id: ID!, $code: String!) { confirmTotpDevice(id: $id, code: $code) { id } }", %{"id" => id, "code" => code}, %{current_user: session})
+
+        # once registered the session is unrestricted, and the next sign in asks for the device
+        Core.Cache.delete({:login, user.id})
+        {:ok, again, _} = Core.Guardian.resource_from_token(jwt)
+        assert again.gate == :ok
+
+        {:ok, %User{jwt: next}} = UserResolver.with_jwt({:ok, Core.Repo.get!(User, user.id)}, provider: true)
+        {:ok, challenged, _} = Core.Guardian.resource_from_token(next)
+        assert challenged.gate == :challenge_mfa
+      end
+    end
+
     test "passwordless logins are restricted the same way" do
       account = insert(:account, enforce_mfa: true)
       user = insert(:user, login_method: :passwordless, account: account, mfa_enabled: true)

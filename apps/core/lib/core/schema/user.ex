@@ -174,6 +174,10 @@ defmodule Core.Schema.User do
     from(u in query, where: u.account_id == ^account_id)
   end
 
+  def locked(query \\ __MODULE__, id), do: from(u in query, where: u.id == ^id, lock: "FOR UPDATE")
+
+  def ids(query \\ __MODULE__), do: from(u in query, select: u.id)
+
   def for_emails(query \\ __MODULE__, emails) do
     from(u in query, where: u.email in ^emails)
   end

@@ -30,6 +30,11 @@ defmodule Core.Schema.MfaDevice do
   def unconfirmed_before(query \\ __MODULE__, cutoff),
     do: from(d in query, where: not d.confirmed and d.inserted_at < ^cutoff)
 
+  @doc "matches the device only if it was last used at exactly `last`, an optimistic lock for redeeming totp codes"
+  def last_used_at(query \\ __MODULE__, id, last)
+  def last_used_at(query, id, nil), do: from(d in query, where: d.id == ^id and is_nil(d.last_used_at))
+  def last_used_at(query, id, last), do: from(d in query, where: d.id == ^id and d.last_used_at == ^last)
+
   def ordered(query \\ __MODULE__, order \\ [asc: :inserted_at]), do: from(d in query, order_by: ^order)
 
   @valid ~w(type name secret credential_id public_key sign_count confirmed last_used_at)a

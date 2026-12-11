@@ -289,7 +289,7 @@ defmodule Core.Services.Accounts do
   defp evict_cached_users({:ok, %Account{id: aid}} = res, attributes) do
     if Map.has_key?(attributes, :enforce_mfa) do
       User.for_account(aid)
-      |> Ecto.Query.select([u], u.id)
+      |> User.ids()
       |> Core.Repo.all()
       |> Enum.each(&Core.Cache.delete({:login, &1}))
     end

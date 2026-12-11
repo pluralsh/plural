@@ -8,7 +8,6 @@ defmodule Core.Services.Mfa do
   until the password has been verified.
   """
   use Core.Services.Base
-  import Ecto.Query, warn: false
   alias Core.Gate
   alias Core.Services.{Users, Accounts}
   alias Core.PubSub
@@ -166,7 +165,7 @@ defmodule Core.Services.Mfa do
 
   # serializes every change to a user's devices, so concurrent requests can't race the last-device check or `mfa_enabled`
   defp lock_user(%User{id: id}) do
-    case Core.Repo.one(from(u in User, where: u.id == ^id, lock: "FOR UPDATE")) do
+    case User.locked(id) |> Core.Repo.one() do
       %User{} = user -> {:ok, user}
       _ -> {:error, "user not found"}
     end
@@ -242,7 +241,7 @@ defmodule Core.Services.Mfa do
   end
 
   defp lock_challenge(%MfaChallenge{id: id}) do
-    case Core.Repo.one(from(c in MfaChallenge, where: c.id == ^id, lock: "FOR UPDATE")) do
+    case MfaChallenge.locked(id) |> Core.Repo.one() do
       %MfaChallenge{} = challenge -> {:ok, challenge}
       _ -> {:error, "invalid mfa challenge"}
     end
@@ -291,12 +290,8 @@ defmodule Core.Services.Mfa do
   defp verify_totp(_, _), do: {:error, "invalid mfa code"}
 
   # optimistic lock on last use so a code can't be redeemed twice by racing requests
-  defp consume_totp(_, id, nil) do
-    from(d in MfaDevice, where: d.id == ^id and is_nil(d.last_used_at))
-    |> Core.Repo.update_all(set: [last_used_at: Timex.now()])
-  end
   defp consume_totp(_, id, last) do
-    from(d in MfaDevice, where: d.id == ^id and d.last_used_at == ^last)
+    MfaDevice.last_used_at(id, last)
     |> Core.Repo.update_all(set: [last_used_at: Timex.now()])
   end
 
@@ -354,9 +349,7 @@ defmodule Core.Services.Mfa do
   end
 
   defp bump_attempts(id) do
-    query = MfaChallenge.unexpired() |> MfaChallenge.for_type(:login)
-
-    from(c in query, where: c.id == ^id, select: c)
+    MfaChallenge.live_login(id)
     |> Core.Repo.update_all(inc: [attempts: 1])
   end
 

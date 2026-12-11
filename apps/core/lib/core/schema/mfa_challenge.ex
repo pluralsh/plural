@@ -33,6 +33,13 @@ defmodule Core.Schema.MfaChallenge do
     from(c in query, where: c.inserted_at < ^cutoff)
   end
 
+  def locked(query \\ __MODULE__, id), do: from(c in query, where: c.id == ^id, lock: "FOR UPDATE")
+
+  @doc "an unexpired login challenge, selecting the row itself so updates can return it"
+  def live_login(query \\ __MODULE__, id) do
+    from(c in unexpired(query), where: c.type == ^:login and c.id == ^id, select: c)
+  end
+
   def for_type(query \\ __MODULE__, type), do: from(c in query, where: c.type == ^type)
 
   def put_state(%__MODULE__{} = challenge, term), do: %{challenge | state: :erlang.term_to_binary(term)}

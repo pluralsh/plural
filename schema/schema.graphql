@@ -1811,7 +1811,7 @@ input AccountAttributes {
   "only allow users with an email on one of this account's verified domains to log in, requires a verified sso-enabled domain mapping"
   enforceDomainMappings: Boolean
 
-  "require users who do not log in through an sso domain mapping to log in with google, requires a verified sso-enabled domain mapping"
+  "require users who do not log in through an sso domain mapping to log in with google"
   enforceGoogleAuth: Boolean
 
   "require every non-service-account user to register an mfa device, including users that log in with google or sso"
@@ -1910,7 +1910,7 @@ type Account {
   "whether only users with an email on one of this account's verified domains can log in, enforced while the account has a verified sso-enabled domain mapping"
   enforceDomainMappings: Boolean
 
-  "whether users who do not log in through an sso domain mapping must log in with google, enforced while the account has a verified sso-enabled domain mapping"
+  "whether users who do not log in through an sso domain mapping must log in with google"
   enforceGoogleAuth: Boolean
 
   "whether every user must register an mfa device before using the api"

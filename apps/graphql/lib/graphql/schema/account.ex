@@ -16,7 +16,7 @@ defmodule GraphQl.Schema.Account do
     @desc "only allow users with an email on one of this account's verified domains to log in, requires a verified sso-enabled domain mapping"
     field :enforce_domain_mappings, :boolean
 
-    @desc "require users who do not log in through an sso domain mapping to log in with google, requires a verified sso-enabled domain mapping"
+    @desc "require users who do not log in through an sso domain mapping to log in with google"
     field :enforce_google_auth, :boolean
 
     @desc "require every non-service-account user to register an mfa device, including users that log in with google or sso"
@@ -106,7 +106,7 @@ defmodule GraphQl.Schema.Account do
     @desc "whether only users with an email on one of this account's verified domains can log in, enforced while the account has a verified sso-enabled domain mapping"
     field :enforce_domain_mappings, :boolean
 
-    @desc "whether users who do not log in through an sso domain mapping must log in with google, enforced while the account has a verified sso-enabled domain mapping"
+    @desc "whether users who do not log in through an sso domain mapping must log in with google"
     field :enforce_google_auth, :boolean
 
     @desc "whether every user must register an mfa device before using the api"

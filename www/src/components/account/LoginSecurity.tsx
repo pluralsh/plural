@@ -31,10 +31,9 @@ import { Body2P } from '../utils/Typography'
 import { FROM_EMAIL_CONFIRMATION_KEY } from 'components/users/EmailConfirmation'
 
 const ENFORCE_GOOGLE_TOOLTIP =
-  'When enabled, any user in this account who does not log in through an SSO domain mapping must log in with Google. ' +
+  'When enabled, every user in this account must log in with Google, except users on a verified domain with SSO enabled, who log in through SSO. ' +
   'Users on other login methods are switched to Google on their next Google login. ' +
-  'Enforcement requires a verified domain with SSO enabled and is paused if no such domain remains. ' +
-  'Service accounts are unaffected.'
+  'You must be logged in with Google or SSO to turn this on. Service accounts are unaffected.'
 
 const ENFORCE_MFA_TOOLTIP =
   'When enabled, every user in this account must register an mfa device before using Plural, including users who log in with Google or SSO. ' +
@@ -333,14 +332,7 @@ export function LoginSecurity() {
           label="Enforce Google auth"
           tooltip={ENFORCE_GOOGLE_TOOLTIP}
           checked={enforceGoogleAuth}
-          disabled={
-            !canEdit || loading || !(canEnforceDomains || enforceGoogleAuth)
-          }
-          hint={
-            !canEnforceDomains && !enforceGoogleAuth
-              ? ENFORCE_REQUIRES_SSO
-              : undefined
-          }
+          disabled={!canEdit || loading}
           onChange={(checked) => enforce({ enforceGoogleAuth: checked })}
         />
         <EnforcementSwitch

@@ -1118,6 +1118,34 @@ defmodule Core.Services.UsersTest do
     end
   end
 
+  describe "google auth enforcement without domain mappings" do
+    test "every member must use google" do
+      account = insert(:account, enforce_google_auth: true)
+      user = insert(:user, account: account, email: "o@gmail.com", login_method: :password)
+
+      {:error, "your organization requires you to log in with google"} = Core.Services.Accounts.allow_domain_login(user)
+      :ok = Core.Services.Accounts.allow_domain_login(%{user | login_method: :google})
+      :ok = Core.Services.Accounts.allow_domain_login(%{user | service_account: true})
+    end
+
+    test "password users are switched to google on their first google login" do
+      account = insert(:account, enforce_google_auth: true)
+      user = insert(:user, account: account, email: "switch@gmail.com", login_method: :password)
+
+      {:ok, upd} = Users.bootstrap_user(:google, %{email: user.email})
+      assert upd.login_method == :google
+    end
+
+    test "admins can enable it, as long as they are logged in with google" do
+      account = insert(:account)
+      google = insert(:user, account: account, login_method: :google, roles: %{admin: true})
+      password = insert(:user, account: account, login_method: :password, roles: %{admin: true})
+
+      {:error, _} = Core.Services.Accounts.update_account(%{enforce_google_auth: true}, password)
+      {:ok, %{enforce_google_auth: true}} = Core.Services.Accounts.update_account(%{enforce_google_auth: true}, google)
+    end
+  end
+
   describe "domain mapping enforcement" do
     @error "your organization only allows logins from users with an email on its verified domains"
 

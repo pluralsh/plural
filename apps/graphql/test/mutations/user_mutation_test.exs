@@ -518,22 +518,56 @@ defmodule GraphQl.UserMutationTest do
   end
 
   describe "pingWebhook" do
-    test "It will send a POST to the given webhook" do
-      user = insert(:user)
-      webhook = insert(:webhook, user: user)
+    @ping ~S|mutation Ping($id: ID!) { pingWebhook(repo: "repo", id: $id) }|
 
-      expect(Mojito, :post, fn _, _, payload, _ -> {:ok, %Mojito.Response{status_code: 200, body: payload}} end)
+    test "pins the public address for the signed POST and returns only a success flag" do
+      webhook = insert(:webhook, url: "http://hooks.test:8443/hook?format=json")
+      expect(DNS, :resolve, fn "hooks.test", :a, _, _ -> {:ok, [~c"alias.test", {1, 1, 1, 1}]} end)
+      expect(DNS, :resolve, fn "hooks.test", :aaaa, _, _ -> {:error, :not_found} end)
+      expect(Mojito, :post, fn url, headers, payload, opts ->
+        assert url == "https://1.1.1.1:8443/hook?format=json"
+        assert opts[:hostname] == "hooks.test"
+        assert opts[:pool] == false
+        assert Jason.decode!(payload) == %{"repository" => "repo", "message" => "webhook ping"}
+        assert {"x-watchman-signature", "sha1=" <> _} = List.keyfind(headers, "x-watchman-signature", 0)
+        {:ok, %Mojito.Response{status_code: 201, body: "private", headers: [{"x-private", "value"}]}}
+      end)
 
-      {:ok, %{data: %{"pingWebhook" => response}}} = run_query("""
-        mutation pingWebhook($repo: String!, $id: ID!) {
-          pingWebhook(repo: $repo, id: $id) {
-            statusCode
-            body
-          }
-        }
-      """, %{"repo" => "repo", "id" => webhook.id}, %{current_user: user})
-      assert response["body"] == Jason.encode!(%{repository: "repo", message: "webhook ping"})
-      assert response["statusCode"] == 200
+      assert {:ok, %{data: %{"pingWebhook" => true}}} =
+        run_query(@ping, %{"id" => webhook.id}, %{current_user: webhook.user})
+    end
+
+    test "returns false for redirects, HTTP failures and transport errors" do
+      webhook = insert(:webhook, url: "https://1.1.1.1/hook")
+      for result <- [
+        {:ok, %Mojito.Response{status_code: 302, headers: [{"location", "https://localhost"}]}},
+        {:ok, %Mojito.Response{status_code: 500, body: "private"}},
+        {:error, %Mojito.Error{message: "private"}}
+      ] do
+        expect(Mojito, :post, fn _, _, _, _ -> result end)
+        assert {:ok, %{data: %{"pingWebhook" => false}}} =
+          run_query(@ping, %{"id" => webhook.id}, %{current_user: webhook.user})
+      end
+    end
+
+    test "rejects unsafe stored destinations before sending any request" do
+      expect(DNS, :resolve, fn "hooks.test", :a, _, _ -> {:ok, [{169, 254, 169, 254}]} end)
+      expect(DNS, :resolve, fn "hooks.test", :aaaa, _, _ -> {:error, :not_found} end)
+      reject(&Mojito.post/4)
+
+      for url <- ~w(https://hooks.test https://127.0.0.1 https://[::1] https://user@1.1.1.1 https://1.1.1.1:0) do
+        webhook = insert(:webhook, url: url)
+        assert {:ok, %{data: %{"pingWebhook" => false}}} =
+          run_query(@ping, %{"id" => webhook.id}, %{current_user: webhook.user})
+      end
+    end
+
+    test "cannot ping another user's webhook" do
+      webhook = insert(:webhook, url: "https://1.1.1.1/hook")
+      reject(&Mojito.post/4)
+
+      assert {:ok, %{data: %{"pingWebhook" => false}}} =
+        run_query(@ping, %{"id" => webhook.id}, %{current_user: insert(:user)})
     end
   end
 

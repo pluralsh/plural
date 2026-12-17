@@ -328,12 +328,6 @@ defmodule GraphQl.Schema.User do
     timestamps()
   end
 
-  object :webhook_response do
-    field :status_code, non_null(:integer)
-    field :body,        :string
-    field :headers,     :map
-  end
-
   object :reset_token do
     field :id,          non_null(:id)
     field :external_id, non_null(:id)
@@ -830,7 +824,7 @@ defmodule GraphQl.Schema.User do
       safe_resolve &User.create_webhook/2
     end
 
-    field :ping_webhook, :webhook_response do
+    field :ping_webhook, :boolean do
       middleware Authenticated
       arg :id,   non_null(:id)
       arg :repo, non_null(:string)

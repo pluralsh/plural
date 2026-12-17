@@ -75,8 +75,8 @@ defmodule Core.Services.Users do
   end
   def get_persisted_token(_), do: nil
 
-  @spec get_webhook!(binary) :: Webhook.t
-  def get_webhook!(id), do: Core.Repo.get!(Webhook, id)
+  @spec get_webhook(binary, User.t) :: Webhook.t | nil
+  def get_webhook(id, %User{id: user_id}), do: Webhook.for_user(user_id) |> Core.Repo.get(id)
 
   @spec get_reset_token!(binary) :: ResetToken.t
   def get_reset_token!(ext_id), do: Core.Repo.get_by!(ResetToken.unexpired(), external_id: ext_id)
@@ -753,13 +753,7 @@ defmodule Core.Services.Users do
     |> execute(extract: :realize)
   end
 
-  @doc """
-  Makes a signed http POST to the given webhook url, with the payload:
-
-  ```
-  {"repo": `repo`}
-  ```
-  """
+  @doc "Sends a signed HTTPS POST to a public webhook without following redirects."
   @spec post_webhook(map, Webhook.t) :: {:ok, %Mojito.Response{}} | error
   def post_webhook(message, %Webhook{url: url, secret: secret}) do
     payload   = Jason.encode!(message)
@@ -769,7 +763,19 @@ defmodule Core.Services.Users do
       {"accept", "application/json"},
       {"x-watchman-signature", "sha1=#{signature}"}
     ]
-    Mojito.post(sanitize(url), headers, payload, pool: false)
+
+    with {:ok, %URI{userinfo: nil} = uri} <- URI.new(sanitize(url)),
+         true <- uri.port in 1..65535,
+         {:ok, ip} <- Core.Firewall.resolve(uri.host) do
+      # Pin the checked address against DNS rebinding, keeping the hostname for TLS and Host.
+      target = URI.to_string(%{uri | host: to_string(:inet.ntoa(ip))})
+      Mojito.post(target, headers, payload,
+        pool: false, hostname: uri.host, raw: true,
+        transport_opts: [inet6: InetCidr.v6?(ip), inet4: InetCidr.v4?(ip)]
+      )
+    else
+      _ -> {:error, :blocked}
+    end
   end
 
   @doc """

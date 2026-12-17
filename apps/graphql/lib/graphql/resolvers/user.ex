@@ -227,17 +227,14 @@ defmodule GraphQl.Resolvers.User do
     |> with_jwt()
   end
 
-  def ping_webhook(%{repo: repo, id: webhook_id} = args, _) do
-    webhook = Users.get_webhook!(webhook_id)
+  def ping_webhook(%{repo: repo, id: webhook_id} = args, %{context: %{current_user: user}}) do
+    message = %{repository: repo, message: Map.get(args, :message, "webhook ping")}
 
-    Users.post_webhook(%{
-      repository: repo,
-      message: Map.get(args, :message, "webhook ping")
-    }, webhook)
-    |> case do
-      {:ok, %{body: body, status_code: code, headers: headers}} when is_list(headers) ->
-        {:ok, %{body: body, status_code: code, headers: Map.new(headers)}}
-      error -> error
+    with %Webhook{} = webhook <- Users.get_webhook(webhook_id, user),
+         {:ok, %{status_code: code}} <- Users.post_webhook(message, webhook) do
+      {:ok, code in 200..299}
+    else
+      _ -> {:ok, false}
     end
   end
 

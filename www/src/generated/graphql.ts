@@ -3150,7 +3150,7 @@ export type RootMutationType = {
   oauthConsent?: Maybe<OauthResponse>;
   passwordlessLogin?: Maybe<User>;
   pingCluster?: Maybe<Cluster>;
-  pingWebhook?: Maybe<WebhookResponse>;
+  pingWebhook?: Maybe<Scalars['Boolean']['output']>;
   /** moves up the upgrade waterline for a user, or for the owner of the given cluster */
   promote?: Maybe<User>;
   provisionDomain?: Maybe<DnsDomain>;
@@ -5649,13 +5649,6 @@ export enum WebhookLogState {
   Failed = 'FAILED',
   Sending = 'SENDING'
 }
-
-export type WebhookResponse = {
-  __typename?: 'WebhookResponse';
-  body?: Maybe<Scalars['String']['output']>;
-  headers?: Maybe<Scalars['Map']['output']>;
-  statusCode: Scalars['Int']['output'];
-};
 
 export type Wirings = {
   __typename?: 'Wirings';

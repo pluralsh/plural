@@ -93,7 +93,6 @@ defmodule Core.MixProject do
       {:configparser_ex, "~> 5.0"},
       {:sweet_xml, "~> 0.7.3"},
       {:dictionary, "~> 0.1.0"},
-      {:mojito, "~> 0.7.0"},
       {:nebulex, "~> 2.6"},
       {:castore, "~> 1.0", override: true},
       {:plug_crypto, "~> 2.2"},

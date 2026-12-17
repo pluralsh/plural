@@ -298,8 +298,6 @@ type RootMutationType {
 
   createWebhook(attributes: WebhookAttributes!): Webhook
 
-  pingWebhook(id: ID!, repo: String!, message: String): Boolean
-
   updatePublisher(attributes: PublisherAttributes!): Publisher
 
   createPublicKey(attributes: PublicKeyAttributes!): PublicKey

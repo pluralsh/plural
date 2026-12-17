@@ -1,5 +1,3 @@
-Mimic.copy(Mojito)
-Mimic.copy(DNS)
 Mimic.copy(HTTPoison)
 Mimic.copy(Stripe.Connect.OAuth)
 Mimic.copy(Stripe.Customer)

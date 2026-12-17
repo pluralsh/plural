@@ -824,15 +824,6 @@ defmodule GraphQl.Schema.User do
       safe_resolve &User.create_webhook/2
     end
 
-    field :ping_webhook, :boolean do
-      middleware Authenticated
-      arg :id,   non_null(:id)
-      arg :repo, non_null(:string)
-      arg :message, :string
-
-      safe_resolve &User.ping_webhook/2
-    end
-
     field :update_publisher, :publisher do
       middleware Authenticated
       arg :attributes, non_null(:publisher_attributes)

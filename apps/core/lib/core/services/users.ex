@@ -75,9 +75,6 @@ defmodule Core.Services.Users do
   end
   def get_persisted_token(_), do: nil
 
-  @spec get_webhook(binary, User.t) :: Webhook.t | nil
-  def get_webhook(id, %User{id: user_id}), do: Webhook.for_user(user_id) |> Core.Repo.get(id)
-
   @spec get_reset_token!(binary) :: ResetToken.t
   def get_reset_token!(ext_id), do: Core.Repo.get_by!(ResetToken.unexpired(), external_id: ext_id)
 
@@ -753,31 +750,6 @@ defmodule Core.Services.Users do
     |> execute(extract: :realize)
   end
 
-  @doc "Sends a signed HTTPS POST to a public webhook without following redirects."
-  @spec post_webhook(map, Webhook.t) :: {:ok, %Mojito.Response{}} | error
-  def post_webhook(message, %Webhook{url: url, secret: secret}) do
-    payload   = Jason.encode!(message)
-    signature = hmac(secret, payload)
-    headers   = [
-      {"content-type", "application/json"},
-      {"accept", "application/json"},
-      {"x-watchman-signature", "sha1=#{signature}"}
-    ]
-
-    with {:ok, %URI{userinfo: nil} = uri} <- URI.new(sanitize(url)),
-         true <- uri.port in 1..65535,
-         {:ok, ip} <- Core.Firewall.resolve(uri.host) do
-      # Pin the checked address against DNS rebinding, keeping the hostname for TLS and Host.
-      target = URI.to_string(%{uri | host: to_string(:inet.ntoa(ip))})
-      Mojito.post(target, headers, payload,
-        pool: false, hostname: uri.host, raw: true,
-        transport_opts: [inet6: InetCidr.v6?(ip), inet4: InetCidr.v4?(ip)]
-      )
-    else
-      _ -> {:error, :blocked}
-    end
-  end
-
   @doc """
   Initiates a device login by creating a login token and formatting a login url for the device client
   """
@@ -953,15 +925,6 @@ defmodule Core.Services.Users do
       {:ok, %{success: _}} -> {:error, "zerossl failure"}
       err -> err
     end
-  end
-
-  defp sanitize("https://" <> _ = url), do: url
-  defp sanitize("http://" <> rest), do: "https://#{rest}"
-  defp sanitize(url), do: "https://" <> url
-
-  def hmac(secret, payload) when is_binary(payload) do
-    :crypto.mac(:hmac, :sha, secret, payload)
-    |> Base.encode16(case: :lower)
   end
 
   def notify({:ok, %User{} = u}, :delete, actor),

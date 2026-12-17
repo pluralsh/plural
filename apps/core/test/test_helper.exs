@@ -1,8 +1,6 @@
 ExUnit.configure formatters: [JUnitFormatter, ExUnit.CLIFormatter]
 ExUnit.start()
 Ecto.Adapters.SQL.Sandbox.mode(Core.Repo, :manual)
-Mimic.copy(Mojito)
-Mimic.copy(Core.Firewall)
 Mimic.copy(HTTPoison)
 Mimic.copy(Stripe.Connect.OAuth)
 Mimic.copy(Stripe.Customer)

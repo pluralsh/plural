@@ -3150,7 +3150,6 @@ export type RootMutationType = {
   oauthConsent?: Maybe<OauthResponse>;
   passwordlessLogin?: Maybe<User>;
   pingCluster?: Maybe<Cluster>;
-  pingWebhook?: Maybe<Scalars['Boolean']['output']>;
   /** moves up the upgrade waterline for a user, or for the owner of the given cluster */
   promote?: Maybe<User>;
   provisionDomain?: Maybe<DnsDomain>;
@@ -3768,13 +3767,6 @@ export type RootMutationTypePasswordlessLoginArgs = {
 
 export type RootMutationTypePingClusterArgs = {
   attributes: ClusterPingAttributes;
-};
-
-
-export type RootMutationTypePingWebhookArgs = {
-  id: Scalars['ID']['input'];
-  message?: InputMaybe<Scalars['String']['input']>;
-  repo: Scalars['String']['input'];
 };
 
 

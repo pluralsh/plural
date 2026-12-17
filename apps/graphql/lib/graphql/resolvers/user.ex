@@ -227,17 +227,6 @@ defmodule GraphQl.Resolvers.User do
     |> with_jwt()
   end
 
-  def ping_webhook(%{repo: repo, id: webhook_id} = args, %{context: %{current_user: user}}) do
-    message = %{repository: repo, message: Map.get(args, :message, "webhook ping")}
-
-    with %Webhook{} = webhook <- Users.get_webhook(webhook_id, user),
-         {:ok, %{status_code: code}} <- Users.post_webhook(message, webhook) do
-      {:ok, code in 200..299}
-    else
-      _ -> {:ok, false}
-    end
-  end
-
   def update_user(%{id: id, attributes: attrs}, %{context: %{current_user: user}}) when is_binary(id),
     do: Users.update_user(attrs, id, user)
   def update_user(%{attributes: attrs}, %{context: %{current_user: user}}),

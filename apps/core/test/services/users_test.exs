@@ -659,59 +659,6 @@ defmodule Core.Services.UsersTest do
     end
   end
 
-  describe "#post_webhook/2" do
-    test "pins the IP, preserves SNI and Host, and ignores redirects over IPv4 and IPv6" do
-      subject_alt_name = {:Extension, {2, 5, 29, 17}, false, [dNSName: ~c"hooks.test"]}
-      root = [key: {:rsa, 2048, 65537}, digest: :sha256]
-      peer = Keyword.put(root, :extensions, [subject_alt_name])
-      tls = :public_key.pkix_test_data(%{root: root, intermediates: [], peer: peer})
-
-      # Trust the test CA only for this request, without changing the VM's trust store.
-      stub(Mojito, :post, fn url, headers, body, opts ->
-        opts = put_in(opts, [:transport_opts, :cacerts], tls[:cacerts])
-        Mimic.call_original(Mojito, :post, [url, headers, body, opts])
-      end)
-
-      for {family, ip} <- [inet: {127, 0, 0, 1}, inet6: {0, 0, 0, 0, 0, 0, 0, 1}] do
-        expect(Core.Firewall, :resolve, fn "hooks.test" -> {:ok, ip} end)
-        opts = [family, :binary, ip: ip, active: false, packet: :line, cert: tls[:cert], key: tls[:key]]
-        {listener, port} = listen_https(opts)
-        {redirect, target_port} = listen_https(opts)
-        location = URI.to_string(%URI{scheme: "https", host: to_string(:inet.ntoa(ip)), port: target_port})
-
-        server = Task.async(fn ->
-          {:ok, socket} = :ssl.transport_accept(listener, 5_000)
-          {:ok, conn} = :ssl.handshake(socket, 5_000)
-          {:ok, [sni_hostname: ~c"hooks.test"]} = :ssl.connection_information(conn, [:sni_hostname])
-          [request | headers] = read_headers(conn)
-          assert request == "POST /hook HTTP/1.1"
-          assert "host: hooks.test:#{port}" in Enum.map(headers, &String.downcase/1)
-          :ok = :ssl.send(conn, "HTTP/1.1 302 Found\r\nLocation: #{location}\r\nContent-Length: 0\r\n\r\n")
-          :ssl.close(conn)
-        end)
-
-        webhook = build(:webhook, url: "https://hooks.test:#{port}/hook")
-        assert {:ok, %{status_code: 302}} = Users.post_webhook(%{message: "ping"}, webhook)
-        Task.await(server)
-        assert {:error, :timeout} = :ssl.transport_accept(redirect, 100)
-      end
-    end
-
-    defp listen_https(opts) do
-      {:ok, listener} = :ssl.listen(0, opts)
-      on_exit(fn -> :ssl.close(listener) end)
-      {:ok, {_, port}} = :ssl.sockname(listener)
-      {listener, port}
-    end
-
-    defp read_headers(conn) do
-      case :ssl.recv(conn, 0, 5_000) do
-        {:ok, "\r\n"} -> []
-        {:ok, line} -> [String.trim(line) | read_headers(conn)]
-      end
-    end
-  end
-
   describe "#create_reset_token/1" do
     test "it can create a pwd reset token" do
       user = insert(:user)

@@ -386,7 +386,7 @@ snapshot controller). `block.parameters` go to the provider for every disk, e.g.
   owner. It's privileged, to mount, and needs no Kubernetes API access. Restarting it doesn't end any
   home, since the kernel owns the mounts, so it rolls normally.
 
-Anchor pods run one per running box, with `block.anchor.priorityClassName`, and count against each
+Anchor pods run one per running box and per box suspended within `block.detachDelay` (60m by default), with `block.anchor.priorityClassName`, and count against each
 node's pod limit. Their defaults pass the restricted Pod Security Standard and the policies admission
 engines commonly ship (requests and limits, probes, non-root, a read-only root filesystem, no
 capabilities or host namespaces, their own token-less ServiceAccount). `block.anchor.podLabels`,
@@ -471,7 +471,7 @@ Every value is documented in [`values.yaml`](values.yaml) and typed in
 | `apiServer.*` | 2 replicas | replicas, [resources](#resource-requests), service account annotations, `snapshotTransferServiceAccount`, `postgresPoolMaxConns`, extra args/env, PDB |
 | `controller.*`, `idpServer.*` | | replicas, resources, log level, extra args |
 | `atelet.*` | | resources, tolerations, scheduling, `objectstorePlugin.assetStagingCapacity` (`8Gi`), `imageCredentialProvider` |
-| `atelet.snapshots.{uploadDelay,detachDelay}`, `atelet.{snapshotCacheMaxBytes,sandboxAssetCacheMaxBytes}` | `5m`, `10m`, 50Gi, 10Gi | how long suspended actors' snapshots stay on the node, and the node file cache budgets (0 is unbounded) |
+| `atelet.snapshots.{uploadDelay,detachDelay}`, `atelet.{snapshotCacheMaxBytes,sandboxAssetCacheMaxBytes}` | `5m`, `60m`, 50Gi, 10Gi | how long suspended actors' snapshots stay on the node, and the node file cache budgets (0 is unbounded) |
 | `atenet.router.*` | | `routeTimeout`, `ingressAllowedSPIFFEIDs`, resources, `monitoring.enabled` (`auto`) |
 | `atenet.egress.*` | `k8s.io` provider | `credentialProviders`, `additionalExtprocService`, `additionalExtprocAllowModeOverride`, `envoyConcurrency`, resources |
 | `devboxes.{enabled,gatewayNamespace,routeTimeout,operatorServiceAccount}` | `false`, `plrl-deploy-operator`, `1h`, `plrl-deploy-operator/deployment-operator` | [devboxes preset](#devboxes) |

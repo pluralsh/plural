@@ -193,8 +193,10 @@ atelet:
     # -- `--snapshot-upload-delay`: how long after a suspend its snapshot is uploaded in the background.
     uploadDelay: 5m
     # -- `--snapshot-detach-delay`: how long a suspended actor's snapshot is kept on the node, so a resume
-    # there skips the download. Substrate's default is 30m. Must not be shorter than uploadDelay.
-    detachDelay: 10m
+    # there skips the download (~10s for a devbox's memory snapshot). Substrate's default is 30m; an hour keeps a box
+    # warm across a lunch or a meeting, at the cost of the snapshot's node disk meanwhile. Must not be shorter than
+    # uploadDelay.
+    detachDelay: 60m
   # -- `--snapshot-cache-max-bytes`: budget for the shared snapshot cache (golden snapshots), in bytes. 0 lets it
   # grow without bound. Default 50Gi.
   snapshotCacheMaxBytes: 53687091200
@@ -519,8 +521,10 @@ block:
   # -- The size of a home created without one.
   defaultCapacityGiB: 20
   # -- How long a suspended box's disk stays attached to its node, so resuming there skips the detach and attach
-  # (10-20s each on EBS). Its anchor stays on the node meanwhile. "0s" detaches at suspend.
-  detachDelay: 10m
+  # (10-20s each on EBS). Its anchor stays on the node meanwhile, holding one of the node's attach slots; a node out of
+  # slots detaches the longest-suspended disks first. Keep it in step with atelet.snapshots.detachDelay: a resume
+  # past either one is a cold one. "0s" detaches at suspend.
+  detachDelay: 60m
   # Owner and mode of a new, empty home: the devbox images' dev user.
   home:
     uid: 1000

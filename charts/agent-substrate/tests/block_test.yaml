@@ -44,7 +44,7 @@ tests:
             - --allowed-clients=spiffe://cluster.local/ns/ate-system/sa/ate-api-server
             - --anchor-image=ghcr.io/pluralsh/devbox-block:1.2.3
             - --anchor-template=/etc/devbox-block/anchor.yaml
-            - --detach-delay=10m
+            - --detach-delay=60m
 
   - it: lets the devbox-gateway call the controller with devboxes, to claim and seed homes
     template: templates/block.yaml

@@ -79,12 +79,18 @@ defmodule Console.AI.Tools.Workbench.Codemode do
     # job started: a user may have turned file updates or deletes off mid-investigation
     codemode = with_current_file_access(codemode)
 
+    with_scratch_dir(fn scratch ->
+      run_sandbox(codemode, python, build_funcs(tools, policies), mounts(scratch))
+    end)
+  end
+
+  defp run_sandbox(codemode, python, funcs, mounts) do
     SandboxPool.run(fn ->
       ExMonty.Sandbox.run(
         python,
         [
-          functions: Map.merge(build_funcs(tools, policies), fs_funcs(codemode)),
-          mounts: mounts(),
+          functions: Map.merge(funcs, fs_funcs(codemode)),
+          mounts: mounts,
           callback_timeout: @max_runtime_ms,
           limits: %{
             # execution-time budget (always enforced)
@@ -171,9 +177,25 @@ defmodule Console.AI.Tools.Workbench.Codemode do
   end
   defp with_current_file_access(codemode), do: codemode
 
-  defp mounts() do
+  # overlay reads fall through to the host directory, so /scratch must not be backed by the shared tmp dir, which holds
+  # git ssh keys, repo checkouts and chart caches from every project.  give each run its own empty briefly dir instead:
+  # writes stay in the overlay's memory, so nothing lands in it.  the agent process reuses this tool for a whole job, so
+  # remove it as soon as the run ends rather than waiting for briefly to reap it when the process exits
+  defp with_scratch_dir(fun) do
+    case Briefly.create(directory: true) do
+      {:ok, dir} ->
+        try do
+          fun.(dir)
+        after
+          File.rm_rf(dir)
+        end
+      {:error, err} -> {:error, "Failed to create sandbox scratch directory: #{inspect(err)}"}
+    end
+  end
+
+  defp mounts(scratch) do
     ExMonty.Mount.new!()
-    |> ExMonty.Mount.add!("/scratch", System.tmp_dir!(), :overlay)
+    |> ExMonty.Mount.add!("/scratch", scratch, :overlay)
   end
 
   EEx.function_from_file(

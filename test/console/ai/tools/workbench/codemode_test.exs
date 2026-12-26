@@ -120,6 +120,26 @@ defmodule Console.AI.Tools.Workbench.CodemodeTest do
     refute File.exists?(host_path)
   end
 
+  test "does not expose the host tmp dir through scratch" do
+    filename = "codemode-secret-#{System.unique_integer([:positive])}.txt"
+    host_path = Path.join(System.tmp_dir!(), filename)
+    File.write!(host_path, "secret")
+    on_exit(fn -> File.rm(host_path) end)
+
+    sandbox = %Codemode{
+      tools: [],
+      policies: [],
+      python: """
+      from pathlib import Path
+
+      Path("/scratch/#{filename}").exists()
+      """
+    }
+
+    assert {:ok, result} = Codemode.implement(sandbox)
+    assert %{"result" => false} = Jason.decode!(result)
+  end
+
   test "does not expose unhandled os APIs" do
     sandbox = %Codemode{
       tools: [],

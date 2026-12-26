@@ -131,7 +131,8 @@ const ItemSC = styled.button<{
     fontSize: '0.8125rem',
     '& svg': { height: SIDEBAR_ICON_SIZE, width: SIDEBAR_ICON_SIZE },
     ...sidebarItemLayout(theme, $isExpanded),
-    borderRadius: theme.borderRadiuses.large,
+    // the same corners as buttons
+    borderRadius: theme.borderRadiuses.medium,
     overflow: 'hidden',
     color: theme.colors['icon-light'],
     background: $active

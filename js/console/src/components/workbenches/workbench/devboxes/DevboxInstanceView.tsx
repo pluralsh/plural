@@ -14,10 +14,13 @@ import {
   useWorkbenchDevboxesQuery,
 } from 'generated/graphql'
 import {
+  DevboxInstanceDocument,
   DevboxInstanceIndexDeltaDocument,
   DevboxInstanceStatusDeltaDocument,
   DevboxThreadDeltaDocument,
+  ResumeDevboxInstanceDocument,
 } from 'generated/graphql-documents'
+import { useApolloClient } from '@apollo/client'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
@@ -25,6 +28,7 @@ import {
   WORKBENCH_DEVBOX_THREAD_QUERY_PARAM,
 } from 'routes/workbenchesRoutesConsts'
 import styled from 'styled-components'
+import { isDocumentHidden } from 'utils/visibility'
 import { WorkbenchEmptyState } from '../../common/WorkbenchEmptyState'
 import { DevboxBrowserView } from './DevboxBrowserTab'
 import { DevboxPanelRail, useDevboxPanel } from './DevboxControlPanel'
@@ -204,7 +208,21 @@ export function DevboxInstanceView({
   const api = useDevboxWorkspaceApi(instanceId)
   useDevboxPresence(instanceId, instance?.status)
 
+  const { cache } = useApolloClient()
+  // its answer is read as the gateway wakes the box, so it can land after the
+  // live delta that moved it on (and an explicit resume of a box already
+  // waking answers with the row as it stands): ordered like the deltas, not
+  // written over them
   const [resume, resumeState] = useResumeDevboxInstanceMutation({
+    fetchPolicy: 'no-cache',
+    onCompleted: (data) =>
+      writeDevboxRows(
+        cache,
+        ResumeDevboxInstanceDocument,
+        ['resumeDevboxInstance'],
+        'DevboxInstance',
+        [data?.resumeDevboxInstance]
+      ),
     onError: (e) => popToast({ content: e.message, severity: 'danger' }),
   })
   const suspended = instance?.status === DevboxInstanceStatus.Suspended
@@ -214,7 +232,7 @@ export function DevboxInstanceView({
     resume: () => resume({ variables: { id: instanceId } }),
   })
   const resuming = resumeState.loading || (!!resumeState.data && suspended)
-  useStatusFallback(query, {
+  useStatusFallback(instanceId, query, {
     // workspace setup reports progress in bursts, and its last report is what
     // ends the launch screen, so it's polled for too in case a delta is lost
     settling:
@@ -464,22 +482,43 @@ const SETTLING_POLL_INTERVAL = 5_000
 // fetch, so a box that came up in between would look like it's starting forever.
 // Polls while the status should be changing, and refetches the full instance
 // (agents, billing, threads) once it's live, as status deltas carry only part of it.
+//
+// A poll is read before the deltas that land while it's in flight, so its rows
+// are ordered like theirs (writeDevboxRows) rather than written by Apollo: a
+// suspended copy read just before the box reported "resuming" would otherwise
+// take the launch screen down, and as Apollo skips writing a poll that answers
+// what it did last time, the later polls wouldn't put it back. Like Apollo's own
+// polls, it skips a hidden tab.
 function useStatusFallback(
-  {
-    refetch,
-    startPolling,
-    stopPolling,
-  }: Pick<
-    ReturnType<typeof useDevboxInstanceQuery>,
-    'refetch' | 'startPolling' | 'stopPolling'
-  >,
+  instanceId: string,
+  { refetch }: Pick<ReturnType<typeof useDevboxInstanceQuery>, 'refetch'>,
   { settling, live }: { settling: boolean; live: boolean }
 ) {
+  const client = useApolloClient()
   useEffect(() => {
-    if (!settling) return
-    startPolling(SETTLING_POLL_INTERVAL)
-    return () => stopPolling()
-  }, [settling, startPolling, stopPolling])
+    if (!settling || !instanceId) return
+    const poll = () => {
+      if (isDocumentHidden()) return
+      return client
+        .query({
+          query: DevboxInstanceDocument,
+          variables: { id: instanceId },
+          fetchPolicy: 'no-cache',
+        })
+        .then(({ data }) =>
+          writeDevboxRows(
+            client.cache,
+            DevboxInstanceDocument,
+            ['devboxInstance'],
+            'DevboxInstance',
+            [data?.devboxInstance]
+          )
+        )
+        .catch(() => {})
+    }
+    const timer = setInterval(poll, SETTLING_POLL_INTERVAL)
+    return () => clearInterval(timer)
+  }, [client, instanceId, settling])
 
   const wasLive = useRef(live)
   useEffect(() => {

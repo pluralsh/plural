@@ -44,6 +44,7 @@ import {
 } from 'routes/workbenchesRoutesConsts'
 import styled from 'styled-components'
 import { isNonNullable } from 'utils/isNonNullable'
+import { pendingInteractions } from './devboxInteractions'
 import { WorkbenchEmptyState } from 'components/workbenches/common/WorkbenchEmptyState'
 import {
   AI_SUBSCRIPTIONS_ABS_PATH,
@@ -186,7 +187,7 @@ export function DevboxThreadPane({
   const threadIds = subtreeIds(thread.id, threads)
   // one with no thread to file it under is shown here rather than nowhere
   const interactions = attributeInteractions(
-    (instance.interactions ?? []).filter(isNonNullable),
+    pendingInteractions(instance.interactions),
     threads,
     timeline.store
   ).filter((i) => !i.thread?.id || threadIds.has(i.thread.id))

@@ -549,6 +549,9 @@ defmodule Console.Devboxes.Control.Grpc do
   # the gun adapter's report of the connection to kas closing under the call
   defp rpc_error(%GRPC.RPCError{status: @unavailable, message: "connection_error: " <> _}, _), do: {:error, :interrupted}
   defp rpc_error(%GRPC.RPCError{status: @unavailable}, _), do: {:error, :not_connected}
+  # KAS or the gateway saying why (e.g. a KAS older than the method) is worth showing: it's an upgrade, not the agent
+  defp rpc_error(%GRPC.RPCError{status: @unimplemented, message: msg}, _) when is_binary(msg) and byte_size(msg) > 0,
+    do: {:error, {:unsupported, "the devbox's cluster can't do this yet, it may need upgrading: #{msg}"}}
   defp rpc_error(%GRPC.RPCError{status: @unimplemented}, _), do: {:error, :unsupported}
   # the call ran out of time on the way (here or in kas); the gateway may still be working on it
   defp rpc_error(%GRPC.RPCError{status: @deadline_exceeded}, _), do: {:error, :timeout}

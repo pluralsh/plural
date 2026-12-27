@@ -193,11 +193,16 @@ endpoint_url =
     _ -> [scheme: "https", host: get_env("HOST"), port: 443]
   end
 
+secret_key_base = Console.secret_key_base(secret.("SECRET_KEY_BASE"), secret.("JWT_SECRET"))
+
+# signs the requestState a stateless MCP client echoes when it answers an approval (see Console.AI.Workbench.MCP.Server)
+config :anubis_mcp, request_state_secret: :crypto.mac(:hmac, :sha256, secret_key_base, "anubis-mcp-request-state")
+
 config :console, ConsoleWeb.Endpoint,
   Keyword.merge(
     [
       url: endpoint_url,
-      secret_key_base: Console.secret_key_base(secret.("SECRET_KEY_BASE"), secret.("JWT_SECRET")),
+      secret_key_base: secret_key_base,
       check_origin: [
         "//#{get_env("HOST")}",
         "//#{get_env("EXT_HOST") || get_env("HOST")}",

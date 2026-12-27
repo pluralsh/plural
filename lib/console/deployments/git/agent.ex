@@ -91,14 +91,14 @@ defmodule Console.Deployments.Git.Agent do
   def info(pid), do: GenServer.call(pid, :info)
 
   def start(%GitRepository{} = repo) do
-    GenServer.start(__MODULE__, repo, name: via(repo))
+    GenServer.start(__MODULE__, repo, Console.idle_opts(name: via(repo)))
   end
 
   def start_link([%GitRepository{} = repo]), do: start_link(repo)
   def start_link(%GitRepository{} = repo) do
-    GenServer.start_link(__MODULE__, repo, name: via(repo))
+    GenServer.start_link(__MODULE__, repo, Console.idle_opts(name: via(repo)))
   end
-  def start_link(id) when is_binary(id), do: GenServer.start_link(__MODULE__, id, name: via(id))
+  def start_link(id) when is_binary(id), do: GenServer.start_link(__MODULE__, id, Console.idle_opts(name: via(id)))
 
   defp via(id) when is_binary(id), do: {:via, Registry, {registry(), {:git, id}}}
   defp via(%GitRepository{id: id}), do: {:via, Registry, {registry(), {:git, id}}}

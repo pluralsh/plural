@@ -222,8 +222,9 @@ defmodule Console.Devboxes.Control.GrpcTest do
   end
 
   @tag :capture_log
-  test "unimplemented maps to unsupported", %{inst: inst} do
-    assert Grpc.resume_instance(inst) == {:error, :unsupported}
+  test "unimplemented maps to unsupported, with the reason it came with", %{inst: inst} do
+    assert {:error, {:unsupported, msg}} = Grpc.resume_instance(inst)
+    assert msg =~ "may need upgrading: nope"
   end
 
   describe "a connection dropped under a call" do

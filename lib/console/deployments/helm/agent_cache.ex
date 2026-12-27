@@ -101,8 +101,12 @@ defmodule Console.Deployments.Helm.AgentCache do
       "helm.version" => vsn
     }, fn ->
       path = Path.join(cache.dir, "#{chart}.#{vsn}.tgz")
-      tmp = Briefly.create!()
-      cleaned = Briefly.create!()
+      # scratch files go in the cache's own dir, not Briefly.create!(): Briefly tracks each file until its creating
+      # process exits, and this runs in the long-lived agent, so every download would leave an entry (and, when the
+      # chart was already cached, the file) behind for the agent's lifetime
+      scratch = Path.join(cache.dir, "#{chart}.#{vsn}.#{System.unique_integer([:positive])}")
+      tmp = scratch <> ".download"
+      cleaned = scratch <> ".cleaned"
       try do
         with {:ok, client, url, digest} <- Client.chart(client, cache.index, chart, vsn),
             {:cache, {_, false}} <- {:cache, check_digest(cache, chart, vsn, digest)},
@@ -122,6 +126,7 @@ defmodule Console.Deployments.Helm.AgentCache do
         end
       after
         File.rm(tmp)
+        File.rm(cleaned)
       end
     end)
   end

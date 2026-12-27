@@ -17,6 +17,7 @@ defmodule Console.Prom.Plugin do
   def metric_scope(:sentinel_run), do: ~w(console sentinel run)a
   def metric_scope(:sentinel_run_job), do: ~w(console sentinel run job)a
   def metric_scope(:ai_tokens), do: ~w(console ai tokens)a
+  def metric_scope(:pubsub_queue), do: ~w(console pubsub queue)a
 
   def plural_metric(name), do: [:plrl | name]
 
@@ -76,7 +77,8 @@ defmodule Console.Prom.Plugin do
     [
       db_poller(poll_rate),
       fs_poller(poll_rate),
-      dist_poller(:timer.seconds(10))
+      dist_poller(:timer.seconds(10)),
+      pubsub_poller(poll_rate)
     ]
   end
 
@@ -161,6 +163,30 @@ defmodule Console.Prom.Plugin do
           event_name: metric_scope(:erlang_nodes),
           description: "The total number of erlang nodes.",
           measurement: :total
+        ),
+      ]
+    )
+  end
+
+  defp pubsub_poller(poll_rate) do
+    Polling.build(
+      :console_poll_pubsub,
+      poll_rate,
+      {Statistics, :compile_pubsub, []},
+      [
+        last_value(
+          plural_metric(~w(pubsub queue length)a),
+          event_name: metric_scope(:pubsub_queue),
+          description: "Events waiting for each pubsub consumer to ask for them.",
+          measurement: :length,
+          tags: [:consumer]
+        ),
+        last_value(
+          plural_metric(~w(pubsub queue dropped total)a),
+          event_name: metric_scope(:pubsub_queue),
+          description: "Events each pubsub consumer's queue has dropped since the node started, for being full.",
+          measurement: :dropped,
+          tags: [:consumer]
         ),
       ]
     )

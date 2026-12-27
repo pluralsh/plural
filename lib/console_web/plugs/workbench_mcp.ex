@@ -27,7 +27,7 @@ defmodule ConsoleWeb.Plugs.WorkbenchMCP do
   alias Console.AI.Workbench.MCP.Server
   alias Console.Deployments.{Agents, Policies, Workbenches}
   alias Console.Repo
-  alias Console.AI.Workbench.MCP.Approvals
+  alias Console.AI.Workbench.MCP.{Approvals, EditCalls}
   import Console.Schema.AgentRun, only: [is_terminal: 1]
   alias Console.Schema.{AgentRun, DevboxInstance, DevboxInstanceSession, User, Workbench, WorkbenchTool}
 
@@ -114,6 +114,24 @@ defmodule ConsoleWeb.Plugs.WorkbenchMCP do
   defp instance_id(%Plug.Conn{assigns: %{devbox_instance: %{id: id}}}), do: id
   defp instance_id(_), do: nil
 
+  # an edit tool call waits on a human and then on its run, so it runs here rather than in the session's one request
+  # slot, which would hold every other call on the session behind it (see EditCalls)
+  defp dispatch(%Plug.Conn{method: "POST", body_params: %{"method" => "tools/call", "id" => _, "params" => %{"name" => name} = params} = body} = conn, _, opts)
+       when not is_map_key(params, "task") do
+    session_id = session_id(conn, opts)
+    with {:ok, frame} <- EditCalls.frame(session_id),
+         frame = EditCalls.for_request(frame, conn, body),
+         true <- Server.edit_call?(name, frame) do
+      send_reply(conn, EditCalls.run(body, frame), session_id, opts)
+    else
+      _ -> StreamableHTTP.Plug.call(conn, opts)
+    end
+  end
+  # a cancellation stops an edit tool call running outside anubis, on whichever node it is; anubis still hears of it
+  defp dispatch(%Plug.Conn{method: "POST", body_params: %{"method" => "notifications/cancelled", "params" => %{"requestId" => id} = params}} = conn, _, opts) do
+    EditCalls.cancel(session_id(conn, opts), id, Map.get(params, "reason", "cancelled"))
+    StreamableHTTP.Plug.call(conn, opts)
+  end
   # replies to our own elicitations go to their approval; everything else is anubis's
   defp dispatch(%Plug.Conn{method: "POST", body_params: %{"id" => rpc_id} = body} = conn, user, opts)
        when not is_map_key(body, "method") do
@@ -123,6 +141,25 @@ defmodule ConsoleWeb.Plugs.WorkbenchMCP do
     end
   end
   defp dispatch(conn, _, opts), do: StreamableHTTP.Plug.call(conn, opts)
+
+  defp session_id(conn, %{session_header: header}), do: conn |> get_req_header(header) |> List.first()
+
+  # as anubis replies: over sse when the client takes it, otherwise as json
+  defp send_reply(conn, reply, session_id, %{session_header: header}) do
+    conn = put_resp_header(conn, header, session_id)
+    case conn |> get_req_header("accept") |> Enum.any?(&String.contains?(&1, "text/event-stream")) do
+      true ->
+        conn = Anubis.SSE.Streaming.prepare_connection(conn)
+        case Anubis.SSE.Streaming.send_event(conn, reply, nil) do
+          {:ok, conn} -> conn
+          {:error, _} -> conn
+        end
+      false ->
+        conn
+        |> put_resp_content_type("application/json")
+        |> send_resp(200, reply)
+    end
+  end
 
   # a devbox's replies would come from its agent, so they never count
   defp elicitation_reply(%Plug.Conn{assigns: %{devbox_instance: _}} = conn, _, _, _),

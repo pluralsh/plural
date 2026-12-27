@@ -24,6 +24,8 @@ include_only = [{{ range $index, $value := .Settings.ShellEnvironmentPolicy.Incl
 {{ end }}
 
 [features]
+# MCP's stateless protocol (2026-07-28); Codex falls back to the legacy handshake for servers without it
+mcp_2026_07_28 = true
 {{ if .Settings.EnableWebSearch }}
 web_search_request = true
 {{ end }}

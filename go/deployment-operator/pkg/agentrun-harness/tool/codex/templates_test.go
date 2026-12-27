@@ -42,7 +42,7 @@ func TestConfigTemplateProxyResponses(t *testing.T) {
 		doc["model_reasoning_effort"] != defaultReasoning {
 		t.Fatalf("settings = %#v", doc)
 	}
-	if features["web_search_request"] != true || features["shell_snapshot"] != true {
+	if features["web_search_request"] != true || features["shell_snapshot"] != true || features["mcp_2026_07_28"] != true {
 		t.Fatalf("features = %#v", features)
 	}
 	codeMode := tableValue(t, features, "code_mode")

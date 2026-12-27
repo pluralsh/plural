@@ -30,6 +30,16 @@ defmodule Console.Deployments.Statistics do
     :telemetry.execute(metric_scope(:erlang_nodes), %{total: length(Node.list()) + 1}, %{})
   end
 
+  @doc """
+  Each pubsub consumer's backlog, and the events it's dropped for being too far behind, see `Console.PubSub.Queue`
+  """
+  def compile_pubsub() do
+    for mod <- Console.PubSub.Consumer.consumers(),
+        %{length: len, dropped: dropped} <- [Console.PubSub.Queue.stats(mod.__pubsub_queue__())] do
+      :telemetry.execute(metric_scope(:pubsub_queue), %{length: len, dropped: dropped}, %{consumer: inspect(mod)})
+    end
+  end
+
   defp cluster_stats() do
     Cluster.stats()
     |> Console.Repo.one()

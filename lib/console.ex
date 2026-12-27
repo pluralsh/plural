@@ -555,6 +555,13 @@ defmodule Console do
   defp wrap_rpc({:rpc, reason}), do: {:error, {:rpc, reason}}
   defp wrap_rpc(res), do: res
 
+  @doc """
+  `GenServer`/`GenStage` start options for long-lived processes that sit idle between bursts of work: after 15s
+  without a message they hibernate, a full GC that shrinks the heap to what's live. An idle process otherwise never
+  collects, so the garbage of its last burst (a parsed index, a fetched file) stays on its heap until its next one.
+  """
+  def idle_opts(opts \\ []), do: Keyword.put_new(opts, :hibernate_after, :timer.seconds(15))
+
   def jitter(seconds), do: :rand.uniform(seconds * 2) - seconds
 
   def priv_file!(name), do: Path.join([:code.priv_dir(:console), name]) |> File.read!()

@@ -26,6 +26,42 @@ defmodule ConsoleWeb.GraphQl.DevboxSubscriptionsTest do
       assert delta["payload"]["status"] == "SUSPENDED"
     end
 
+    test "a workbench MCP approval raised and settled reaches the instance's watchers, moving its updatedAt" do
+      user = insert(:user)
+      wb = insert(:workbench, read_bindings: [%{user_id: user.id}])
+      inst = insert(:devbox_instance, workbench: wb, updated_at: Timex.now() |> Timex.shift(minutes: -5))
+      thread = insert(:devbox_instance_session, instance: inst)
+      {:ok, approval} = Console.AI.Workbench.MCP.Approvals.create(
+        %{tool: "exec_k8s_pod", arguments: %{"command" => "ls"}, session_id: thread.id, instance_id: inst.id},
+        wb,
+        admin_user()
+      )
+      {:ok, socket} = establish_socket(user)
+      ref = push_doc(socket, """
+        subscription Status($id: ID) {
+          devboxInstanceStatusDelta(id: $id) { delta payload { id needsReview updatedAt } }
+        }
+      """, variables: %{"id" => inst.id})
+      assert_reply(ref, :ok, %{subscriptionId: _})
+
+      {:ok, _} = Console.Devboxes.Threads.raise_mcp_approval(approval, "exec ls")
+
+      assert_push("subscription:data", %{result: %{data: %{"devboxInstanceStatusDelta" => raised}}})
+      assert raised["payload"]["needsReview"]
+      assert DateTime.compare(at(raised), inst.updated_at) == :gt
+
+      {:ok, _} = Console.AI.Workbench.MCP.Approvals.deny(approval.id, admin_user())
+
+      assert_push("subscription:data", %{result: %{data: %{"devboxInstanceStatusDelta" => settled}}})
+      refute settled["payload"]["needsReview"]
+      assert DateTime.compare(at(settled), at(raised)) == :gt
+    end
+
+    defp at(%{"payload" => %{"updatedAt" => t}}) do
+      {:ok, dt, _} = DateTime.from_iso8601(t)
+      dt
+    end
+
     test "users without access can't subscribe" do
       inst = insert(:devbox_instance)
       {:ok, socket} = establish_socket(insert(:user))

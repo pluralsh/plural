@@ -162,10 +162,10 @@ var (
 
 	// Check .github/workflows/deployment-operator-cd-agent-harness.yaml to see images being published.
 	defaultContainerVersions = map[console.AgentRuntimeType]string{
-		console.AgentRuntimeTypeClaude:   "%s-claude-2.1.332",
+		console.AgentRuntimeTypeClaude:   "%s-claude-2.1.358",
 		console.AgentRuntimeTypeGemini:   "%s-gemini-0.71.1",
 		console.AgentRuntimeTypeOpencode: "%s-opencode-1.19.6",
-		console.AgentRuntimeTypeCodex:    "%s-codex-0.172.0",
+		console.AgentRuntimeTypeCodex:    "%s-codex-0.180.0",
 		console.AgentRuntimeTypePi:       "%s-pi-1.6.1",
 	}
 

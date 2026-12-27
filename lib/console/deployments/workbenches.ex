@@ -1092,11 +1092,12 @@ defmodule Console.Deployments.Workbenches do
     |> execute(extract: :job)
   end
 
-  @spec create_workbench_bot_job(map, binary, WorkbenchWebhook.t() | Monitor.t()) :: job_resp
+  @spec create_workbench_bot_job(map, binary, WorkbenchWebhook.t() | Monitor.t() | nil) :: job_resp
   def create_workbench_bot_job(attrs, workbench_id, %WorkbenchWebhook{} = hook),
     do: create_workbench_bot_job(attrs, workbench_id, hook, "workbench webhook")
   def create_workbench_bot_job(attrs, workbench_id, %Monitor{} = monitor),
     do: create_workbench_bot_job(attrs, workbench_id, monitor, "monitor")
+  def create_workbench_bot_job(_, _, nil), do: {:error, "a bot job needs the webhook or monitor that triggered it"}
 
   defp create_workbench_bot_job(attrs, workbench_id, %{modes: modes} = source, source_name) do
     source = Repo.preload(source, [:user])

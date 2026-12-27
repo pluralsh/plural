@@ -10,7 +10,7 @@ defmodule Console.PubSub.Consumers.Siem do
   alias Console.PubSub.Siemable
   alias Console.Siem.Event
 
-  def select?(event), do: Console.Siem.enabled?() and super(event)
+  def select?(event), do: super(event) and Console.Siem.enabled?()
 
   def handle_event(event) do
     with %Event{} = siem <- Siemable.siem(event) do

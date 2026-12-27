@@ -138,7 +138,10 @@ config :logger, :console,
 
 # anubis' per-category `:logging` levels are overridden by hardcoded warning/error levels and by
 # remote servers' own log notifications, so this is the only effective way to quiet it
-config :anubis_mcp, log: false
+config :anubis_mcp,
+  log: false,
+  # overridden at runtime from the endpoint's secret_key_base (rel/runtime.exs)
+  request_state_secret: "dev-and-test-only-anubis-request-state-secret"
 
 config :phoenix, :json_library, Console.JSON
 

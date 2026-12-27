@@ -42,10 +42,10 @@ jobs:
     runs-on: ubuntu-latest
     env:
       NODE_VERSION: 24.11.1
-      CLAUDE_VERSION: 2.1.332
+      CLAUDE_VERSION: 2.1.358
       GEMINI_VERSION: 0.71.1
       OPENCODE_VERSION: 1.19.6
-      CODEX_VERSION: 0.172.0
+      CODEX_VERSION: 0.180.0
       PI_VERSION: 1.6.1
     outputs:
       node: ${{ env.NODE_VERSION }}
@@ -208,13 +208,13 @@ jobs:
       matrix:
         agents:
           - name: claude
-            version: 2.1.332
+            version: 2.1.358
           - name: gemini
             version: 0.71.1
           - name: opencode
             version: 1.19.6
           - name: codex
-            version: 0.172.0
+            version: 0.180.0
           - name: pi
             version: 1.6.1
         # Native runners per platform: agent CLIs run a smoke test at build time, and some native binaries
@@ -291,13 +291,13 @@ jobs:
       matrix:
         agents:
           - name: claude
-            version: 2.1.332
+            version: 2.1.358
           - name: gemini
             version: 0.71.1
           - name: opencode
             version: 1.19.6
           - name: codex
-            version: 0.172.0
+            version: 0.180.0
           - name: pi
             version: 1.6.1
     permissions:

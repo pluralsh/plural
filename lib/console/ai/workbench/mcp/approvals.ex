@@ -163,6 +163,33 @@ defmodule Console.AI.Workbench.MCP.Approvals do
   defp reply_decision(%{"result" => %{"action" => "accept", "content" => %{"approve" => true}}}), do: :approved
   defp reply_decision(_), do: :denied
 
+  @doc """
+  Decides an approval from a stateless (2026-07-28) client's answer to the input request that asked for it, carried on
+  its retry of the call (an `ElicitResult`).  Only approvals raised for a stateless call, as `user`, count: never a
+  devbox's, nor one an MCP session asked for.  One decided meanwhile, on its page or by an earlier retry, is returned
+  as it is.  An accepted `approve: true` approves; anything else denies.
+  """
+  @spec input_reply(binary, map, User.t) :: {:ok, WorkbenchMcpApproval.t} | error
+  def input_reply(id, reply, %User{id: user_id} = user) do
+    case get(id) do
+      %WorkbenchMcpApproval{session_id: nil, instance_id: nil, mcp_session_id: nil, user_id: ^user_id, status: :pending} ->
+        # decided under its lock: one decided between this read and the lock (on its page, or by a racing retry) is
+        # taken as it was decided, so this call still waits for its outcome
+        with {:error, _} = err <- decide(id, input_decision(reply), user) do
+          case get(id) do
+            %WorkbenchMcpApproval{status: status} = approval when status != :pending -> {:ok, approval}
+            _ -> err
+          end
+        end
+      %WorkbenchMcpApproval{session_id: nil, instance_id: nil, mcp_session_id: nil, user_id: ^user_id} = approval ->
+        {:ok, approval}
+      _ -> {:error, "not an approval this call asked for"}
+    end
+  end
+
+  defp input_decision(%{"action" => "accept", "content" => %{"approve" => true}}), do: :approved
+  defp input_decision(_), do: :denied
+
   @doc "Approves a pending approval as `user`."
   @spec approve(binary, User.t) :: {:ok, WorkbenchMcpApproval.t} | error
   def approve(id, %User{} = user), do: decide(id, :approved, user)
@@ -335,6 +362,9 @@ defmodule Console.AI.Workbench.MCP.Approvals do
     |> execute(extract: :claim)
     |> case do
       {:ok, {:claimed, approval}} -> outcome(approval)
+      # without a thread nothing else delivers it: a call taking it again (a stateless client retrying after it lost the
+      # first reply, or two retries racing) gets the outcome itself, it doesn't run anything twice
+      {:ok, {:taken, %WorkbenchMcpApproval{session_id: nil} = approval}} -> outcome(approval)
       {:ok, {:taken, approval}} -> {:pending, pending_message(approval)}
       {:error, err} -> {:error, inspect(err)}
     end

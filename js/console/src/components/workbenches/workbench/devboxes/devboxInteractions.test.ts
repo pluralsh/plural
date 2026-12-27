@@ -6,7 +6,10 @@ import {
 import { describe, expect, it } from 'vitest'
 
 import { authenticatedCacheConfig } from 'helpers/client'
-import { mergePendingInteractions } from './devboxInteractions'
+import {
+  mergePendingInteractions,
+  pendingInteractions,
+} from './devboxInteractions'
 
 const QUERY = gql`
   query Pending($id: ID!) {
@@ -181,6 +184,13 @@ describe('pending requests against older query responses', () => {
         `,
       })?.state
     ).toBe(DevboxInteractionState.Answered)
+    // the response put it back on the list, settled: what's shown leaves it out, or its card sticks in the thread
+    const listed = cache.readQuery<{
+      devboxInstance: { interactions: DevboxInteractionFragment[] }
+    }>({ query: STAMPED, variables: { id: 'inst' } })?.devboxInstance
+      .interactions
+    expect(listed?.map((i) => i.id)).toEqual(['q2'])
+    expect(pendingInteractions(listed)).toEqual([])
   })
 
   it('follows responses for requests no delta reported', () => {
@@ -188,5 +198,19 @@ describe('pending requests against older query responses', () => {
     respond(cache, [row('q3', DevboxInteractionState.Pending, at(5))])
     respond(cache, [])
     expect(read(cache)).toEqual([])
+  })
+})
+
+describe('pendingInteractions', () => {
+  it('leaves out settled requests but keeps pending and expired ones', () => {
+    const list = [
+      interaction('p', DevboxInteractionState.Pending),
+      interaction('a', DevboxInteractionState.Answered),
+      interaction('c', DevboxInteractionState.Cancelled),
+      interaction('e', DevboxInteractionState.Expired),
+      null,
+    ]
+    expect(pendingInteractions(list).map((i) => i.id)).toEqual(['p', 'e'])
+    expect(pendingInteractions(null)).toEqual([])
   })
 })

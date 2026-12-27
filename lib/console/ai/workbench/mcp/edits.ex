@@ -71,8 +71,24 @@ defmodule Console.AI.Workbench.MCP.Edits do
   Asks for a validated edit tool call: resolves what it would do, raises an approval for it with a human, and waits
   a while for the outcome.  Console runs the call once it's approved (see `Console.AI.Workbench.MCP.Approvals`), so
   a devbox call that stops waiting gets back a pending message, and the outcome goes to its thread later.
+
+  A stateless (2026-07-28) client is asked through an input request instead, since it has no session to elicit on:
+  with `:input` set, the first call raises the approval and returns `{:input_required, approval, summary}` for the
+  server to ask with, and the client's retry, carrying `input: %{approval_id: id, response: answer}`, decides it and
+  waits for the outcome.  A retry without an answer asks again.
   """
-  @spec run(struct, ctx) :: {:ok, binary} | {:error, binary}
+  @spec run(struct, ctx) :: {:ok, binary} | {:error, binary} | {:input_required, WorkbenchMcpApproval.t, binary}
+  def run(tool, %{input: %{approval_id: id} = input} = ctx) when is_binary(id), do: resume(tool, id, input, ctx)
+  def run(tool, %{input: %{}, workbench: bench, user: user, arguments: args} = ctx) do
+    with {:ok, :approvable} <- resolve(tool),
+         {:ok, approval} <- Approvals.create(approval_attrs(tool, args, ctx), bench, user) do
+      {:input_required, approval, summary(tool)}
+    else
+      {:ok, message} when is_binary(message) -> {:ok, message}
+      {:error, %Ecto.Changeset{} = cs} -> {:error, "couldn't request approval: #{inspect(cs.errors)}"}
+      {:error, err} -> {:error, stringify(err)}
+    end
+  end
   def run(tool, %{workbench: bench, user: user, arguments: args} = ctx) do
     with {:ok, :approvable} <- resolve(tool),
          {:ok, approval} <- Approvals.create(approval_attrs(tool, args, ctx), bench, user) do
@@ -86,6 +102,22 @@ defmodule Console.AI.Workbench.MCP.Edits do
       {:ok, message} when is_binary(message) -> {:ok, message}
       {:error, %Ecto.Changeset{} = cs} -> {:error, "couldn't request approval: #{inspect(cs.errors)}"}
       {:error, err} -> {:error, stringify(err)}
+    end
+  end
+
+  # the client's retry: its answer decides the approval (unless it's been decided meanwhile), then the outcome is
+  # awaited as for any other call.  no answer yet, and it's still pending: ask again
+  defp resume(tool, id, input, %{user: user} = ctx) do
+    case {input[:response], Approvals.get(id)} do
+      {_, nil} -> {:error, "this approval no longer exists"}
+      {nil, %WorkbenchMcpApproval{status: :pending} = approval} -> {:input_required, approval, summary(tool)}
+      {response, _} ->
+        with {:ok, approval} <- Approvals.input_reply(id, response || %{}, user) do
+          case Approvals.await_outcome(approval, window(approval), ctx[:on_output]) do
+            {:pending, msg} -> {:ok, msg}
+            res -> res
+          end
+        end
     end
   end
 

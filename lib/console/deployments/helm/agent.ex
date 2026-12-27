@@ -42,12 +42,12 @@ defmodule Console.Deployments.Helm.Agent do
   def opener(pid, f), do: fn -> GenServer.call(pid, {:open, f}, @timeout) end
 
   def start(url) do
-    GenServer.start(__MODULE__, url, name: via(url))
+    GenServer.start(__MODULE__, url, Console.idle_opts(name: via(url)))
   end
 
   def start_link([url]), do: start_link(url)
   def start_link(url) do
-    GenServer.start_link(__MODULE__, url, name: via(url))
+    GenServer.start_link(__MODULE__, url, Console.idle_opts(name: via(url)))
   end
 
   defp via(url), do: {:via, Registry, {registry(), {:helm, url}}}

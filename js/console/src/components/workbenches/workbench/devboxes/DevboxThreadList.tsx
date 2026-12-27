@@ -51,6 +51,7 @@ import { JobStatusIcon } from '../WorkbenchJobsGroupedList'
 import styled from 'styled-components'
 import { formatShortAge, fromNow } from 'utils/datetime'
 import { isNonNullable } from 'utils/isNonNullable'
+import { pendingInteractions } from './devboxInteractions'
 import { isUnsupportedError } from './devboxErrors'
 import { isInstanceTerminal } from './devboxIdle'
 import {
@@ -148,7 +149,7 @@ export function DevboxThreadList({
   // threads sort by last activity, which two busy ones keep trading
   const tree = useStableOrder(buildThreadTree(instance.threads))
   const interactions = attributeInteractions(
-    (instance.interactions ?? []).filter(isNonNullable),
+    pendingInteractions(instance.interactions),
     (instance.threads ?? []).filter(isNonNullable),
     timeline
   )

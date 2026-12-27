@@ -1050,6 +1050,23 @@ defmodule Console.Deployments.PubSub.RecurseSyncTest do
 
       refute_receive {:event, %PubSub.WorkbenchJobCreated{}}
     end
+
+    test "does nothing for an issue whose workbench webhook was deleted" do
+      insert(:user, bot_name: "console", roles: %{admin: true})
+      bot = insert(:user, roles: %{admin: true})
+      workbench = insert(:workbench, bot_user: bot)
+      hook = insert(:workbench_webhook, workbench: workbench, user: bot)
+      issue = insert(:issue, workbench: workbench, workbench_webhook: hook, title: "Rolling alerts", body: "body")
+      Console.Repo.delete!(hook)
+      issue = Console.Repo.get!(Console.Schema.Issue, issue.id)
+      assert issue.workbench_id == workbench.id
+      refute issue.workbench_webhook_id
+
+      event = %PubSub.IssueCreated{item: %{issue | status_changed: true}}
+      assert {:error, _} = Recurse.handle_event(event)
+
+      refute_receive {:event, %PubSub.WorkbenchJobCreated{}}
+    end
   end
 
   describe "IssueUpdated" do

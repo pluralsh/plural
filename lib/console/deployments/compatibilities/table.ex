@@ -16,7 +16,7 @@ defmodule Console.Deployments.Compatibilities.Table do
   end
 
   def start_link(opt \\ :ok) do
-    GenServer.start_link(__MODULE__, opt, name: __MODULE__)
+    GenServer.start_link(__MODULE__, opt, Console.idle_opts(name: __MODULE__))
   end
 
   def init(_) do

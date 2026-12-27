@@ -369,6 +369,32 @@ func TestCodexProxyLivesInConfig(t *testing.T) {
 	}
 }
 
+func TestCodexNegotiatesStatelessMCPUnlessTheUserTurnsItOff(t *testing.T) {
+	c := testConfig(t)
+	codex := &devboxv1.AgentLaunch{Agent: devboxv1.AgentType_AGENT_TYPE_CODEX}
+	if _, err := c.Spec(codex, proxyEndpoints, ""); err != nil {
+		t.Fatal(err)
+	}
+	features, _ := codexConfig(t, c)["features"].(map[string]any)
+	if features["mcp_2026_07_28"] != true {
+		t.Fatalf("codex features = %v, want mcp_2026_07_28 on", features)
+	}
+
+	cfg := codexConfig(t, c)
+	cfg["features"].(map[string]any)["mcp_2026_07_28"] = false
+	out, _ := toml.Marshal(cfg)
+	if err := os.WriteFile(c.CodexHome()+"/config.toml", out, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Spec(codex, proxyEndpoints, ""); err != nil {
+		t.Fatal(err)
+	}
+	features, _ = codexConfig(t, c)["features"].(map[string]any)
+	if features["mcp_2026_07_28"] != false {
+		t.Errorf("codex features = %v, want the user's off kept", features)
+	}
+}
+
 func TestHarnessesLeaveSandboxingToTheBox(t *testing.T) {
 	c := testConfig(t)
 	codex := &devboxv1.AgentLaunch{Agent: devboxv1.AgentType_AGENT_TYPE_CODEX}

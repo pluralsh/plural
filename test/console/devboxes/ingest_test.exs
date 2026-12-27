@@ -392,8 +392,9 @@ defmodule Console.Devboxes.IngestTest do
       assert DevboxInstanceSession.stage(refetch(background)) == :completed
       assert refetch(pending).state == :expired
       assert refetch(pending).revision == 0
-      assert_receive {:event, %PubSub.DevboxThreadUpdated{item: %{id: id}}}
-      assert id in [running.id, waiting.id]
+      # every unstuck thread is published, in no particular order
+      published = for _ <- 1..3, do: (assert_receive {:event, %PubSub.DevboxThreadUpdated{item: %{id: id}}}; id)
+      assert Enum.sort(published) == Enum.sort([running.id, waiting.id, background.id])
 
       {:ok, %{sessions_applied: 1}} = Ingest.upsert_instance_index(%{
         instance_id: inst.id,

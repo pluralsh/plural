@@ -110,7 +110,7 @@ defmodule Console.Devboxes.DeltaPublisher do
     @grace :timer.seconds(5)
 
     def start_link(instance_id),
-      do: GenServer.start_link(__MODULE__, instance_id, name: {:via, Registry, {DeltaPublisher.registry(), instance_id}})
+      do: GenServer.start_link(__MODULE__, instance_id, Console.idle_opts(name: {:via, Registry, {DeltaPublisher.registry(), instance_id}}))
 
     @impl true
     def init(instance_id) do

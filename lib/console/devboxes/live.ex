@@ -3,11 +3,10 @@ defmodule Console.Devboxes.Live do
   Publishes devbox events to GraphQL subscribers directly from the caller, then hands them to the broadcaster for
   every other consumer.
 
-  The broadcaster is one GenStage producer for all of console with a `BroadcastDispatcher`, which only releases
-  events while every consumer has demand left: a consumer busy with slow work (embeddings, git, notifications) holds
-  back every event, for every consumer. Devbox clients wait on these events (a question the agent is blocked on, a
-  thread's state), so they don't queue behind that. `Console.PubSub.Consumers.Rtc` skips them on the broadcaster
-  (`direct?/1`), so each goes out once, in the order the caller publishes it.
+  The `Rtc` consumer handles each event in its own task, off its own queue, so events for one instance could go out
+  in any order and behind whatever else it's publishing. Devbox clients wait on these events (a question the agent
+  is blocked on, a thread's state), so they don't queue behind that. `Console.PubSub.Consumers.Rtc` doesn't select
+  them (`direct?/1`), so each goes out once, in the order the caller publishes it.
   """
   import Console.Services.Base, only: [handle_notify: 3]
   require Logger

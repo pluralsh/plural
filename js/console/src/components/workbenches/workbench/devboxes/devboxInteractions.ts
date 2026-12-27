@@ -3,6 +3,7 @@ import {
   DevboxInteractionFragment,
   DevboxInteractionState,
 } from 'generated/graphql'
+import { isNonNullable } from 'utils/isNonNullable'
 
 const PENDING_ARGS = '"pending":true'
 
@@ -24,6 +25,24 @@ export function noteDeltaInteractions(
     else deltaPending.delete(i.id)
   for (const [id, at] of deltaPending)
     if (now - at > DELTA_PENDING_PROTECT_MS) deltaPending.delete(id)
+}
+
+const SETTLED: ReadonlySet<Nullable<DevboxInteractionState>> = new Set([
+  DevboxInteractionState.Answered,
+  DevboxInteractionState.Cancelled,
+])
+
+// The instance's pending requests as the cache holds them, for showing. The server lists only pending ones, but a
+// query response read before an answer can land after the answer's delta took it off, putting it back (its state
+// stays answered, see mergeInteractionState), and nothing takes it off again: its card stuck in the thread, and its
+// thread kept needing review, until a reload. Answered and cancelled ones are left out; expired ones stay, since an
+// expired question can still be answered late.
+export function pendingInteractions<
+  T extends Pick<DevboxInteractionFragment, 'state'>,
+>(interactions: Nullable<Nullable<T>[]>): T[] {
+  return (interactions ?? [])
+    .filter(isNonNullable)
+    .filter((i) => !SETTLED.has(i.state))
 }
 
 // `DevboxInteraction.state` merge: a request leaves pending once and never returns to it, so pending from an older

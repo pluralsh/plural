@@ -19,7 +19,7 @@ defmodule Console.AI.Workbench.MCP.Server do
     capabilities: [:tools]
 
   alias Anubis.MCP.Error
-  alias Anubis.Server.{Frame, Handlers, Notifier, Registry, Response}
+  alias Anubis.Server.{Frame, Handlers, InputRequired, Notifier, Registry, Response}
   alias Anubis.Server.Transport.StreamableHTTP
   alias Anubis.Server.Component.Tool, as: MCPTool
   alias Console.AI.Tool
@@ -28,6 +28,9 @@ defmodule Console.AI.Workbench.MCP.Server do
   alias Console.AI.Workbench.MCP.{AgentRunTool, Approvals, Edits, Toolset}
   alias Console.AI.Workbench.MCP.Toolset.Classify
   alias Console.Schema.{AgentRuntime, User, Workbench}
+
+  # the key a stateless client answers an approval's input request under
+  @approval_input "approve"
 
   @impl true
   def init(_client_info, %Frame{assigns: %{mcp: %{workbench: %Workbench{} = bench, user: %User{} = user} = mcp}} = frame) do
@@ -61,7 +64,7 @@ defmodule Console.AI.Workbench.MCP.Server do
          {:ok, tool} <- Tool.policy(tool, args, policies(assigns)),
          {:ok, validated} <- Tool.validate(tool, args) do
       call(validated, args, assigns, frame)
-      |> respond(frame)
+      |> respond(assigns, frame)
     else
       {:error, %Ecto.Changeset{} = cs} ->
         {:error, Error.protocol(:invalid_params, %{message: changeset_message(cs)}), frame}
@@ -72,6 +75,28 @@ defmodule Console.AI.Workbench.MCP.Server do
     end
   end
 
+  # the session's frame, for an edit tool call run outside the session's request slot (see EditCalls).  anubis serves
+  # this while a request is in flight, since it isn't one
+  @impl true
+  def handle_call(:workbench_frame, _from, frame), do: {:reply, {:ok, frame}, frame}
+  def handle_call(_, _from, frame), do: {:reply, {:error, :unknown_call}, frame}
+
+  @doc """
+  Whether `name` is an edit tool this session can call, which `ConsoleWeb.Plugs.WorkbenchMCP` runs outside the
+  session's request slot (see `Console.AI.Workbench.MCP.EditCalls`): it waits on a human, and then on the run.
+  """
+  @spec edit_call?(binary, Frame.t) :: boolean
+  def edit_call?(name, %Frame{assigns: assigns}) when is_binary(name) do
+    with :ok <- verify_binding(assigns),
+         :ok <- indexed(assigns),
+         {:ok, tool} <- fetch_tool(assigns, name) do
+      Edits.edit?(tool)
+    else
+      _ -> false
+    end
+  end
+  def edit_call?(_, _), do: false
+
   # a devbox thread can always be asked, through console's own interaction.  any other caller needs to elicit, and a
   # devbox without a thread can't be asked at all: its elicitation replies would come from the agent
   defp approvable?(%{session_id: sid}, _) when is_binary(sid), do: true
@@ -80,19 +105,44 @@ defmodule Console.AI.Workbench.MCP.Server do
 
   defp call(tool, args, %{mcp: %{workbench: bench, user: user} = mcp}, frame) do
     case Edits.edit?(tool) do
-      true -> Edits.run(tool, %{
-        workbench: bench,
-        user: user,
-        arguments: args,
-        instance_id: mcp[:instance_id],
-        session_id: mcp[:session_id],
-        mcp_session_id: frame.context.session_id,
-        elicit: &elicit(frame, &1, &2, &3),
-        on_output: progress(frame)
-      })
+      true ->
+        with {:ok, input} <- input(mcp, frame) do
+          Edits.run(tool, %{
+            workbench: bench,
+            user: user,
+            arguments: args,
+            instance_id: mcp[:instance_id],
+            session_id: mcp[:session_id],
+            # a stateless request's session is its own, gone once it answers: its approval belongs to no session
+            mcp_session_id: if(input, do: nil, else: frame.context.session_id),
+            elicit: &elicit(frame, &1, &2, &3),
+            on_output: progress(frame),
+            input: input
+          })
+        end
       false -> Tool.implement(tool, tool)
     end
   end
+
+  # a stateless (2026-07-28) client has no session to elicit on, so it's asked for approval with an input request, and
+  # its retry carries the answer and the (signed) state naming the approval.  anubis signs no principal for us, since
+  # the plug authenticates, so the state carries the user and workbench and they must match the retry's.  devbox calls
+  # go through their thread's interaction whatever the era
+  defp input(%{session_id: sid}, _) when is_binary(sid), do: {:ok, nil}
+  defp input(%{instance_id: iid}, _) when is_binary(iid), do: {:ok, nil}
+  defp input(%{workbench: %Workbench{id: bench_id}, user: %User{id: user_id}}, %Frame{} = frame) do
+    case {stateless?(frame), Frame.request_state(frame)} do
+      {false, _} -> {:ok, nil}
+      {true, nil} -> {:ok, %{}}
+      {true, %{approval: id, user: ^user_id, workbench: ^bench_id}} ->
+        {:ok, %{approval_id: id, response: Frame.input_response(frame, @approval_input)}}
+      {true, _} -> {:error, "this approval was asked for someone else"}
+    end
+  end
+
+  defp stateless?(%Frame{context: %{protocol_version: v}}) when is_binary(v),
+    do: Anubis.Protocol.Registry.era(v) == {:ok, :stateless}
+  defp stateless?(_), do: false
 
   # sent by hand rather than through anubis, which would hold the reply until this call returns: the reply comes back
   # under our own id, and ConsoleWeb.Plugs.WorkbenchMCP routes it to the approval
@@ -128,9 +178,17 @@ defmodule Console.AI.Workbench.MCP.Server do
 
   # tool failures come back as isError tool results rather than protocol errors, so the
   # calling model can see what went wrong and adapt
-  defp respond({:ok, result}, frame), do: {:reply, Response.text(Response.tool(), stringify(result)), frame}
-  defp respond({:error, error}, frame), do: {:reply, Response.error(Response.tool(), error_message(error)), frame}
-  defp respond(result, frame), do: {:reply, Response.text(Response.tool(), stringify(result)), frame}
+  defp respond({:input_required, approval, summary}, %{mcp: %{workbench: %Workbench{id: bench_id}, user: %User{id: user_id}}}, frame) do
+    {message, schema} = Approvals.elicitation(approval, summary)
+    input =
+      InputRequired.new()
+      |> InputRequired.elicit(@approval_input, message, schema)
+      |> InputRequired.state(%{approval: approval.id, user: user_id, workbench: bench_id})
+    {:reply, input, frame}
+  end
+  defp respond({:ok, result}, _, frame), do: {:reply, Response.text(Response.tool(), stringify(result)), frame}
+  defp respond({:error, error}, _, frame), do: {:reply, Response.error(Response.tool(), error_message(error)), frame}
+  defp respond(result, _, frame), do: {:reply, Response.text(Response.tool(), stringify(result)), frame}
 
   # session ids aren't scoped to a url or a user.  the plug re-authenticates and
   # re-resolves the workbench on every request, so a second reader of the same

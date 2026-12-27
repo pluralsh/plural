@@ -110,6 +110,10 @@ export function AwaitingReviewProvider({ children }: { children: ReactNode }) {
     listed.current = new Set(devboxes.map(({ id }) => id))
   }, [devboxes])
   useDevboxReviewDeltaSubscription({
+    // only read to decide on a refetch: deltas land out of order, and written
+    // to the cache an older one's needsReview would overwrite a newer one on
+    // the instance's status icon (instance views order them by updatedAt)
+    fetchPolicy: 'no-cache',
     onData: ({ data }) => {
       const instance = data.data?.devboxReviewDelta?.payload
       if (

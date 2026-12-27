@@ -23,13 +23,13 @@ ARG DAEMON_SOURCE=build
 # stay in this image for one more release, for operators older than the runtime's
 # agents (PROD-5487), and can then go.
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
-ARG CLAUDE_VERSION=2.1.332
+ARG CLAUDE_VERSION=2.1.358
 # renovate: datasource=npm depName=@agentclientprotocol/claude-agent-acp
-ARG CLAUDE_ACP_VERSION=0.112.0
+ARG CLAUDE_ACP_VERSION=0.119.2
 # renovate: datasource=npm depName=@openai/codex
-ARG CODEX_VERSION=0.172.0
+ARG CODEX_VERSION=0.180.0
 # renovate: datasource=npm depName=@agentclientprotocol/codex-acp
-ARG CODEX_ACP_VERSION=2.12.0
+ARG CODEX_ACP_VERSION=2.18.0
 # renovate: datasource=npm depName=opencode-ai
 ARG OPENCODE_VERSION=1.19.6
 # renovate: datasource=npm depName=@google/gemini-cli

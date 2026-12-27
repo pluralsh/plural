@@ -367,10 +367,16 @@ defimpl Console.PubSub.Recurse, for: [Console.PubSub.IssueCreated, Console.PubSu
   def process(%@for{item: %Issue{workbench_id: wid, id: id, status: :open, status_changed: true} = issue}) when is_binary(wid) do
     Console.debounce({:issue_created, wid, id}, fn ->
       issue = Console.Repo.preload(issue, [:workbench_webhook])
-      Workbenches.create_workbench_bot_job(%{
-        prompt: String.trim(prompt(issue: issue)),
-        issue_id: id,
-      }, wid, issue.workbench_webhook)
+      # the webhook that brought the issue in is what runs it: one deleted since (its issues keep their workbench) runs
+      # nothing more, as with alerts
+      case issue.workbench_webhook do
+        nil -> {:error, "issue #{id} no longer has a workbench webhook"}
+        hook ->
+          Workbenches.create_workbench_bot_job(%{
+            prompt: String.trim(prompt(issue: issue)),
+            issue_id: id,
+          }, wid, hook)
+      end
     end, ttl: :timer.minutes(60))
   end
   def process(_), do: :ok

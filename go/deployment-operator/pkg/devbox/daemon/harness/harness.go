@@ -565,7 +565,13 @@ func (c *Config) codexSpec(set func(kv ...string), d agentDefaults, subscription
 		set("CODEX_PATH", path)
 	}
 	// the box is the sandbox; Codex's own cuts off the network and writes outside the workspace (package caches)
-	want := map[string]any{"sandbox_mode": "danger-full-access"}
+	want := map[string]any{
+		"sandbox_mode": "danger-full-access",
+		// MCP's stateless protocol (2026-07-28): Codex probes servers for it and falls back to the legacy handshake, and
+		// a stateless server gives each call its own session, so one waiting on approval can't hold up the rest.  Still
+		// an experimental flag in Codex, so a user can turn it off.
+		codexStatelessMCP: true,
+	}
 	if subscription {
 		// auth.json is a symlink into the tmpfs; keep Codex off the OS keyring so it reads and rewrites it.
 		want["cli_auth_credentials_store"] = "file"
@@ -808,7 +814,11 @@ var codexKeys = []struct {
 }{
 	{key: "model_provider"}, {key: "model_providers." + codexProvider}, {key: "model_catalog_json"},
 	{key: "cli_auth_credentials_store"}, {key: "model", soft: true}, {key: "sandbox_mode", soft: true},
+	{key: codexStatelessMCP, soft: true},
 }
+
+// codexStatelessMCP is Codex's feature flag for MCP's 2026-07-28 stateless protocol.
+const codexStatelessMCP = "features.mcp_2026_07_28"
 
 // syncCodexConfig sets the managed keys in want and removes the others it wrote, leaving the rest of the file
 // alone. What it last wrote is kept beside its other harness config.

@@ -5,7 +5,7 @@ description: >-
   pod-certificate controller) with CloudNativePG or external Postgres and S3, GCS or Azure Blob
   snapshot storage
 type: application
-version: 0.2.7
+version: 0.2.8
 appVersion: v1.1.0-0.plural.1
 kubeVersion: ">=1.34.0-0"
 home: https://github.com/agent-substrate/substrate

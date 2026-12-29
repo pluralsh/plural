@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -29,8 +30,12 @@ type fakeActors struct {
 	// place picks the node of the i-th boot.
 	place     func(i int) string
 	resumeErr error
+	// onResume, when set, replaces Resume.
+	onResume  func(ctx context.Context) error
 	listErr   error
 	deleteErr error
+	// deleteErrs fail the next deletes, one each.
+	deleteErrs []error
 	// onList runs after the n-th ListWorkers call (from 1), before it returns.
 	onList func(n int)
 	lists  int
@@ -75,7 +80,12 @@ func (f *fakeActors) GetActor(_ context.Context, ref actors.Ref) (*ateapi.Actor,
 	return nil, status.Error(codes.NotFound, "no actor")
 }
 
-func (f *fakeActors) Resume(context.Context, actors.Ref) error { return f.resumeErr }
+func (f *fakeActors) Resume(ctx context.Context, _ actors.Ref) error {
+	if f.onResume != nil {
+		return f.onResume(ctx)
+	}
+	return f.resumeErr
+}
 
 func (f *fakeActors) WaitState(context.Context, actors.Ref, ...ateapi.ActorState) (*ateapi.Actor, error) {
 	node := f.place(len(f.boots) - 1)
@@ -86,6 +96,11 @@ func (f *fakeActors) WaitState(context.Context, actors.Ref, ...ateapi.ActorState
 }
 
 func (f *fakeActors) DeleteActor(_ context.Context, ref actors.Ref) error {
+	if len(f.deleteErrs) > 0 {
+		err := f.deleteErrs[0]
+		f.deleteErrs = f.deleteErrs[1:]
+		return err
+	}
 	if f.deleteErr != nil {
 		return f.deleteErr
 	}
@@ -106,6 +121,15 @@ func worker(node string, used int32, poolLabels map[string]string) *ateapi.Worke
 			Allocated:       &ateapi.WorkerResources{CpuMillicores: int64(used) * 4000, MemoryBytes: int64(used) * 16 << 30, Actors: used},
 		},
 	}
+}
+
+// sized is a worker with slots instance slots, used of them taken.
+func sized(node, pool string, slots, used int32) *ateapi.Worker {
+	w := worker(node, used, large)
+	w.WorkerNamespace, w.WorkerPool = "ns", pool
+	w.Status.Capacity.CpuMillicores *= int64(slots)
+	w.Status.Capacity.MemoryBytes *= int64(slots)
+	return w
 }
 
 type staticRunners []*core.Runner
@@ -231,7 +255,7 @@ func TestSkipsWorkersOfOtherPoolsAndWorkersWithoutRoom(t *testing.T) {
 }
 
 func TestWarmsANewTemplateOnExistingNodes(t *testing.T) {
-	f := &fakeActors{workers: []*ateapi.Worker{worker("node-a", 0, large)}, selector: large}
+	f := &fakeActors{workers: []*ateapi.Worker{sized("node-a", "large", 2, 0)}, selector: large}
 	r := runner("devbox-large-r2")
 	w := newWarmer(f, r)
 	mustPass(t, w)
@@ -251,7 +275,7 @@ func TestWarmsANewTemplateOnExistingNodes(t *testing.T) {
 	}
 }
 
-func TestWarmsOlderRevisionsInstancesStillRunFirst(t *testing.T) {
+func TestWarmsTheCurrentRevisionThenOlderOnesInstancesStillRun(t *testing.T) {
 	f := &fakeActors{workers: []*ateapi.Worker{worker("node-a", 0, large)}, selector: large}
 	r := runner("devbox-large-r7")
 	r.Home.Storage = v1alpha1.DevboxHomeZeroFS
@@ -275,8 +299,8 @@ func TestWarmsOlderRevisionsInstancesStillRunFirst(t *testing.T) {
 	for _, b := range f.boots {
 		templates = append(templates, b.Template)
 	}
-	if !slices.Equal(templates, []string{"devbox-large-r6", "devbox-large-r7"}) {
-		t.Fatalf("warmed %v, want the revision the suspended instance runs, then the current one, and not r5", templates)
+	if !slices.Equal(templates, []string{"devbox-large-r7", "devbox-large-r6"}) {
+		t.Fatalf("warmed %v, want the current revision, then the one the suspended instance runs, and not r5", templates)
 	}
 	if !f.boots[0].Preview || f.boots[0].SourceTag != "" {
 		t.Fatalf("an external-home revision boots its default golden tag under preview, got %+v", f.boots[0])
@@ -397,7 +421,7 @@ func (h *seededHomes) DeleteVolume(context.Context, string) error { return nil }
 
 // A revision whose homes start from its golden home gets the warm actor's home seeded, as an instance's.
 func TestSeedsTheHomeOfAWarmActorOfASeededRevision(t *testing.T) {
-	f := &fakeActors{workers: []*ateapi.Worker{worker("node-a", 0, large)}, selector: large}
+	f := &fakeActors{workers: []*ateapi.Worker{sized("node-a", "large", 2, 0)}, selector: large}
 	r := runner("devbox-large-r2")
 	w := newWarmer(f, r)
 	mustPass(t, w)
@@ -479,5 +503,113 @@ func TestStopsBootingWhenAnInstanceStartsResuming(t *testing.T) {
 	mustPass(t, w)
 	if len(f.boots) != 1 {
 		t.Fatalf("booted %d warm actors, want to stop after the first", len(f.boots))
+	}
+}
+
+// One worker with two slots, one instance running: the other slot is the pool's only spare, kept for the next
+// instance. Warming took it for minutes, revision after revision, and a box started meanwhile was turned away.
+func TestLeavesThePoolsLastFreeSlotToInstances(t *testing.T) {
+	f := &fakeActors{workers: []*ateapi.Worker{sized("node-a", "large", 2, 1)}, selector: large}
+	r := runner("devbox-large-r2")
+	w := newWarmer(f, r)
+	mustPass(t, w)
+
+	r.Template, r.GoldenTag = "devbox-large-r3", "devbox-large-r3-golden"
+	f.place = func(int) string { return "node-a" }
+	mustPass(t, w)
+	if len(f.boots) != 0 {
+		t.Fatalf("booted %d warm actors in the only free slot", len(f.boots))
+	}
+
+	f.workers[0] = sized("node-a", "large", 2, 0)
+	mustPass(t, w)
+	if len(f.boots) != 1 {
+		t.Fatalf("booted %d warm actors with a slot to spare, want 1", len(f.boots))
+	}
+}
+
+// Warming every revision in use takes minutes, so an instance that starts meanwhile must be seen before the next boot.
+func TestReadsRoomAgainBeforeEachBoot(t *testing.T) {
+	f := &fakeActors{workers: []*ateapi.Worker{worker("node-a", 1, large)}, selector: large}
+	r := runner("devbox-large-r7")
+	r.Revisions = map[int64]core.RunnerRevision{6: {Template: "devbox-large-r6", GoldenTag: "devbox-large-r6-golden"}}
+	f.existing = []*ateapi.Actor{{
+		Metadata:      &ateapi.ResourceMetadata{Name: "dbx-instance"},
+		ActorTemplate: &ateapi.ObjectRef{Name: "devbox-large-r6"},
+		Status:        &ateapi.ActorStatus{State: ateapi.ActorState_ACTOR_STATE_SUSPENDED},
+	}}
+	w := newWarmer(f, r)
+	mustPass(t, w)
+
+	f.workers = []*ateapi.Worker{sized("node-b", "large", 2, 0)}
+	f.place = func(int) string {
+		f.workers = []*ateapi.Worker{sized("node-b", "large", 2, 1)} // an instance started during the first boot
+		return "node-b"
+	}
+	mustPass(t, w)
+	if len(f.boots) != 1 || f.boots[0].Template != "devbox-large-r7" {
+		t.Fatalf("boots %v, want only the current revision, warmed before the instance took a slot", f.boots)
+	}
+}
+
+// Slots are kept per zone, where instances' homes are: a zone down to its spare slot doesn't stop another's warming,
+// and the warm actor is pinned so it can't land in the first.
+func TestReservesSlotsPerZone(t *testing.T) {
+	f := &fakeActors{selector: large}
+	r := runner("devbox-large-r2")
+	r.ZonePools = map[string]string{"ns/large-a": "zone-a", "ns/large-b": "zone-b"}
+	w := newWarmer(f, r)
+	mustPass(t, w)
+
+	f.workers = []*ateapi.Worker{sized("node-a", "large-a", 2, 1), sized("node-b", "large-b", 2, 0)}
+	f.place = func(int) string { return "node-b" }
+	mustPass(t, w)
+	if len(f.boots) != 1 || f.boots[0].Zone != "zone-b" {
+		t.Fatalf("boots %+v, want one, pinned to zone-b", f.boots)
+	}
+
+	// Unpinned, it could land in either pool, so it waits.
+	f = &fakeActors{selector: large}
+	w = newWarmer(f, runner("devbox-large-r2"))
+	mustPass(t, w)
+	f.workers = []*ateapi.Worker{sized("node-a", "large-a", 2, 1), sized("node-b", "large-b", 2, 0)}
+	mustPass(t, w)
+	if len(f.boots) != 0 {
+		t.Fatalf("booted %+v, which could take large-a's last slot", f.boots)
+	}
+}
+
+func TestStopsABootingWarmActorWhenAnInstanceNeedsRoom(t *testing.T) {
+	f := &fakeActors{workers: []*ateapi.Worker{worker("node-a", 1, large)}, selector: large}
+	var waiting atomic.Bool
+	w := New(Config{}, Deps{Actors: f, Runners: staticRunners{runner("devbox-large-r2")}, Log: logr.Discard(), Preempt: waiting.Load})
+	mustPass(t, w)
+
+	f.workers = []*ateapi.Worker{sized("node-b", "large", 2, 0)}
+	f.place = func(int) string { return "node-b" }
+	f.onResume = func(ctx context.Context) error {
+		waiting.Store(true)
+		select {
+		case <-ctx.Done():
+			// Substrate holds the actor's lease until it has unwound the resume.
+			f.deleteErrs = []error{status.Error(codes.Aborted, "another operation is in progress for this actor")}
+			return status.FromContextError(ctx.Err()).Err()
+		case <-time.After(5 * time.Second):
+			return errors.New("the warm actor kept its slot while an instance waited")
+		}
+	}
+	mustPass(t, w)
+	if len(f.boots) != 1 || len(f.deleted) != 1 || len(f.existing) != 0 {
+		t.Fatalf("boots %d deleted %v existing %d, want the stopped warm actor deleted", len(f.boots), f.deleted, len(f.existing))
+	}
+	if tries := w.templates[atespace+"/devbox-large-r2"].tries["node-b"]; tries != 0 {
+		t.Fatalf("a stopped boot counts as %d failed attempts on the node", tries)
+	}
+
+	waiting.Store(false)
+	f.onResume = nil
+	mustPass(t, w)
+	if len(f.boots) != 2 {
+		t.Fatalf("booted %d warm actors, want another once the instance has its slot", len(f.boots))
 	}
 }

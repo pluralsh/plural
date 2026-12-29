@@ -120,6 +120,8 @@ func (d *Daemon) homeLoop(ctx context.Context) {
 				report(msg)
 			}
 		case <-t.C():
+			// a probe in flight across a suspend didn't hang
+			d.noticeRestore()
 			run, msg, changed := d.home.begin(d.cfg.Clock.Now())
 			if changed {
 				report(msg)

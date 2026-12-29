@@ -65,8 +65,7 @@ func (g *Gateway) repin(ctx context.Context, inst *Instance) error {
 		inst.mu.Unlock()
 		return err
 	}
-	rec := inst.record()
-	if err := g.persist(ctx, &rec); err != nil {
+	if err := g.save(ctx, inst); err != nil {
 		return err
 	}
 	g.log.Info("moved instance out of a dropped zone", "instance", inst.ID, "from", old, "to", zone)

@@ -36,7 +36,6 @@ const (
 
 	pageSize     = 500
 	pollInterval = time.Second
-	capacityWait = time.Minute
 )
 
 // Ref names an actor or tag.
@@ -59,14 +58,16 @@ func ParseRef(s, defaultAtespace string) Ref {
 
 // Client wraps substrate.ateapi.v1.Control.
 type Client struct {
-	control      ateapi.ControlClient
-	conn         *grpc.ClientConn
-	poll         time.Duration
-	backoff      time.Duration
-	capacityWait time.Duration
-	demand       Demand
+	control  ateapi.ControlClient
+	conn     *grpc.ClientConn
+	poll     time.Duration
+	backoff  time.Duration
+	roomPoll time.Duration
+	demand   Demand
 	// resuming counts the instances (not warm actors) inside Resume.
 	resuming atomic.Int64
+	// waiting counts those of them turned away for lack of room.
+	waiting atomic.Int64
 }
 
 // Demand records actors waiting for a worker in the zone they're pinned to, which the operator's autoscaler
@@ -107,7 +108,7 @@ func Dial(cfg substrate.Config) (*Client, error) {
 
 // New wraps an existing Control client.
 func New(control ateapi.ControlClient) *Client {
-	return &Client{control: control, poll: pollInterval, backoff: retryBackoff, capacityWait: capacityWait}
+	return &Client{control: control, poll: pollInterval, backoff: retryBackoff, roomPoll: roomPoll}
 }
 
 // WithPollInterval sets how often the Wait* helpers poll and, at most, how long Suspend, Resume and SetTemplate
@@ -115,12 +116,7 @@ func New(control ateapi.ControlClient) *Client {
 func (c *Client) WithPollInterval(d time.Duration) *Client {
 	c.poll = d
 	c.backoff = min(c.backoff, d)
-	return c
-}
-
-// WithCapacityWait sets how long Resume keeps trying while no worker has room; tests shorten it.
-func (c *Client) WithCapacityWait(d time.Duration) *Client {
-	c.capacityWait = d
+	c.roomPoll = min(c.roomPoll, d)
 	return c
 }
 
@@ -128,6 +124,12 @@ func (c *Client) WithCapacityWait(d time.Duration) *Client {
 // room, through this client.
 func (c *Client) InstanceResuming() bool {
 	return c.resuming.Load() > 0
+}
+
+// InstanceWaiting reports whether an instance (not a warm actor) being resumed through this client was turned away
+// because no worker has room.
+func (c *Client) InstanceWaiting() bool {
+	return c.waiting.Load() > 0
 }
 
 // WithDemand records the actors Resume waits on a zone for.
@@ -291,7 +293,19 @@ func (c *Client) SetZone(ctx context.Context, ref Ref, zone string) error {
 const (
 	retryBackoff    = 2 * time.Second
 	maxRetryBackoff = 15 * time.Second
+
+	// roomPoll is how often an instance asks again for a worker with room. It doesn't back off: someone is waiting
+	// for the box, room can appear at any moment (a warm actor deleted, a new worker), and Substrate turns a resume
+	// away in milliseconds.
+	roomPoll = 500 * time.Millisecond
+	// demandInterval is how often an instance waiting for room renews its demand, well inside zones.DemandTTL.
+	demandInterval = 10 * time.Second
 )
+
+// noRoomError is a resume turned away because no worker has room, which converge retries every roomPoll.
+type noRoomError struct{ error }
+
+func (e noRoomError) Unwrap() error { return e.error }
 
 // Retryable is an error another attempt can get past: an operation in flight, or Substrate or the worker briefly
 // unreachable (it can place a restore on a worker that just went away).
@@ -307,8 +321,8 @@ func Retryable(err error) bool {
 const untilDone = 0
 
 // converge runs step until it reports done, backing off between attempts, for at most attempts attempts
-// (untilDone: no limit). step returns done, or the error to end with when it isn't retryable; the last error is
-// returned when the attempts run out or ctx ends.
+// (untilDone: no limit). A noRoomError is retried every roomPoll instead. step returns done, or the error to end
+// with when it isn't retryable; the last error is returned when the attempts run out or ctx ends.
 func (c *Client) converge(ctx context.Context, attempts int, step func() (bool, error)) error {
 	backoff := c.backoff
 	for attempt := 1; ; attempt++ {
@@ -319,12 +333,17 @@ func (c *Client) converge(ctx context.Context, attempts int, step func() (bool, 
 		if err != nil && !Retryable(err) || attempt == attempts {
 			return err
 		}
+		wait := backoff
+		if noRoom := (noRoomError{}); errors.As(err, &noRoom) {
+			wait, backoff = c.roomPoll, c.backoff
+		} else {
+			backoff = min(backoff*2, maxRetryBackoff)
+		}
 		select {
 		case <-ctx.Done():
 			return errors.Join(err, ctx.Err())
-		case <-time.After(backoff):
+		case <-time.After(wait):
 		}
-		backoff = min(backoff*2, maxRetryBackoff)
 	}
 }
 
@@ -376,8 +395,7 @@ func transient(s ateapi.ActorState) bool {
 // last snapshot. It returns once Substrate accepted the resume; WaitState waits for RUNNING. When no worker has
 // room, an instance waits until ctx ends, recorded as demand (in its zone, when pinned to one) so the autoscaler
 // starts a worker for it; giving up sooner only left the retry to whoever asked next, a viewer ping or a click,
-// while the autoscaler never saw the shortfall. A warm actor keeps trying for capacityWait, which outlasts another
-// warm actor holding a pool's last slot.
+// while the autoscaler never saw the shortfall. A warm actor doesn't wait: it returns ResourceExhausted.
 func (c *Client) Resume(ctx context.Context, ref Ref) error {
 	return c.ResumeReverting(ctx, ref, nil)
 }
@@ -388,10 +406,13 @@ func (c *Client) ResumeReverting(ctx context.Context, ref Ref, beforeRevert func
 		c.resuming.Add(1)
 		defer c.resuming.Add(-1)
 	}
-	var full time.Time
+	var wanted time.Time
 	var exhausted error
-	zone, waiting := "", false
+	zone, full, waiting := "", false, false
 	defer func() {
+		if full {
+			c.waiting.Add(-1)
+		}
 		if waiting {
 			dctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 			defer cancel()
@@ -405,25 +426,25 @@ func (c *Client) ResumeReverting(ctx context.Context, ref Ref, beforeRevert func
 			return true, nil
 		}
 		if status.Code(err) == codes.ResourceExhausted {
+			// a warm actor gives up at once: retrying, it would take the next slot to come free from an instance
+			if substrate.IsWarmActor(ref.Name) {
+				return false, err
+			}
 			exhausted = err
-			if full.IsZero() {
-				full = time.Now()
+			if !full {
+				full = true
+				c.waiting.Add(1)
 				if a, gerr := c.GetActor(ctx, ref); gerr == nil {
 					zone = zones.OfActor(a)
 				}
 			}
-			// an instance waiting for room is demand the autoscaler can't see otherwise, zoned or not; a warm actor
-			// isn't (the autoscaler ignores those too), and gives up after capacityWait rather than hold a boot
-			instance := !substrate.IsWarmActor(ref.Name)
-			if instance && c.demand != nil {
+			// an instance waiting for room is demand the autoscaler can't see otherwise, zoned or not
+			if c.demand != nil && (wanted.IsZero() || time.Since(wanted) >= demandInterval) {
 				if derr := c.demand.Want(ctx, ref.Atespace, ref.Name, zone); derr == nil {
-					waiting = true
+					waiting, wanted = true, time.Now()
 				}
 			}
-			if instance || time.Since(full) < c.capacityWait {
-				return false, status.Error(codes.Aborted, err.Error())
-			}
-			return false, err
+			return false, noRoomError{status.Error(codes.Aborted, err.Error())}
 		}
 		if status.Code(err) != codes.FailedPrecondition && !Retryable(err) {
 			return false, err

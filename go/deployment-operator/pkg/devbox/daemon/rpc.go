@@ -171,8 +171,9 @@ func (d *Daemon) Initialize(ctx context.Context, req *devboxv1.InitializeRequest
 		if err := d.events.Reset(); err != nil {
 			return nil, err
 		}
-		d.idle.Reset()
 	}
+	// The instance's awake time starts here, not when the golden boot (or the snapshot's instance) did.
+	d.idle.Reset()
 	d.apply(req)
 	d.mu.Lock()
 	d.inst.FirstThreadDone = false

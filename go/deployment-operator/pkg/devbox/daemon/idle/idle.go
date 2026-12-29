@@ -71,6 +71,9 @@ type TerminalJob struct {
 
 // Sources provide the signals.
 type Sources struct {
+	// NoticeRestore is called before durations are measured, and calls Reset when the box was suspended since: the
+	// time it spent suspended isn't time it spent awake or idle.
+	NoticeRestore func()
 	// Agent returns agent turn and pending-interaction reasons.
 	Agent func(now time.Time) []*devboxv1.BusyReason
 	// TerminalJobs returns PTY foreground jobs.
@@ -200,6 +203,7 @@ func (d *Detector) State() *devboxv1.IdleState {
 func (d *Detector) Evaluate() *devboxv1.IdleState {
 	d.evalMu.Lock()
 	defer d.evalMu.Unlock()
+	d.noticeRestore()
 	now := d.clock.Now()
 	var agent []*devboxv1.BusyReason
 	if d.src.Agent != nil {
@@ -298,6 +302,12 @@ func (d *Detector) Evaluate() *devboxv1.IdleState {
 	return proto.Clone(st).(*devboxv1.IdleState)
 }
 
+func (d *Detector) noticeRestore() {
+	if d.src.NoticeRestore != nil {
+		d.src.NoticeRestore()
+	}
+}
+
 // Veto reports why the box shouldn't take an automatic suspend for reason now, or "" when it may: an idle
 // suspend needs the box still idle (a prompt may have arrived since it was requested), and nothing automatic
 // suspends a running agent turn, which would cut off the model's stream mid-turn. Other reasons aren't vetoed.
@@ -311,6 +321,7 @@ func (d *Detector) Veto(reason devboxv1.SuspendReason) string {
 		if d.src.Agent == nil {
 			return ""
 		}
+		d.noticeRestore()
 		now := d.clock.Now()
 		d.mu.Lock()
 		awake, p := now.Sub(d.awakeSince), d.policy

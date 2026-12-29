@@ -32,6 +32,8 @@ import (
 	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
 	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/fakeacp"
 	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/harness"
+	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/idle"
+	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/internal/clock"
 	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/internal/gittest"
 )
 
@@ -494,9 +496,9 @@ func TestARestoredDaemonOlderThanItsHomeWritesNothing(t *testing.T) {
 		t.Fatal(err)
 	}
 	head := r.d.events.Head()
-	// what a restore looks like to memoryCurrent: the wall clock jumped since its last look
+	// what a microVM's restore looks like to memoryCurrent: both clocks moved on since its last look
 	r.d.memMu.Lock()
-	r.d.memChecked = time.Time{}
+	r.d.memChecked = time.Now().Add(-time.Hour)
 	r.d.memMu.Unlock()
 
 	r.d.condition("test", "info", "after the restore", true)
@@ -511,6 +513,147 @@ func TestARestoredDaemonOlderThanItsHomeWritesNothing(t *testing.T) {
 	case <-reexecs:
 	case <-time.After(10 * time.Second):
 		t.Fatal("the daemon didn't restart")
+	}
+}
+
+// The box writes while the gateway initializes it, right after a restore made it check whether its home moved on.
+func TestRenewingTheEpochIsntMistakenForANewerHome(t *testing.T) {
+	cfg := testConfig(t, t.TempDir())
+	cfg.Reexec = func() error { return nil }
+	r := start(t, cfg)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for range 300 {
+			if err := r.d.renewEpoch(); err != nil {
+				t.Error(err)
+			}
+		}
+	}()
+	for renewing := true; renewing; {
+		select {
+		case <-done:
+			renewing = false
+		default:
+		}
+		r.d.memMu.Lock()
+		r.d.memChecked = time.Now().Add(-time.Hour)
+		r.d.memMu.Unlock()
+		if !r.d.memoryCurrent() {
+			t.Fatal("the daemon took its own new epoch for another process's")
+		}
+	}
+}
+
+// restore makes the daemon look restored from a snapshot taken ago before now in a microVM, where the monotonic clock
+// moves on with the wall clock: every ticker is due at once, and every duration spans the time suspended.
+func (r *running) restore(clk *clock.Fake, ago time.Duration) {
+	r.d.restoreMu.Lock()
+	defer r.d.restoreMu.Unlock()
+	r.d.lastBeat = time.Now().Add(-ago)
+	clk.Advance(ago)
+}
+
+func (r *running) suspendRequests(t *testing.T) (out []devboxv1.SuspendReason) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	_ = r.d.events.Subscribe(ctx, 0, func(ev *devboxv1.DaemonEvent) error {
+		if s := ev.GetSuspendRequested(); s != nil {
+			out = append(out, s.GetReason())
+		}
+		return nil
+	})
+	return out
+}
+
+// An instance starts from its revision's golden snapshot, which can be days old. The daemon used to count that as time
+// awake and ask to be suspended for the 24h ceiling as it woke, before its first boot had cloned anything.
+func TestAnInstanceIsntAwakeSinceItsGoldenBoot(t *testing.T) {
+	clk := clock.NewFake(time.Now())
+	cfg := testConfig(t, t.TempDir())
+	cfg.Clock = clk
+	r := start(t, cfg)
+	eventually(t, "the golden boot looked at the clock", func() bool {
+		r.d.restoreMu.Lock()
+		defer r.d.restoreMu.Unlock()
+		return !r.d.lastBeat.IsZero()
+	})
+	r.restore(clk, 51*time.Hour)
+	r.d.idle.Evaluate()
+	if _, err := r.client.Initialize(ctxT(t), &devboxv1.InitializeRequest{InstanceId: "inst-1"}); err != nil {
+		t.Fatal(err)
+	}
+	r.d.idle.Evaluate()
+	if got := r.suspendRequests(t); len(got) != 0 {
+		t.Fatalf("a new instance asked to be suspended: %v", got)
+	}
+
+	// suspended before it had been idle for long, and resumed days later
+	r.d.home.mu.Lock()
+	r.d.home.started = clk.Now() // a probe the suspend caught in flight
+	r.d.home.mu.Unlock()
+	r.restore(clk, 51*time.Hour)
+	r.d.idle.Evaluate()
+	if got := r.suspendRequests(t); len(got) != 0 {
+		t.Fatalf("a resumed instance asked to be suspended: %v", got)
+	}
+	if msg := r.d.home.error(); msg != "" {
+		t.Fatalf("the time suspended counted as a hung home: %s", msg)
+	}
+
+	// and still asks once it has really been idle
+	clk.Advance(idle.DefaultGracePeriod)
+	r.d.idle.Evaluate()
+	if got := r.suspendRequests(t); len(got) != 1 || got[0] != devboxv1.SuspendReason_SUSPEND_REASON_IDLE {
+		t.Fatalf("requests of an idle instance = %v, want one for idleness", got)
+	}
+}
+
+// A home that hangs right after a restore can hold the agents' lock, and the home watchdog reports the hang.
+func TestNoticingARestoreDoesntWaitForAHungHome(t *testing.T) {
+	r := start(t, testConfig(t, t.TempDir()))
+	if _, err := r.client.Initialize(ctxT(t), &devboxv1.InitializeRequest{InstanceId: "inst-1"}); err != nil {
+		t.Fatal(err)
+	}
+	// a flush checks the home's epoch under the agents' lock: hang it there
+	r.d.memMu.Lock()
+	defer r.d.memMu.Unlock()
+	go r.d.agents.Flush()
+	eventually(t, "the flush held the agents' lock", func() bool {
+		looked := make(chan struct{})
+		go func() { r.d.usesCodexSubscription(); close(looked) }()
+		select {
+		case <-looked:
+			return false
+		case <-time.After(100 * time.Millisecond):
+			return true
+		}
+	})
+
+	r.d.restoreMu.Lock()
+	r.d.lastBeat = time.Now().Add(-time.Hour)
+	r.d.restoreMu.Unlock()
+	noticed := make(chan struct{})
+	go func() { r.d.noticeRestore(); close(noticed) }()
+	select {
+	case <-noticed:
+	case <-time.After(5 * time.Second):
+		t.Fatal("noticing the restore waited for the hung home")
+	}
+}
+
+// A sandbox's monotonic clock either stops while it's suspended or moves on with the wall clock.
+func TestElapsedSpansASuspendOnEitherClock(t *testing.T) {
+	now := time.Now()
+	if got := elapsed(now.Add(-time.Hour), now); got < time.Hour {
+		t.Fatalf("both clocks moved on: %s", got)
+	}
+	if got := elapsed(now.Round(0).Add(-time.Hour), now); got < time.Hour {
+		t.Fatalf("only the wall clock moved on: %s", got)
+	}
+	if got := elapsed(now, now.Add(time.Second)); got != time.Second {
+		t.Fatalf("no suspend: %s", got)
 	}
 }
 

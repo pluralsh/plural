@@ -80,7 +80,7 @@ func undurableSnapshotNodes(actors []*ateapi.Actor) map[string]bool {
 
 // suspendedActorNodes counts the suspended actors Substrate resumes on each node: those whose snapshot stays local
 // there (Status.AssignedNode, for atelet's --snapshot-detach-delay after the suspend: the agent-substrate chart's
-// atelet.snapshots.detachDelay, 10m by default, where Substrate's own default is 30m). The resume falls back to any worker when the
+// atelet.snapshots.detachDelay, 60m by default, where Substrate's own default is 30m). The resume falls back to any worker when the
 // node has none with room, and then also moves the actor's block-storage home off that node, so scaling down keeps
 // the workers on these nodes.
 func suspendedActorNodes(actors []*ateapi.Actor) map[string]int {

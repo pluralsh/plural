@@ -368,3 +368,33 @@ func TestMaxContinuousAwakeAndReset(t *testing.T) {
 		t.Fatalf("requests after reset %v", f.ev.requests)
 	}
 }
+
+// Every timer due while the box was suspended fires at once after a restore, so an evaluation (or the gateway asking
+// for a veto) can come before anything else noticed it: each has to check for one before it measures anything.
+func TestTimeSuspendedIsNeitherAwakeNorIdle(t *testing.T) {
+	f := newFixture()
+	restored := false
+	f.d.src.NoticeRestore = func() {
+		if restored {
+			restored = false
+			f.d.Reset()
+		}
+	}
+	f.d.Evaluate()
+	restored = true
+	st := f.step(51 * time.Hour)
+	if len(f.ev.requests) != 0 {
+		t.Fatalf("asked to be suspended for the time it was suspended: %v", f.ev.requests)
+	}
+	if got := st.GetIdleSince().AsTime(); !got.Equal(f.clk.Now()) {
+		t.Fatalf("idle since %v, before the restore", got)
+	}
+
+	// a background command holds off a ceiling reached awake, but only up to MaxDeferral past it
+	f.agent = []*devboxv1.BusyReason{{Kind: devboxv1.BusyReasonKind_BUSY_REASON_KIND_TERMINAL_JOB, ThreadId: "t1"}}
+	f.clk.Advance(51 * time.Hour)
+	restored = true
+	if why := f.d.Veto(devboxv1.SuspendReason_SUSPEND_REASON_MAX_CONTINUOUS_AWAKE); why == "" {
+		t.Fatal("the time suspended used up the command's deferral")
+	}
+}

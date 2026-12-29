@@ -28,8 +28,6 @@ import (
 const (
 	testAtespace = "ates-1"
 	testRunner   = "box"
-	// harnessCapacityWait is how long a resume waits for a worker with room.
-	harnessCapacityWait = 50 * time.Millisecond
 )
 
 // ---- fake daemon ----
@@ -525,7 +523,7 @@ func newHarness(t *testing.T, handler http.Handler) *harness {
 		RegistrationBackoff: 10 * time.Millisecond,
 	}, Deps{
 		Ingest:  h.ingest,
-		Actors:  actors.New(ateapi.NewControlClient(h.ate.Dial(t))).WithPollInterval(5 * time.Millisecond).WithCapacityWait(harnessCapacityWait),
+		Actors:  actors.New(ateapi.NewControlClient(h.ate.Dial(t))).WithPollInterval(5 * time.Millisecond),
 		Router:  &fakeRouter{conn: conn, baseURL: h.http.URL, rt: http.DefaultTransport},
 		Records: h.records,
 		Runners: testRunners(),

@@ -2,7 +2,10 @@ package block
 
 import (
 	"context"
+	"encoding/binary"
+	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -251,5 +254,83 @@ func TestNodeRestagesABlockVolumeWhoseSlotMappingIsGone(t *testing.T) {
 	}
 	if got, want := m.mounts[target].source, n.slotNode(recorded.device()); got != want {
 		t.Fatalf("publish should bind the slot that maps the disk now: got %q, want %q", got, want)
+	}
+}
+
+func TestHomeReadyOnlyForASeededHomeThatFillsItsDisk(t *testing.T) {
+	const disk = 50 << 30
+	home := Home{Volume: "substrate-a1-home", Origin: OriginSnapshot}
+	superblock := func(blocks uint64, id uuid.UUID) extSuperblock {
+		head := make([]byte, homeProbeSize)
+		head[1080], head[1081] = 0x53, 0xef
+		binary.LittleEndian.PutUint32(head[1024+4:], uint32(blocks))
+		binary.LittleEndian.PutUint32(head[1024+24:], 2) // 4 KiB blocks
+		binary.LittleEndian.PutUint32(head[1024+96:], 0x80)
+		binary.LittleEndian.PutUint32(head[1024+336:], uint32(blocks>>32))
+		copy(head[1128:], id[:])
+		return readSuperblock(head)
+	}
+	golden := Home{Volume: "substrate-golden-home"}.UUID()
+	full := superblock(disk>>12, golden)
+	if full.size != disk || full.blockSize != 4096 {
+		t.Fatalf("read a filesystem of %d bytes in blocks of %d", full.size, full.blockSize)
+	}
+	if big := superblock(5<<32, golden); big.size != 5<<44 {
+		t.Fatalf("the high half of the block count was lost: %d", big.size)
+	}
+	for name, tc := range map[string]struct {
+		home Home
+		sb   extSuperblock
+		disk int64
+		want bool
+	}{
+		"seeded":                      {home, full, disk, true},
+		"disk with a partial block":   {home, full, disk + 512, true},
+		"disk grew":                   {home, full, disk + 1<<30, false},
+		"filesystem larger than disk": {home, full, disk - 1<<30, false},
+		"formatted by this volume":    {home, superblock(disk>>12, home.UUID()), disk, false},
+		"created blank":               {Home{Volume: home.Volume, Origin: OriginBlank}, full, disk, false},
+		"origin unknown":              {Home{Volume: home.Volume}, full, disk, false},
+		"no filesystem":               {home, extSuperblock{}, disk, false},
+		"superblock without a size":   {home, superblock(0, golden), disk, false},
+	} {
+		if got := homeReady(tc.home, tc.sb, tc.disk); got != tc.want {
+			t.Errorf("%s: ready = %v, want %v", name, got, tc.want)
+		}
+	}
+}
+
+func TestReadSuperblockOfARealFilesystem(t *testing.T) {
+	mkfs, err := exec.LookPath("mkfs.ext4")
+	if err != nil {
+		t.Skip("mkfs.ext4 isn't installed")
+	}
+	const size = 5 << 30
+	img := filepath.Join(t.TempDir(), "home.img")
+	if err := os.WriteFile(img, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Truncate(img, size); err != nil {
+		t.Fatal(err)
+	}
+	golden := Home{Volume: "substrate-golden-home"}.UUID()
+	if out, err := exec.Command(mkfs, "-q", "-F", "-m", "0", "-E", "nodiscard", "-U", golden.String(), img).CombinedOutput(); err != nil {
+		t.Fatalf("mkfs.ext4: %v: %s", err, out)
+	}
+	f, err := os.Open(img)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	head := make([]byte, homeProbeSize)
+	if _, err := io.ReadFull(f, head); err != nil {
+		t.Fatal(err)
+	}
+	sb := readSuperblock(head)
+	if !sb.ext || sb.uuid != golden || sb.size != size {
+		t.Fatalf("superblock = %+v, want filesystem %s of %d bytes", sb, golden, size)
+	}
+	if !homeReady(Home{Volume: "substrate-a1-home", Origin: OriginSnapshot}, sb, size) {
+		t.Fatal("a seeded home that fills its disk should be ready")
 	}
 }

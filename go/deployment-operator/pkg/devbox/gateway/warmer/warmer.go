@@ -5,15 +5,22 @@
 // A new node's worker is empty, so it wins whenever it's sampled, and the warmer boots up to Attempts actors per
 // cold node until one lands there. Actors run one at a time and are deleted once running, or on the next pass if
 // that delete fails, so warming holds at most one worker slot; worker autoscaling doesn't count them
-// (substrate.IsWarmActor). Warming yields to instances: while one is resuming, no warm actor boots, since a warm
-// actor holding a slot makes Substrate turn the instance's resume away. After a node was lost this starved the
-// instances moved to the replacement node for minutes, behind a warm actor of every revision in use.
+// (substrate.IsWarmActor).
+//
+// Warming must never make an instance wait, and a warm actor holding a slot makes Substrate turn an instance's
+// resume away. The pool is no bigger than the running instances plus a few spare slots, often one, so:
+//   - a warm actor boots only where it leaves a slot free (reservedSlots), checked before each boot, since warming
+//     every revision in use takes minutes. Where the only free slot is the spare one, nodes stay cold;
+//   - none boots while an instance is resuming (Deps.Busy);
+//   - one already booting is stopped and deleted once an instance is turned away for lack of room (Deps.Preempt),
+//     which happens when several instances resume at once.
 package warmer
 
 import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -40,7 +47,16 @@ const (
 	// listTimeout bounds each pass's worker list: a Substrate that takes the call but never answers would otherwise
 	// stall warming.
 	listTimeout = 30 * time.Second
+	// reservedSlots is how many free slots a warm actor leaves for instances where it boots.
+	reservedSlots = 1
+	// preemptPoll is how often a booting warm actor checks whether an instance needs its slot, and deleteRetry how
+	// soon its delete is tried again while the resume it stopped still holds the actor.
+	preemptPoll = 100 * time.Millisecond
+	deleteRetry = 250 * time.Millisecond
 )
+
+// errPreempted ends a warm boot whose slot an instance needs.
+var errPreempted = errors.New("an instance needs the slot")
 
 // Actors is the Substrate subset the warmer uses (*actors.Client).
 type Actors interface {
@@ -78,6 +94,9 @@ type Deps struct {
 	Now   func() time.Time
 	// Busy, when set, reports that an instance is resuming: the warmer then boots nothing until it's done.
 	Busy func() bool
+	// Preempt, when set, reports that an instance is waiting for a worker with room: the warmer then stops the warm
+	// actor it is booting, to free its slot.
+	Preempt func() bool
 }
 
 type Warmer struct {
@@ -234,7 +253,7 @@ func (w *Warmer) pass(ctx context.Context) error {
 				}
 			}
 			if len(cold) > 0 && !w.busy() {
-				w.warmRevision(ctx, rev, r.Atespace, tmpl, cold, list)
+				w.warmRevision(ctx, r, rev, tmpl, cold, list)
 			}
 		}
 	}
@@ -247,8 +266,8 @@ func (w *Warmer) pass(ctx context.Context) error {
 	return ctx.Err()
 }
 
-// revisionsToWarm are r's revisions that actors in list (its atespace's instances) run, most used first, then its
-// current revision if none does.
+// revisionsToWarm are r's current revision, which every new instance starts from, then the older ones that actors in
+// list (its atespace's instances) run, most used first.
 func revisionsToWarm(r *core.Runner, list []*ateapi.Actor) []revision {
 	byTemplate := map[string]revision{}
 	for _, rev := range r.Revisions {
@@ -266,7 +285,8 @@ func revisionsToWarm(r *core.Runner, list []*ateapi.Actor) []revision {
 			}
 		}
 	}
-	var out []revision
+	delete(uses, r.Template)
+	out := make([]revision, 0, len(uses))
 	for t := range uses {
 		out = append(out, byTemplate[t])
 	}
@@ -276,10 +296,7 @@ func revisionsToWarm(r *core.Runner, list []*ateapi.Actor) []revision {
 		}
 		return strings.Compare(a.template, b.template)
 	})
-	if uses[r.Template] == 0 {
-		out = append(out, byTemplate[r.Template])
-	}
-	return out
+	return append([]revision{byTemplate[r.Template]}, out...)
 }
 
 func (w *Warmer) template(ctx context.Context, key, atespace, name string) (*template, error) {
@@ -300,40 +317,84 @@ func (w *Warmer) template(ctx context.Context, key, atespace, name string) (*tem
 	return t, nil
 }
 
+// freeSlots is how many of the template's actors fit on wk now: none unless it's an active worker the template
+// selects. It approximates Substrate's admission check, without the runtime's per-actor memory overhead: the operator
+// sizes an instance's CPU as an equal share of the worker, so CPU bounds the count.
+func (t *template) freeSlots(wk *ateapi.Worker) int64 {
+	st := wk.GetStatus()
+	if st.GetState() != ateapi.WorkerState_WORKER_STATE_ACTIVE || st.GetRegisteredEpoch() == 0 || wk.GetNodeName() == "" {
+		return 0
+	}
+	if !t.selector.Matches(labels.Set(wk.GetLabels())) {
+		return 0
+	}
+	capacity, used := st.GetCapacity(), st.GetAllocated()
+	free := int64(capacity.GetActors() - used.GetActors())
+	if c, l := capacity.GetCpuMillicores(), t.limits.GetCpuMillicores(); c > 0 && l > 0 {
+		free = min(free, (c-used.GetCpuMillicores())/l)
+	}
+	if m, l := capacity.GetMemoryBytes(), t.limits.GetMemoryBytes(); m > 0 && l > 0 {
+		free = min(free, (m-used.GetMemoryBytes())/l)
+	}
+	return max(free, 0)
+}
+
 // nodesWithRoom are the nodes with an active worker that could take one of the template's actors now.
 func (t *template) nodesWithRoom(workers []*ateapi.Worker) map[string]bool {
 	nodes := map[string]bool{}
 	for _, wk := range workers {
-		st := wk.GetStatus()
-		if st.GetState() != ateapi.WorkerState_WORKER_STATE_ACTIVE || st.GetRegisteredEpoch() == 0 || wk.GetNodeName() == "" {
-			continue
+		if t.freeSlots(wk) > 0 {
+			nodes[wk.GetNodeName()] = true
 		}
-		if !t.selector.Matches(labels.Set(wk.GetLabels())) || !hasRoom(st, t.limits) {
-			continue
-		}
-		nodes[wk.GetNodeName()] = true
 	}
 	return nodes
 }
 
-// hasRoom approximates Substrate's admission check, without the runtime's per-actor overhead.
-func hasRoom(st *ateapi.WorkerStatus, limits *ateapi.Resources) bool {
-	capacity, used := st.GetCapacity(), st.GetAllocated()
-	if used.GetActors() >= capacity.GetActors() {
-		return false
+func poolOf(wk *ateapi.Worker) string { return wk.GetWorkerNamespace() + "/" + wk.GetWorkerPool() }
+
+// target picks where to boot the next warm actor: the zone to pin it to (empty for any worker) and the cold nodes it
+// could land on there. It returns no nodes when every cold node is full or a warm actor would take a reserved slot.
+// An instance's home ties it to its zone, so slots are reserved per zone. An unpinned actor lands in any pool with
+// room, so each of those must keep its reserve.
+func (t *template) target(workers []*ateapi.Worker, zonePools map[string]string, cold map[string]bool) (string, []string) {
+	byPool, byZone := map[string]int64{}, map[string]int64{}
+	for _, wk := range workers {
+		free := t.freeSlots(wk)
+		byPool[poolOf(wk)] += free
+		if zone := zonePools[poolOf(wk)]; zone != "" {
+			byZone[zone] += free
+		}
 	}
-	if c := capacity.GetCpuMillicores(); c > 0 && c-used.GetCpuMillicores() < limits.GetCpuMillicores() {
-		return false
+	spare := func(zone string) bool {
+		if zone != "" {
+			return byZone[zone] > reservedSlots
+		}
+		for _, free := range byPool {
+			if free > 0 && free <= reservedSlots {
+				return false
+			}
+		}
+		return true
 	}
-	if m := capacity.GetMemoryBytes(); m > 0 && m-used.GetMemoryBytes() < limits.GetMemoryBytes() {
-		return false
+	nodes := map[string]map[string]bool{}
+	for _, wk := range workers {
+		if zone := zonePools[poolOf(wk)]; cold[wk.GetNodeName()] && t.freeSlots(wk) > 0 && spare(zone) {
+			if nodes[zone] == nil {
+				nodes[zone] = map[string]bool{}
+			}
+			nodes[zone][wk.GetNodeName()] = true
+		}
 	}
-	return true
+	if len(nodes) == 0 {
+		return "", nil
+	}
+	zone := slices.Min(slices.Collect(maps.Keys(nodes)))
+	return zone, sorted(nodes[zone])
 }
 
-// warmRevision boots warm actors of rev's template until each cold node hosted one or ran out of attempts. list
-// is the atespace's actors.
-func (w *Warmer) warmRevision(ctx context.Context, rev revision, atespace string, tmpl *template, cold map[string]bool, list []*ateapi.Actor) {
+// warmRevision boots warm actors of rev's template until each cold node hosted one or ran out of attempts, or
+// instances need the room. list is the atespace's actors.
+func (w *Warmer) warmRevision(ctx context.Context, r *core.Runner, rev revision, tmpl *template, cold map[string]bool, list []*ateapi.Actor) {
 	log := w.deps.Log.WithValues("runner", rev.runner, "template", rev.template)
 	for _, a := range list {
 		if a.GetStatus().GetState() == ateapi.ActorState_ACTOR_STATE_RUNNING && a.GetActorTemplate().GetName() == rev.template {
@@ -344,13 +405,29 @@ func (w *Warmer) warmRevision(ctx context.Context, rev revision, atespace string
 	}
 
 	for len(cold) > 0 && ctx.Err() == nil && !w.busy() {
-		node, err := w.boot(ctx, rev, atespace)
-		for n := range cold {
+		// Instances come and go while a pass warms revision after revision, so room is read again for every boot.
+		listCtx, cancel := context.WithTimeout(ctx, listTimeout)
+		workers, err := w.deps.Actors.ListWorkers(listCtx)
+		cancel()
+		if err != nil {
+			log.Info("can't list workers to warm; retrying next pass", "error", err.Error())
+			return
+		}
+		zone, nodes := tmpl.target(workers, r.ZonePools, cold)
+		if len(nodes) == 0 || w.busy() {
+			return
+		}
+		node, err := w.boot(ctx, rev, r.Atespace, zone)
+		if errors.Is(err, errPreempted) {
+			log.Info("stopped a warm actor to make room for an instance; retrying next pass", "nodes", nodes)
+			return
+		}
+		for _, n := range nodes {
 			tmpl.tries[n]++
 		}
 		if err != nil {
-			log.Info("warm actor failed; retrying next pass", "nodes", sorted(cold), "error", err.Error())
-			break
+			log.Info("warm actor failed; retrying next pass", "nodes", nodes, "error", err.Error())
+			return
 		}
 		tmpl.warm[node] = true
 		if cold[node] {
@@ -369,9 +446,10 @@ func (w *Warmer) warmRevision(ctx context.Context, rev revision, atespace string
 	}
 }
 
-// boot runs one warm actor of rev's template from its golden tag and returns the node it ran on. The actor has
-// no egress policy, so it can't reach anything, and is always deleted.
-func (w *Warmer) boot(ctx context.Context, rev revision, atespace string) (string, error) {
+// boot runs one warm actor of rev's template from its golden tag, in zone unless it's empty, and returns the node it
+// ran on, or errPreempted when an instance needed its slot first. The actor has no egress policy, so it can't reach
+// anything, and is always deleted.
+func (w *Warmer) boot(ctx context.Context, rev revision, atespace, zone string) (string, error) {
 	w.seq++
 	ref := actors.Ref{Atespace: atespace, Name: fmt.Sprintf("%s%x-%d", substrate.WarmActorPrefix, w.deps.Now().Unix(), w.seq)}
 	ctx, cancel := context.WithTimeout(ctx, w.cfg.AttemptTimeout)
@@ -379,12 +457,12 @@ func (w *Warmer) boot(ctx context.Context, rev revision, atespace string) (strin
 	defer func() {
 		cctx, ccancel := context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
 		defer ccancel()
-		if err := w.deps.Actors.DeleteActor(cctx, ref); err != nil {
+		if err := w.delete(cctx, ref); err != nil {
 			w.deps.Log.Info("could not delete the warm actor", "actor", ref.String(), "error", err.Error())
 		}
 	}()
 
-	spec := actors.Spec{Ref: ref, Template: rev.template, SourceTag: rev.goldenTag}
+	spec := actors.Spec{Ref: ref, Template: rev.template, SourceTag: rev.goldenTag, Zone: zone}
 	if rev.home.Storage.External() {
 		spec.SourceTag, spec.Preview = "", true
 	}
@@ -397,16 +475,25 @@ func (w *Warmer) boot(ctx context.Context, rev revision, atespace string) (strin
 	if err != nil {
 		return "", fmt.Errorf("creating warm actor %s: %w", ref, err)
 	}
-	resume := func() error { return w.deps.Actors.Resume(ctx, ref) }
+	// Only the resume takes a slot, so only it is preempted: stopping the seeding before it could leak the home.
+	slotCtx, release := w.preemptible(ctx)
+	defer release()
+	resume := func() error { return w.deps.Actors.Resume(slotCtx, ref) }
 	if rev.home.Seed != "" {
 		err = homes.Start(ctx, driver, w.deps.Actors, actor, rev.home.Seed, rev.home.Bytes, resume)
 	} else {
 		err = resume()
 	}
+	if preempted(slotCtx) {
+		return "", errPreempted
+	}
 	if err != nil {
 		return "", fmt.Errorf("resuming warm actor %s: %w", ref, err)
 	}
-	a, err := w.deps.Actors.WaitState(ctx, ref, ateapi.ActorState_ACTOR_STATE_RUNNING)
+	a, err := w.deps.Actors.WaitState(slotCtx, ref, ateapi.ActorState_ACTOR_STATE_RUNNING)
+	if preempted(slotCtx) {
+		return "", errPreempted
+	}
 	if err != nil {
 		return "", fmt.Errorf("waiting for warm actor %s: %w", ref, err)
 	}
@@ -415,6 +502,36 @@ func (w *Warmer) boot(ctx context.Context, rev revision, atespace string) (strin
 		return "", errors.New("the running warm actor reports no node")
 	}
 	return node, nil
+}
+
+// preemptible returns a context that ends with errPreempted once an instance is waiting for room. Substrate runs a
+// resume on its caller's context, so ending it stops the restore. release must be called.
+func (w *Warmer) preemptible(ctx context.Context) (context.Context, context.CancelFunc) {
+	ctx, cancel := context.WithCancelCause(ctx)
+	if w.deps.Preempt != nil {
+		go func() {
+			for sleep(ctx, preemptPoll) {
+				if w.deps.Preempt() {
+					cancel(errPreempted)
+					return
+				}
+			}
+		}()
+	}
+	return ctx, func() { cancel(nil) }
+}
+
+func preempted(ctx context.Context) bool { return errors.Is(context.Cause(ctx), errPreempted) }
+
+// delete deletes a warm actor, trying again until ctx ends while Substrate is still unwinding the resume it stopped,
+// which holds the actor's lease: the slot is only free once the actor is gone.
+func (w *Warmer) delete(ctx context.Context, ref actors.Ref) error {
+	for {
+		err := w.deps.Actors.DeleteActor(ctx, ref)
+		if status.Code(err) != codes.Aborted || !sleep(ctx, deleteRetry) {
+			return err
+		}
+	}
 }
 
 // sweep deletes the warm actors in atespace and returns its other actors. Warm actors boot one at a time within a

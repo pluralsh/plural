@@ -2,9 +2,11 @@ package block
 
 import (
 	"context"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -31,7 +33,8 @@ type RawDevices interface {
 	// Unmap flushes the slot and frees it.
 	Unmap(slot dm.Device) error
 	// Prepare formats the home at node as ext4 when formatHome says so, grows its filesystem to the device, and
-	// hands a fresh home to its owner, mounting it only for that.
+	// hands a fresh home to its owner, mounting it only for that. A home that needs none of it (homeReady) is left
+	// untouched.
 	Prepare(node string, home Home) error
 }
 
@@ -253,6 +256,8 @@ const homeProbeSize = 4 << 10
 type extSuperblock struct {
 	ext  bool
 	uuid uuid.UUID
+	// blockSize and size, the filesystem's, are in bytes.
+	blockSize, size int64
 }
 
 func readSuperblock(head []byte) extSuperblock {
@@ -261,7 +266,33 @@ func readSuperblock(head []byte) extSuperblock {
 	}
 	sb := extSuperblock{ext: true}
 	copy(sb.uuid[:], head[1128:1144])
+	// s_blocks_count_lo is 4 bytes in, s_log_block_size 24, s_feature_incompat 96 and s_blocks_count_hi 336, which
+	// only counts with the 64bit feature (0x80).
+	field := func(off int) uint32 { return binary.LittleEndian.Uint32(head[1024+off:]) }
+	if len(head) < 1024+340 || field(24) > 6 {
+		return sb
+	}
+	blocks := uint64(field(4))
+	if field(96)&0x80 != 0 {
+		blocks |= uint64(field(336)) << 32
+	}
+	sb.blockSize = 1024 << field(24)
+	if blocks <= uint64(math.MaxInt64/sb.blockSize) {
+		sb.size = int64(blocks) * sb.blockSize
+	}
 	return sb
+}
+
+// homeReady is whether a home needs no preparing: its disk came from a snapshot of a home prepared before, and its
+// filesystem already fills the disk. Mounting it on the node anyway costs seconds of every boot, since the snapshot
+// was taken with the guest's filesystem mounted: the mount replays the journal, reading it from a disk whose blocks
+// are still being fetched from the snapshot. It would also do so behind the back of a guest restored from memory,
+// which still has the filesystem mounted. A guest that boots cold replays the journal itself.
+//
+// A filesystem this volume formatted may never have been handed to its owner, so it's prepared again.
+func homeReady(home Home, sb extSuperblock, disk int64) bool {
+	return home.Origin == OriginSnapshot && sb.ext && sb.uuid != home.UUID() &&
+		sb.size > 0 && sb.size <= disk && disk-sb.size < sb.blockSize
 }
 
 // formatHome is whether a home's disk is formatted before use. An empty disk isn't zeros everywhere nothing was

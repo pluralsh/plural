@@ -117,7 +117,7 @@ Substrate creates volumes before it chooses a worker (see Zones), so:
   `NodeStageVolume` instead of the controller waiting for the anchor to run. A later attach to a node the
   volume's node affinity doesn't admit moves the disk (see Zones).
 - `ControllerUnpublishVolume` releases the disk but leaves its anchor, and so the attachment, on the node for
-  `--detach-delay` (10 minutes), recording when it's due to detach. A full detach measured 17-20s on EBS: about 8-10s
+  `--detach-delay` (60 minutes by default), recording when it's due to detach. A full detach measured 17-20s on EBS: about 8-10s
   for the kubelet to report the disk unmounted and the attach/detach controller to act, then 9-16s for EBS. Since
   Substrate waits for it inside suspend, it was most of the suspend. A resume on the same node within the delay
   finds the disk attached and mounted and skips both the detach and the attach. A publish to another node, or
@@ -188,10 +188,11 @@ The zone is chosen once, when the gateway creates the instance's actor:
    zone's pool, and the proxy creates the disk in that worker's zone at `ControllerPublishVolume`. The disk and its
    box can't end up in different zones.
 
-Golden boots, probes and warm actors aren't pinned, and they don't need to be: each runs once, so its disk is
+Golden boots and probes aren't pinned, and they don't need to be: each runs once, so its disk is
 created wherever it first runs. The seed snapshot the golden boot leaves behind is regional, so it seeds every
-zone. Substrate runs golden boots itself, so the gateway couldn't pin them anyway. For a warm actor, this costs one
-disk created from the seed and deleted per warm boot.
+zone. Substrate runs golden boots itself, so the gateway couldn't pin them anyway. A warm actor is
+pinned to the zone of the node it warms, since it may only boot where it leaves a slot free for the zone's
+instances. It costs one disk created from the seed and deleted per warm boot.
 
 Dropping a zone from the runner's zones keeps its pool while it still holds homes, so those boxes can resume,
 but no new box goes there. Once it holds none, the pool is deleted. Moving a runner from one pool to zones keeps
@@ -228,7 +229,7 @@ together:
 
 Scaling down stays per pool and works as it does today: only idle workers are drained, after `ScaleDownDelay`. A
 zone with no running boxes and no share of the minimum scales to zero. Among idle workers, those on nodes where no
-suspended box will resume go first. For about 30 minutes after a suspend, Substrate keeps the snapshot local and
+suspended box will resume go first. For 60 minutes after a suspend by default, Substrate keeps the snapshot local and
 pins the resume to that node (the actor's `assignedNode`). With the detach delay, the box's disk is still attached
 there too. If the node has no worker, Substrate resumes the box elsewhere and the disk has to detach and reattach
 (about 17s). That happened on devbox-dev: 15s after a box suspended, its worker was drained in favour of an
@@ -363,6 +364,15 @@ node. A table reload keeps the slot's device number, so the worker's grant stays
 `error`, and refuses while the slot is still open. Stage fails with ResourceExhausted when no slot is free, which
 crashes the actor's resume; the gateway reverts it to its last snapshot. Seeds keep their volume mode, since a
 claim can't change mode through a snapshot.
+
+A home started from a snapshot whose filesystem already fills its disk needs none of that preparation, so stage only
+reads its superblock. The mount took 3-7s of a boot: the golden snapshot is taken with the guest's filesystem mounted,
+so the node replayed its journal from a disk still being fetched from the snapshot, while the restored guest had the
+same filesystem mounted in memory. A guest that boots cold replays the journal itself.
+
+The kubelet adds up to `nodeStatusUpdateFrequency` (10s by default) to every attach of a disk new to the node: it
+doesn't look at an attached volume until a node status sync has reported it in use. Managed Kubernetes mostly doesn't
+let that be changed, so nothing here relies on it.
 
 Substrate keeps a BLOCK volume out of every snapshot, so it resumes a snapshot whose memory predates the disk's
 latest writes without memory (`blockUsedAfterGeneration`).

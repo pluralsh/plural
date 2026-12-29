@@ -97,7 +97,7 @@ func (g *Gateway) create(ctx context.Context, req *devboxv1.CreateInstanceReques
 	if cur := g.add(inst); cur != inst {
 		return g.createResponse(cur), nil
 	}
-	if err := g.persist(ctx, &rec); err != nil {
+	if err := g.save(ctx, inst); err != nil {
 		g.remove(inst)
 		return nil, errRecord(err)
 	}
@@ -536,6 +536,13 @@ func (g *Gateway) suspendLocked(ctx context.Context, inst *Instance, reason devb
 	if st != devboxv1.InstanceStatus_INSTANCE_STATUS_RUNNING && (st != devboxv1.InstanceStatus_INSTANCE_STATUS_SNAPSHOTTING || final != st) {
 		return st, nil
 	}
+	if why := g.tooSoon(inst, reason); why != "" {
+		g.log.Info("ignoring an automatic suspend from before the box last woke", "instance", inst.ID, "reason", reason, "why", why)
+		if reason == devboxv1.SuspendReason_SUSPEND_REASON_MAX_CONTINUOUS_AWAKE {
+			g.markCeilingDue(ctx, inst)
+		}
+		return st, nil
+	}
 	ref := inst.ref()
 	daemon := g.deps.Router.Daemon(ref.String())
 
@@ -592,6 +599,48 @@ func (g *Gateway) suspendLocked(ctx context.Context, inst *Instance, reason devb
 // automatic reports the suspend reasons the box may refuse: nobody asked for them, and nothing is lost by waiting.
 func automatic(reason devboxv1.SuspendReason) bool {
 	return reason == devboxv1.SuspendReason_SUSPEND_REASON_IDLE || reason == devboxv1.SuspendReason_SUSPEND_REASON_MAX_CONTINUOUS_AWAKE
+}
+
+// tooSoon reports why an automatic suspend can't be about the box's current run, or "" when it can: a box is only
+// idle after a grace period awake, and only past the awake ceiling after that long. The daemon measures both on
+// clocks a restore disturbs, and its request can predate the run (one still unacknowledged is replayed after a
+// resume, and one waiting for the operation lock can outlive a suspend and resume), so it's checked against when the
+// gateway saw the box wake. Nothing is lost: an idle box asks again, and the backstop enforces the ceiling (see
+// markCeilingDue).
+func (g *Gateway) tooSoon(inst *Instance, reason devboxv1.SuspendReason) string {
+	policy := inst.idlePolicy()
+	var least time.Duration
+	switch reason {
+	case devboxv1.SuspendReason_SUSPEND_REASON_IDLE:
+		least = policyDuration(policy, (*devboxv1.IdlePolicy).GetGracePeriod)
+	case devboxv1.SuspendReason_SUSPEND_REASON_MAX_CONTINUOUS_AWAKE:
+		least = policyDuration(policy, (*devboxv1.IdlePolicy).GetMaxContinuousAwake)
+	default:
+		return ""
+	}
+	inst.mu.Lock()
+	since := inst.rec.AwakeSince
+	inst.mu.Unlock()
+	// the daemon's run starts a little before the gateway records it running
+	if awake := g.now().Sub(since); !since.IsZero() && awake < least-min(least/10, time.Minute) {
+		return fmt.Sprintf("awake for %s, of at least %s", awake.Round(time.Second), least)
+	}
+	return ""
+}
+
+// markCeilingDue records that the box's request to suspend at the awake ceiling was ignored, for the backstop to
+// enforce once the box has been awake that long.
+func (g *Gateway) markCeilingDue(ctx context.Context, inst *Instance) {
+	inst.mu.Lock()
+	due := inst.rec.CeilingDue
+	inst.rec.CeilingDue = true
+	inst.mu.Unlock()
+	if due {
+		return
+	}
+	if err := g.save(ctx, inst); err != nil {
+		g.log.Error(err, "persisting instance record", "instance", inst.ID)
+	}
 }
 
 // recoverSuspend handles a failed SuspendActor, returning the status message to record: an actor that is
@@ -787,10 +836,9 @@ func (g *Gateway) retarget(ctx context.Context, inst *Instance, to revisionTarge
 		// Back where it last started: nothing is pending.
 		rec.Rebase = nil
 	}
-	after := *rec
 	inst.mu.Unlock()
 
-	if err := g.persist(ctx, &after); err != nil {
+	if err := g.save(ctx, inst); err != nil {
 		inst.mu.Lock()
 		inst.rec = before
 		inst.mu.Unlock()
@@ -807,7 +855,7 @@ func (g *Gateway) retarget(ctx context.Context, inst *Instance, to revisionTarge
 		before.IndexReset = before.IndexReset || inst.rec.IndexReset
 		inst.rec = before
 		inst.mu.Unlock()
-		if perr := g.persist(ctx, &before); perr != nil {
+		if perr := g.save(ctx, inst); perr != nil {
 			g.log.Error(perr, "persisting instance record", "instance", inst.ID)
 		}
 		return fmt.Errorf("moving actor %s to template %s: %w", ref, to.template, err)
@@ -900,9 +948,8 @@ func (g *Gateway) rollbackRebase(ctx context.Context, inst *Instance, cause erro
 		r.SkipRevision = intent.ToRevision
 	}
 	r.failRebase(intent.ToRevision, cause.Error())
-	after := *r
 	inst.mu.Unlock()
-	if err := g.persist(ctx, &after); err != nil {
+	if err := g.save(ctx, inst); err != nil {
 		g.log.Error(err, "persisting instance record", "instance", inst.ID)
 	}
 	return true
@@ -1413,6 +1460,12 @@ func (g *Gateway) adoptOnce(ctx context.Context, inst *Instance) bool {
 	switch a.GetStatus().GetState() {
 	case ateapi.ActorState_ACTOR_STATE_RUNNING, ateapi.ActorState_ACTOR_STATE_RESUMING:
 		message, moved := "", inst.record().Rebase != nil
+		if a.GetStatus().GetState() == ateapi.ActorState_ACTOR_STATE_RESUMING {
+			// suspended since the record was written: this is a new run
+			inst.mu.Lock()
+			inst.rec.AwakeSince = time.Time{}
+			inst.mu.Unlock()
+		}
 		if err := g.wake(ctx, inst); err == nil {
 			// It runs on the revision it was moved to: the move is done, whatever the gateway got to record.
 			g.completeRebase(inst)
@@ -1471,9 +1524,8 @@ func (g *Gateway) adoptRebase(ctx context.Context, inst *Instance, a *ateapi.Act
 		r.RebaseState = devboxv1.RebaseState_REBASE_STATE_FAILED.String()
 		r.RebaseMessage = "the gateway restarted before the instance was moved"
 	}
-	after := *r
 	inst.mu.Unlock()
-	if err := g.persist(ctx, &after); err != nil {
+	if err := g.save(ctx, inst); err != nil {
 		g.log.Error(err, "persisting instance record", "instance", inst.ID)
 	}
 }

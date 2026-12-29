@@ -54,6 +54,12 @@ type Record struct {
 	CreatedAt       time.Time `json:"createdAt"`
 	UpdatedAt       time.Time `json:"updatedAt"`
 	SuspendedAt     time.Time `json:"suspendedAt,omitempty"`
+	// AwakeSince is when the box's current run, or its last one, started. It's recorded so a gateway restart doesn't
+	// start the awake ceiling over.
+	AwakeSince time.Time `json:"awakeSince,omitempty"`
+	// CeilingDue is set when the daemon's request to suspend at the awake ceiling was ignored (see tooSoon). The
+	// daemon asks once a run, so the backstop then enforces the ceiling even while someone is viewing the box.
+	CeilingDue bool `json:"ceilingDue,omitempty"`
 	// IndexReset is set, durably, before the actor is reverted to an earlier snapshot and cleared once console has
 	// reset the index it holds for it; until then the forwarder sends console nothing (see resetIndex).
 	IndexReset bool `json:"indexReset,omitempty"`
@@ -117,6 +123,9 @@ type Instance struct {
 	// op serializes lifecycle operations (provision, suspend, resume, snapshot, cancel).
 	op sync.Mutex
 
+	// saving orders writes of the record (see Gateway.save). Taken before mu.
+	saving sync.Mutex
+
 	mu       sync.Mutex
 	rec      Record
 	req      *devboxv1.CreateInstanceRequest
@@ -129,7 +138,6 @@ type Instance struct {
 	conditions               map[string]*devboxv1.ErrorDetail
 	aggregate                *devboxv1.InstanceAggregate
 	lastContact              time.Time
-	awakeSince               time.Time
 	fwd                      *forwarder
 	suspending               bool
 	// probing is set while confirmUnresponsive checks a silent daemon.
@@ -214,12 +222,11 @@ func (i *Instance) request() *devboxv1.CreateInstanceRequest {
 	return proto.Clone(i.req).(*devboxv1.CreateInstanceRequest)
 }
 
-func (i *Instance) updateRequest(fn func(*devboxv1.CreateInstanceRequest)) Record {
+func (i *Instance) updateRequest(fn func(*devboxv1.CreateInstanceRequest)) {
 	i.mu.Lock()
 	defer i.mu.Unlock()
 	fn(i.req)
 	i.rec.setRequest(i.req)
-	return i.rec
 }
 
 // inUse reports whether the instance is running and its daemon hasn't reported it idle.

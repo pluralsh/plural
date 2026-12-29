@@ -216,7 +216,8 @@ func (g *Gateway) backstops(ctx context.Context) {
 		policy := inst.idlePolicy()
 		inst.mu.Lock()
 		st := inst.rec.status()
-		awakeSince, lastContact, suspendedAt := inst.awakeSince, inst.lastContact, inst.rec.SuspendedAt
+		awakeSince, lastContact, suspendedAt := inst.rec.AwakeSince, inst.lastContact, inst.rec.SuspendedAt
+		ceilingDue, adopting := inst.rec.CeilingDue, inst.adopting
 		inst.mu.Unlock()
 
 		if st == devboxv1.InstanceStatus_INSTANCE_STATUS_RUNNING || st == devboxv1.InstanceStatus_INSTANCE_STATUS_SUSPENDED {
@@ -226,7 +227,7 @@ func (g *Gateway) backstops(ctx context.Context) {
 		case devboxv1.InstanceStatus_INSTANCE_STATUS_RUNNING:
 			maxAwake := policyDuration(policy, (*devboxv1.IdlePolicy).GetMaxContinuousAwake)
 			switch {
-			case !awakeSince.IsZero() && now.Sub(awakeSince) > maxAwake && !inst.viewerLease(now):
+			case !adopting && !awakeSince.IsZero() && now.Sub(awakeSince) > maxAwake && (ceilingDue || !inst.viewerLease(now)):
 				g.requestSuspend(inst, devboxv1.SuspendReason_SUSPEND_REASON_MAX_CONTINUOUS_AWAKE)
 			case !lastContact.IsZero() && now.Sub(lastContact) > g.cfg.UnresponsiveAfter && !inst.activeLease(now):
 				g.confirmUnresponsive(inst)

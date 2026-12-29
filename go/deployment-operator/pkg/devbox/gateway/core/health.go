@@ -255,9 +255,8 @@ func (g *Gateway) markReverted(ctx context.Context, inst *Instance) {
 	inst.mu.Lock()
 	inst.rec.IndexReset = true
 	inst.reverts++
-	rec := inst.rec
 	inst.mu.Unlock()
-	if err := g.persist(ctx, &rec); err != nil {
+	if err := g.save(ctx, inst); err != nil {
 		g.log.Error(err, "persisting instance record", "instance", inst.ID)
 	}
 }
@@ -306,7 +305,7 @@ func (g *Gateway) resetIndexLocked(ctx context.Context, inst *Instance) bool {
 	}
 	rec = inst.rec
 	inst.mu.Unlock()
-	if err := g.persist(ctx, &rec); err != nil {
+	if err := g.save(ctx, inst); err != nil {
 		g.log.Error(err, "persisting instance record", "instance", inst.ID)
 	}
 	return !rec.IndexReset

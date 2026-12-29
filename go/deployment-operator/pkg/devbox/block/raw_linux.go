@@ -96,6 +96,13 @@ func (s *SlotDevices) Prepare(node string, home Home) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", node, err)
 	}
+	_, _, size, err := s.Device(node)
+	if err != nil {
+		return err
+	}
+	if homeReady(home, sb, size) {
+		return nil
+	}
 	if format {
 		if err := run("mkfs.ext4", "-q", "-F", "-m", "0", "-E", "nodiscard", "-U", home.UUID().String(), node); err != nil {
 			return err

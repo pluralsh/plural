@@ -175,7 +175,8 @@ func TestResumeRetriesAnOperationInFlight(t *testing.T) {
 	}
 }
 
-func TestResumeWaitsBrieflyForAWorkerWithRoom(t *testing.T) {
+// Retrying, a warm actor would take the next slot to come free from an instance waiting for it.
+func TestResumeOfAWarmActorDoesNotWaitForRoom(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	c, fake := newClient(t)
@@ -184,21 +185,35 @@ func TestResumeWaitsBrieflyForAWorkerWithRoom(t *testing.T) {
 		t.Fatal(err)
 	}
 	fake.FailResume = status.Error(codes.ResourceExhausted, "no worker that meets the constraints has room")
-	fake.FailResumeTimes = 2
-	if err := c.Resume(ctx, ref); err != nil {
+	fake.FailResumeTimes = 1
+	if err := c.Resume(ctx, ref); status.Code(err) != codes.ResourceExhausted {
+		t.Fatalf("resume of a warm actor with the pool full = %v, want ResourceExhausted at once", err)
+	}
+	if c.InstanceWaiting() {
+		t.Fatal("a warm actor counts as a waiting instance")
+	}
+}
+
+func TestInstanceWaitingWhileNoWorkerHasRoom(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	c, fake := newClient(t)
+	ref := actors.Ref{Atespace: "rs-1", Name: "i-abc"}
+	if _, err := c.CreateActor(ctx, actors.Spec{Ref: ref, Template: "t"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := fake.State(ref.Atespace, ref.Name); got != ateapi.ActorState_ACTOR_STATE_RUNNING {
-		t.Fatalf("state = %s", got)
+	fake.FailResume = status.Error(codes.ResourceExhausted, "no worker that meets the constraints has room")
+	done := make(chan error, 1)
+	go func() { done <- c.Resume(ctx, ref) }()
+	for deadline := time.Now().Add(5 * time.Second); !c.InstanceWaiting(); time.Sleep(time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("an instance turned away for lack of room isn't reported as waiting")
+		}
 	}
-
-	fake.SetState(ref.Atespace, ref.Name, ateapi.ActorState_ACTOR_STATE_SUSPENDED, "")
-	fake.FailResume, fake.FailResumeTimes = status.Error(codes.ResourceExhausted, "no worker that meets the constraints has room"), 0
-	if err := c.WithCapacityWait(30*time.Millisecond).Resume(ctx, ref); status.Code(err) != codes.ResourceExhausted {
-		t.Fatalf("resume of a warm actor with the pool full past the wait = %v", err)
-	}
-	if ctx.Err() != nil {
-		t.Fatal("a warm actor's resume kept waiting past the capacity wait")
+	cancel()
+	<-done
+	if c.InstanceWaiting() {
+		t.Fatal("still waiting after the resume ended")
 	}
 }
 
@@ -207,7 +222,7 @@ func TestResumeOfAnInstanceWithoutAZoneWaitsAsDemand(t *testing.T) {
 	defer cancel()
 	c, fake := newClient(t)
 	demand := &recordedDemand{}
-	c.WithDemand(demand).WithCapacityWait(time.Millisecond)
+	c.WithDemand(demand)
 	ref := actors.Ref{Atespace: "rs-1", Name: "i-abc"}
 	if _, err := c.CreateActor(ctx, actors.Spec{Ref: ref, Template: "t"}); err != nil {
 		t.Fatal(err)
@@ -259,7 +274,7 @@ func TestResumeOfAZonalActorWaitsForItsZoneAsDemand(t *testing.T) {
 	defer cancel()
 	c, fake := newClient(t)
 	demand := &recordedDemand{}
-	c.WithDemand(demand).WithCapacityWait(time.Millisecond)
+	c.WithDemand(demand)
 	ref := actors.Ref{Atespace: "rs-1", Name: "i-abc"}
 	a, err := c.CreateActor(ctx, actors.Spec{Ref: ref, Template: "t", Zone: "us-east-2b"})
 	if err != nil {
@@ -492,5 +507,27 @@ func TestSetTemplateRevertsACrashedActor(t *testing.T) {
 	}
 	if !slices.Contains(fake.CallsSnapshot(), "RevertActor rs-1/i-abc") {
 		t.Fatalf("calls = %v", fake.CallsSnapshot())
+	}
+}
+
+// Backing off exponentially left a box asleep for seconds after a warm actor gave its slot back.
+func TestResumeOfAnInstanceKeepsAskingForRoomWithoutBackingOff(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	c, fake := newClient(t)
+	demand := &recordedDemand{}
+	c.WithDemand(demand)
+	ref := actors.Ref{Atespace: "rs-1", Name: "i-abc"}
+	if _, err := c.CreateActor(ctx, actors.Spec{Ref: ref, Template: "t"}); err != nil {
+		t.Fatal(err)
+	}
+	// at the test's 10ms interval, 20 waits take about 200ms steady but far past ctx when each doubles the last
+	fake.FailResume = status.Error(codes.ResourceExhausted, "no worker has room for the actor")
+	fake.FailResumeTimes = 20
+	if err := c.Resume(ctx, ref); err != nil {
+		t.Fatal(err)
+	}
+	if len(demand.wants) != 1 {
+		t.Fatalf("demand was recorded %d times in a short wait, want once", len(demand.wants))
 	}
 }

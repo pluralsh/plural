@@ -198,11 +198,11 @@ func (g *Gateway) SetAgentBilling(ctx context.Context, req *devboxv1.SetAgentBil
 	if inst == nil {
 		return nil, errNotFound(req.GetInstanceId())
 	}
-	rec := inst.updateRequest(func(r *devboxv1.CreateInstanceRequest) {
+	inst.updateRequest(func(r *devboxv1.CreateInstanceRequest) {
 		r.Agents = slices.DeleteFunc(r.Agents, func(a *devboxv1.AgentLaunch) bool { return a.GetAgent() == req.GetAgent().GetAgent() })
 		r.Agents = append(r.Agents, req.GetAgent())
 	})
-	if err := g.persist(ctx, &rec); err != nil {
+	if err := g.save(ctx, inst); err != nil {
 		return nil, errRecord(err)
 	}
 	// Billing selects the AI proxy or subscription rules, so the egress policy changes with it.
@@ -222,10 +222,10 @@ func (g *Gateway) SetConsoleSignIn(ctx context.Context, req *devboxv1.SetConsole
 	if inst == nil {
 		return nil, errNotFound(req.GetInstanceId())
 	}
-	rec := inst.updateRequest(func(r *devboxv1.CreateInstanceRequest) {
+	inst.updateRequest(func(r *devboxv1.CreateInstanceRequest) {
 		r.ConsoleSignIn = req.GetEnabled()
 	})
-	if err := g.persist(ctx, &rec); err != nil {
+	if err := g.save(ctx, inst); err != nil {
 		return nil, errRecord(err)
 	}
 	if err := g.applyEgress(ctx, inst); err != nil {
@@ -563,6 +563,8 @@ func (g *Gateway) relayLeases(ctx context.Context, inst *Instance, generation ui
 
 // Persist loss of repository provenance before egress can see a wider policy.
 func (g *Gateway) updateRepositoryAllowlist(ctx context.Context, inst *Instance, allowed []string) error {
+	inst.saving.Lock()
+	defer inst.saving.Unlock()
 	inst.mu.Lock()
 	defer inst.mu.Unlock()
 	if inst.req.GetAgentRun() {

@@ -421,7 +421,7 @@ func run(ctx context.Context, o *options, log logr.Logger) error {
 		g.Go(func() error { return claimer.Run(gctx) })
 	}
 	if o.warmNodes {
-		wm := warmer.New(warmer.Config{}, warmer.Deps{Actors: ate, Runners: runners, Homes: homeDrivers, Log: log.WithName("warmer"), Busy: ate.InstanceResuming})
+		wm := warmer.New(warmer.Config{}, warmer.Deps{Actors: ate, Runners: runners, Homes: homeDrivers, Log: log.WithName("warmer"), Busy: ate.InstanceResuming, Preempt: ate.InstanceWaiting})
 		g.Go(func() error { return wm.Run(gctx) })
 	}
 	g.Go(func() error { return serveMetrics(gctx, o.metricsAddr) })

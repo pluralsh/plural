@@ -60,10 +60,10 @@ const (
 	idleKickDelay     = 250 * time.Millisecond
 	heartbeatInterval = 15 * time.Second
 	restoreCheck      = 2 * time.Second
-	// restoreSkew is how far the wall clock may run ahead of the monotonic clock before the daemon assumes the
-	// sandbox was suspended and restored.
-	restoreSkew = 20 * time.Second
-	loginCheck  = 5 * time.Minute
+	// restoreGap is how long the daemon may go without looking at the clock (restoreLoop does every restoreCheck)
+	// before it assumes the sandbox was suspended and restored in between.
+	restoreGap = 20 * time.Second
+	loginCheck = 5 * time.Minute
 )
 
 // instanceFile persists Initialize so a restarted daemon resumes with the same configuration. It lives on the home
@@ -86,13 +86,16 @@ type Daemon struct {
 	// epoch is the token this process last wrote to epochPath; see staleMemory.
 	epoch   string
 	restart sync.Once
-	// memMu guards memChecked and memStale (memoryCurrent).
+	// memMu guards memChecked and memStale (memoryCurrent), and writes to epoch.
 	memMu      sync.Mutex
 	memChecked time.Time
 	memStale   bool
-	started    time.Time
-	image      *harness.ImageInfo
-	trustOK    bool
+	// restoreMu guards lastBeat, when the daemon last looked at the clock (noticeRestore).
+	restoreMu sync.Mutex
+	lastBeat  time.Time
+	started   time.Time
+	image     *harness.ImageInfo
+	trustOK   bool
 
 	events     *eventlog.Log
 	state      *statedb.DB
@@ -240,6 +243,7 @@ func New(cfg Config) (*Daemon, error) {
 
 	sampler := &cpuSampler{d: d, inner: &idle.ProcSampler{Root: "/proc"}}
 	d.idle = idle.New(cfg.Clock, idle.PolicyOf(nil), idle.Sources{
+		NoticeRestore: d.noticeRestore,
 		Agent: func(now time.Time) []*devboxv1.BusyReason {
 			return append(d.agents.BusyReasons(now), d.ws.BusyReasons()...)
 		},
@@ -276,6 +280,7 @@ func (d *Daemon) Serve(ctx context.Context, ln net.Listener) error {
 	if proc.IsPID1() {
 		go proc.Reap(d.ctx, d.log.With("component", "reaper"))
 	}
+	d.noticeRestore() // the first look at the clock
 	if err := d.agents.Start(); err != nil {
 		d.log.Error("agents start", "err", err)
 	}
@@ -392,7 +397,12 @@ func (e idleEmitter) IdleState(s *devboxv1.IdleState) {
 	e.d.emit(&devboxv1.DaemonEvent{Event: &devboxv1.DaemonEvent_IdleState{IdleState: proto.Clone(s).(*devboxv1.IdleState)}})
 }
 
+// SuspendRequested drops requests from before Initialize: the golden boot belongs to no instance, and its log is
+// carried to every instance started from its snapshot, whose gateway would act on them.
 func (e idleEmitter) SuspendRequested(s *devboxv1.SuspendRequested) {
+	if e.d.instanceID() == "" {
+		return
+	}
 	e.d.emit(&devboxv1.DaemonEvent{Event: &devboxv1.DaemonEvent_SuspendRequested{SuspendRequested: s}})
 }
 
@@ -589,29 +599,51 @@ func (d *Daemon) kickIdle() {
 	}
 }
 
-// restoreLoop detects memory restores: the wall clock jumps while the monotonic clock doesn't.
+// restoreLoop looks at the clock often, so that a long gap between looks means the process wasn't running.
 func (d *Daemon) restoreLoop(ctx context.Context) {
-	prev := time.Now()
 	t := time.NewTicker(restoreCheck)
 	defer t.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case now := <-t.C:
-			skew := now.Round(0).Sub(prev.Round(0)) - now.Sub(prev)
-			prev = now
-			if skew > restoreSkew {
-				d.onRestore(skew)
-			}
+		case <-t.C:
+			d.noticeRestore()
 		}
 	}
 }
 
-func (d *Daemon) onRestore(skew time.Duration) {
-	d.log.Info("memory restore detected", "skew", skew.String())
-	d.idle.Reset()
-	d.home.reset(d.cfg.Clock.Now())
+// elapsed is how much time passed from prev to now on whichever clock saw more of it. A restore always moves the
+// wall clock on, but what the monotonic clock does depends on the sandbox: gVisor's stops while suspended, and a
+// microVM's (kvm-clock) moves on with the wall clock. So neither the monotonic clock nor its skew from the wall
+// clock tells a restore on both.
+func elapsed(prev, now time.Time) time.Duration {
+	return max(now.Round(0).Sub(prev.Round(0)), now.Sub(prev))
+}
+
+// noticeRestore detects memory restores, by the time since the daemon last looked at the clock, and restarts what
+// was timed before one. Every timer due while suspended fires at once after a restore, in any order, so whatever
+// acts on how long something took calls this first rather than counting on restoreLoop having run. A process that
+// was only starved for that long is treated the same, which restarts its idle timers and is otherwise harmless.
+func (d *Daemon) noticeRestore() {
+	d.restoreMu.Lock()
+	now, prev := time.Now(), d.lastBeat
+	d.lastBeat = now
+	gap := elapsed(prev, now)
+	restored := !prev.IsZero() && gap > restoreGap
+	if restored {
+		// under the lock, so a concurrent caller doesn't go on to read the old timers
+		d.idle.Reset()
+		d.home.reset(d.cfg.Clock.Now())
+	}
+	d.restoreMu.Unlock()
+	if restored {
+		d.onRestore(gap)
+	}
+}
+
+func (d *Daemon) onRestore(gap time.Duration) {
+	d.log.Info("memory restore detected", "gap", gap.String())
 	if d.files != nil && d.files.ChangesCache != nil {
 		d.files.ChangesCache.InvalidateAll()
 	}
@@ -621,9 +653,11 @@ func (d *Daemon) onRestore(skew time.Duration) {
 	d.restoreCredentials()
 }
 
+// restoreCredentials runs in the background, the agent lookup included: it waits for the agents' lock, which is held
+// while the home hangs, and the home watchdog and Health, which report that hang, come through here.
 func (d *Daemon) restoreCredentials() {
-	codex := d.usesCodexSubscription()
 	go func() {
+		codex := d.usesCodexSubscription()
 		ctx, cancel := context.WithTimeout(d.ctx, time.Minute)
 		defer cancel()
 		if err := d.creds.Restore(ctx, codex); err != nil {
@@ -707,8 +741,8 @@ func (d *Daemon) staleMemory() bool {
 
 // memoryCurrent is whether this process may write its state to the home: false, for good, once the box turns out
 // to have been restored from an older memory snapshot than the home's state (staleMemory), in which case the
-// daemon restarts to load the home. The epoch file is only read when the wall clock has jumped ahead of the
-// monotonic one since the last call, which is what a restore looks like, so the check costs nothing otherwise.
+// daemon restarts to load the home. The epoch file is only read when a second has passed since the last call, which
+// a restore can't be shorter than, so a burst of writes reads it once.
 // Writes run every few hundred milliseconds, well before the gateway's Initialize after a restore would notice.
 func (d *Daemon) memoryCurrent() bool {
 	now := time.Now()
@@ -719,7 +753,7 @@ func (d *Daemon) memoryCurrent() bool {
 	}
 	prev := d.memChecked
 	d.memChecked = now
-	if !prev.IsZero() && now.Round(0).Sub(prev.Round(0))-now.Sub(prev) < time.Second {
+	if !prev.IsZero() && elapsed(prev, now) < time.Second {
 		return true
 	}
 	if d.staleMemory() {
@@ -731,7 +765,11 @@ func (d *Daemon) memoryCurrent() bool {
 	return true
 }
 
+// renewEpoch marks the home as this process's. It excludes memoryCurrent, which between the file changing and epoch
+// following would take the home for a newer process's and restart the daemon.
 func (d *Daemon) renewEpoch() error {
+	d.memMu.Lock()
+	defer d.memMu.Unlock()
 	epoch := uuid.NewString()
 	if err := fsutil.WriteFileAtomic(d.epochPath(), []byte(epoch+"\n"), 0o600); err != nil {
 		return err

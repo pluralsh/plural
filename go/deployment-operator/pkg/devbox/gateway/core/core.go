@@ -368,6 +368,7 @@ func (g *Gateway) setStatus(ctx context.Context, inst *Instance, u statusUpdate)
 	if !awake(inst.rec.status()) || !awake(u.status) {
 		inst.idle = nil
 	}
+	was := inst.rec.status()
 	inst.rec.Status = u.status.String()
 	// a newer status supersedes a report still pending (reportSuspended)
 	inst.pendingReport = nil
@@ -377,7 +378,13 @@ func (g *Gateway) setStatus(ctx context.Context, inst *Instance, u statusUpdate)
 		inst.rec.SuspendedAt = now
 	}
 	if u.status == devboxv1.InstanceStatus_INSTANCE_STATUS_RUNNING {
-		inst.awakeSince = now
+		// A box already running carries on its run: it was adopted after a gateway restart, or a snapshot failed to
+		// suspend it. One adopted mid-snapshot may have been suspended since, so its run starts over.
+		same := was == devboxv1.InstanceStatus_INSTANCE_STATUS_RUNNING ||
+			(was == devboxv1.InstanceStatus_INSTANCE_STATUS_SNAPSHOTTING && !inst.adopting)
+		if !same || inst.rec.AwakeSince.IsZero() {
+			inst.rec.AwakeSince, inst.rec.CeilingDue = now, false
+		}
 		inst.lastContact = now
 	}
 	inst.rec.Message = u.message
@@ -389,7 +396,7 @@ func (g *Gateway) setStatus(ctx context.Context, inst *Instance, u statusUpdate)
 	req.Generation, req.Crash = g.nextGeneration(), u.crash
 	inst.mu.Unlock()
 
-	if err := g.persist(ctx, &rec); err != nil {
+	if err := g.save(ctx, inst); err != nil {
 		g.log.Error(err, "persisting instance record", "instance", inst.ID)
 	}
 	g.report(ctx, req)
@@ -438,7 +445,7 @@ func (g *Gateway) reportRecord(ctx context.Context, inst *Instance) {
 	req := statusReport(&rec, inst.idle)
 	req.Generation = g.nextGeneration()
 	inst.mu.Unlock()
-	if err := g.persist(ctx, &rec); err != nil {
+	if err := g.save(ctx, inst); err != nil {
 		g.log.Error(err, "persisting instance record", "instance", inst.ID)
 	}
 	g.report(ctx, req)
@@ -482,6 +489,16 @@ func (g *Gateway) report(ctx context.Context, req *devboxv1.ReportInstanceStatus
 	return false
 }
 
+// save persists inst's record as it is once earlier saves are done. A write replaces the whole record, so one taken
+// before another change and written after it would undo that change.
+func (g *Gateway) save(ctx context.Context, inst *Instance) error {
+	inst.saving.Lock()
+	defer inst.saving.Unlock()
+	rec := inst.record()
+	return g.persist(ctx, &rec)
+}
+
+// persist writes a record. Called with inst.saving held (see save).
 func (g *Gateway) persist(ctx context.Context, rec *Record) error {
 	return g.deps.Records.Put(context.WithoutCancel(ctx), rec)
 }

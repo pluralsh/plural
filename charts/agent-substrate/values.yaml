@@ -340,7 +340,7 @@ juicefs:
   image:
     repository: ghcr.io/pluralsh/devbox-juicefs
     # -- The deployment-operator release; each release's agent-substrate PR pins it. Required unless digest is set.
-    tag: "0.6.84"
+    tag: "0.6.85"
     digest: ""
   # -- The filesystem's name; its objects live under <name>/ in the bucket.
   name: devbox-homes
@@ -416,7 +416,7 @@ zerofs:
   image:
     repository: ghcr.io/pluralsh/devbox-zerofs
     # -- The deployment-operator release; each release's agent-substrate PR pins it. Required unless digest is set.
-    tag: "0.6.84"
+    tag: "0.6.85"
     digest: ""
   # -- The StorageClass DevboxRunners name (provisioner zerofs.devbox.plural.sh).
   storageClassName: devbox-zerofs
@@ -506,7 +506,7 @@ block:
   image:
     repository: ghcr.io/pluralsh/devbox-block
     # -- The deployment-operator release; each release's agent-substrate PR pins it. Required unless digest is set.
-    tag: "0.6.84"
+    tag: "0.6.85"
     digest: ""
   # -- The provider, by CSI driver name, e.g. ebs.csi.aws.com. Empty: the provisioner of the cluster's default
   # StorageClass (in-tree names map to their CSI driver). The controller checks the provider's CSIDriver, the
@@ -810,7 +810,7 @@ assetStaging:
   # -- An image that ships /usr/local/bin/microvm-assets. The deployment-operator
   # image does, so installs that already vendor it need nothing extra. Each deployment-operator release's
   # agent-substrate PR pins it; until a release has the binary, it's the master build that added it.
-  image: ghcr.io/pluralsh/deployment-operator:0.6.84
+  image: ghcr.io/pluralsh/deployment-operator:0.6.85
   # -- gocloud.dev blob URL. Defaults to <assetScheme>://<assetBucket> (Azure:
   # azblob://<container>?storage_account=<account from accountUrl>).
   bucketUrl: ""

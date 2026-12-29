@@ -64,7 +64,6 @@ const WorkbenchIcon = (DesignSystem as { WorkbenchIcon?: ComponentType })
   .WorkbenchIcon
 
 export function WorkbenchesList() {
-  const theme = useTheme()
   const projectId = useProjectId()
   const [searchString, setSearchString] = useState('')
   const debouncedSearchString = useThrottle(searchString, 200)
@@ -101,11 +100,6 @@ export function WorkbenchesList() {
   )
   const hasActiveSearch = !!debouncedSearchString
   const showSearchEmptyState = hasActiveSearch && workbenches.length === 0
-
-  const workbenchCount =
-    workbenches.length > 0
-      ? `${workbenches.length}${pageInfo?.hasNextPage ? '+' : ''}`
-      : null
 
   useSetPageHeaderContent(
     useMemo(
@@ -202,19 +196,7 @@ export function WorkbenchesList() {
   return (
     <WrapperSC>
       <WorkbenchTabHeader
-        title={
-          <Flex
-            align="baseline"
-            gap="xsmall"
-          >
-            Workbenches
-            {workbenchCount && (
-              <span css={{ color: theme.colors['text-xlight'] }}>
-                {workbenchCount}
-              </span>
-            )}
-          </Flex>
-        }
+        title="Workbenches"
         icon={WorkbenchIcon ? <WorkbenchIcon /> : undefined}
         description={
           <>

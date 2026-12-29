@@ -303,6 +303,59 @@ describe('DevboxThreadList', () => {
   })
 })
 
+describe('DevboxThreadList menus', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('gives every top-level thread a menu, with or without subagents', () => {
+    const thread = (id: string, extra = {}) => ({
+      id,
+      title: id,
+      stage: DevboxThreadStage.Running,
+      kind: DevboxThreadKind.Thread,
+      agent: DevboxAgentType.Claude,
+      ...extra,
+    })
+    render(
+      <MockedProvider mocks={[]}>
+        <MemoryRouter>
+          <ThemeProvider theme={styledThemeDark}>
+            <SimpleToastProvider>
+              <DevboxThreadList
+                instance={
+                  {
+                    id: 'box',
+                    status: DevboxInstanceStatus.Running,
+                    threads: [
+                      thread('Parent'),
+                      thread('Child', {
+                        kind: DevboxThreadKind.Subagent,
+                        parent: { id: 'Parent' },
+                      }),
+                      thread('Solo'),
+                    ],
+                  } as unknown as DevboxInstanceFragment
+                }
+                selectedThreadId={null}
+                onSelect={() => {}}
+              />
+            </SimpleToastProvider>
+          </ThemeProvider>
+        </MemoryRouter>
+      </MockedProvider>
+    )
+
+    const menuOf = (title: string) =>
+      screen
+        .getByRole('button', { name: title })
+        .closest('div')
+        ?.parentElement?.querySelector('.thread-actions [aria-haspopup]')
+    expect(menuOf('Solo')).toBeTruthy()
+    expect(menuOf('Parent')).toBeTruthy()
+    // subagents get none
+    expect(menuOf('Child')).toBeFalsy()
+  })
+})
+
 describe('ImportThreadModal', () => {
   it('imports the listed native Antigravity conversation into the selected instance', async () => {
     const onImported = vi.fn()

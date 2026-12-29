@@ -8,6 +8,7 @@ import {
 } from 'generated/graphql'
 import { describe, expect, it } from 'vitest'
 import {
+  availableThreadActions,
   buildThreadTree,
   groupThreadsByStage,
   rootThread,
@@ -161,5 +162,25 @@ describe('selectedThread', () => {
   it('else the most recently active top-level thread', () => {
     expect(selectedThread(threads, null)?.id).toBe('new')
     expect(selectedThread(threads, 'gone')?.id).toBe('new')
+  })
+})
+
+describe('availableThreadActions', () => {
+  const thread = (status: DevboxThreadStatus) => ({
+    status,
+    kind: DevboxThreadKind.Thread,
+  })
+  const caps = { fork: true, resume: true }
+
+  it('offers no close, only what changes a thread', () => {
+    expect(
+      availableThreadActions(thread(DevboxThreadStatus.Active), caps)
+    ).toEqual(['rename', 'fork', 'delete'])
+  })
+
+  it('still resumes a thread closed before', () => {
+    expect(
+      availableThreadActions(thread(DevboxThreadStatus.Closed), caps)
+    ).toEqual(['rename', 'resume', 'delete'])
   })
 })

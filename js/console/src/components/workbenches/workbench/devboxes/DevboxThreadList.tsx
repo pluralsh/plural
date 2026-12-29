@@ -1,7 +1,6 @@
 import {
   Button,
   Chip,
-  CloseIcon,
   EditIcon,
   Flex,
   GitForkIcon,
@@ -37,7 +36,6 @@ import {
   DevboxPullRequestFragment,
   DevboxThreadFragment,
   DevboxThreadStage,
-  useCloseDevboxThreadMutation,
   useDeleteDevboxThreadMutation,
   useDevboxImportableSessionsQuery,
   useForkDevboxThreadMutation,
@@ -113,7 +111,6 @@ const needsAttention = (state: DevboxThreadState) =>
 const ACTION_LABELS: Record<DevboxThreadAction, string> = {
   rename: 'Rename',
   fork: 'Fork',
-  close: 'Close',
   resume: 'Resume',
   delete: 'Delete',
 }
@@ -121,7 +118,6 @@ const ACTION_LABELS: Record<DevboxThreadAction, string> = {
 const ACTION_ICONS: Record<DevboxThreadAction, ReactNode> = {
   rename: <EditIcon size={ICON_FRAME_ICON_SIZE.small} />,
   fork: <GitForkIcon size={ICON_FRAME_ICON_SIZE.small} />,
-  close: <CloseIcon size={ICON_FRAME_ICON_SIZE.small} />,
   resume: <PlayFilledIcon size={ICON_FRAME_ICON_SIZE.small} />,
   delete: (
     <TrashCanIcon
@@ -203,7 +199,6 @@ export function DevboxThreadList({
     }
 
   const [fork] = useForkDevboxThreadMutation()
-  const [close] = useCloseDevboxThreadMutation()
   const [resume] = useResumeDevboxThreadMutation()
   const [del, delState] = useDeleteDevboxThreadMutation()
 
@@ -222,8 +217,6 @@ export function DevboxThreadList({
             d.forkDevboxThread?.id && onSelect(d.forkDevboxThread.id),
           onError,
         })
-      case 'close':
-        return close({ variables, onError })
       case 'resume':
         return resume({ variables, onError })
     }
@@ -253,7 +246,7 @@ export function DevboxThreadList({
         <ThreadRow
           thread={thread}
           expander={
-            hasSubagents && (
+            hasSubagents ? (
               <ExpanderSC
                 type="button"
                 aria-expanded={showSubagents}
@@ -270,7 +263,7 @@ export function DevboxThreadList({
                   aria-hidden
                 />
               </ExpanderSC>
-            )
+            ) : undefined
           }
           state={stateOf(thread)}
           selected={thread.id === selectedThreadId}
@@ -524,11 +517,12 @@ export function ThreadRow({
           subagents, else where the menu shows on hover. With a +/- there, the
           menu shows just before it instead */}
       {expander && actions && (
-        <ActionsSC className="thread-actions">{actions}</ActionsSC>
+        <ActionsSC className="thread-actions collapses">{actions}</ActionsSC>
       )}
       {!nested && (
         <EndSlotSC>
-          {expander ??
+          {/* || not ??: a falsy expander (eg `false`) still yields the menu */}
+          {expander ||
             (actions && (
               <ActionsSC className="thread-actions">{actions}</ActionsSC>
             ))}
@@ -676,6 +670,11 @@ function RenameThreadModal({
   )
 }
 
+// outlasts the dropdown's closing animation (~200ms)
+const MENU_FADE_MS = 300
+// roomier than the menu's trigger
+const MENU_MAX_WIDTH = 48
+
 const ListSC = styled.div({ display: 'flex', flexDirection: 'column' })
 
 const ThreadRowSC = styled.div<{ $selected: boolean; $nested: boolean }>(
@@ -691,11 +690,42 @@ const ThreadRowSC = styled.div<{ $selected: boolean; $nested: boolean }>(
       ? theme.colors['fill-zero-selected']
       : 'transparent',
     '&:hover': { backgroundColor: theme.colors['fill-zero-hover'] },
-    // the menu takes no room until the row is hovered, focused or the menu is
-    // open, leaving idle rows' titles the width
-    '.thread-actions': { display: 'none' },
-    '&:hover .thread-actions, &:focus-within .thread-actions, & .thread-actions:has([aria-expanded="true"])':
-      { display: 'flex' },
+    // the menu shows while the row is hovered, keyboard-focused or the menu is
+    // open. Not any focus: closing the menu hands focus back to its trigger,
+    // which would keep it showing after a click elsewhere. Hiding it never
+    // drops its box (no display: none): the dropdown fades out
+    // anchored to the trigger, and a box-less trigger measures at 0,0, which
+    // sent the fading dropdown to the screen's top left. So it goes
+    // transparent at once, but only gives up its room and focusability once
+    // the fade is done
+    '.thread-actions': {
+      display: 'flex',
+      opacity: 0,
+      pointerEvents: 'none',
+      visibility: 'hidden',
+      transition: `visibility 0s ${MENU_FADE_MS}ms`,
+    },
+    // beside a +/-, the menu also takes no room while hidden, leaving idle
+    // rows' titles the width
+    '.thread-actions.collapses': {
+      maxWidth: 0,
+      marginLeft: `-${theme.spacing.xxsmall}`,
+      overflow: 'hidden',
+      transition: ['visibility', 'max-width', 'margin-left']
+        .map((p) => `${p} 0s ${MENU_FADE_MS}ms`)
+        .join(', '),
+    },
+    '&:hover .thread-actions, &:has(:focus-visible) .thread-actions, & .thread-actions:has([aria-expanded="true"])':
+      {
+        opacity: 1,
+        pointerEvents: 'auto',
+        visibility: 'visible',
+        // a length, not none, so the delayed hide can transition from it
+        maxWidth: MENU_MAX_WIDTH,
+        marginLeft: 0,
+        overflow: 'visible',
+        transition: 'none',
+      },
   })
 )
 

@@ -3,8 +3,6 @@ import { useThrottle } from 'components/hooks/useThrottle'
 import {
   useAgentRunRepositoriesQuery,
   useClustersTinyQuery,
-  useServiceDeploymentsQuery,
-  useStacksQuery,
   useWorkbenchDashboardsQuery,
   useWorkbenchMonitorsQuery,
   useWorkbenchSkillsQuery,
@@ -26,8 +24,11 @@ import { isEmpty } from 'lodash'
 import { isNonNullable } from 'utils/isNonNullable'
 import { sortDatesDesc } from 'utils/datetime'
 import { repositoryMentionMetadata } from './repositoryMention'
+import {
+  MAX_MENTIONS_PER_KIND as MAX_PER_KIND,
+  useInfraMentionNodes,
+} from './useInfraMentionNodes'
 
-const MAX_PER_KIND = 8
 const QUERY_THROTTLE_MS = 200
 
 const skillFuseOptions = { keys: ['item-name', 'description'], threshold: 0.5 }
@@ -76,22 +77,16 @@ export function useMentionDataSources({
   const clusterData = cluCur || cluPrev
 
   const {
-    data: svcCur,
-    previousData: svcPrev,
-    loading: servicesLoading,
-  } = useServiceDeploymentsQuery({
-    variables: { ...baseAtVariables, flowId: flowId || undefined },
-    skip: !wantsAt,
-    fetchPolicy: 'cache-and-network',
+    services: serviceNodes,
+    stacks: stackNodes,
+    servicesLoading,
+    stacksLoading,
+  } = useInfraMentionNodes({
+    query,
+    services: wantsAt,
+    stacks: wantsAt && !flowId,
+    flowId,
   })
-  const serviceData = svcCur || svcPrev
-
-  const {
-    data: stkCur,
-    previousData: stkPrev,
-    loading: stacksLoading,
-  } = useStacksQuery({ ...atOptions, skip: !wantsAt || !!flowId })
-  const stackData = stkCur || stkPrev
 
   const {
     data: dashCur,
@@ -166,31 +161,27 @@ export function useMentionDataSources({
 
   const services = useMemo<ServiceChipAttrs[]>(
     () =>
-      mapExistingNodes(serviceData?.serviceDeployments)
-        .filter((n) => !!n.id)
-        .map((n) => ({
-          kind: MentionKind.Service,
-          'item-id': n.id,
-          'item-name': n.name,
-          namespace: n.namespace ?? undefined,
-          'cluster-id': n.cluster?.id ?? undefined,
-          'cluster-name': n.cluster?.name ?? undefined,
-          'cluster-handle': n.cluster?.handle ?? undefined,
-        })),
-    [serviceData]
+      serviceNodes.map((n) => ({
+        kind: MentionKind.Service,
+        'item-id': n.id,
+        'item-name': n.name,
+        namespace: n.namespace ?? undefined,
+        'cluster-id': n.cluster?.id ?? undefined,
+        'cluster-name': n.cluster?.name ?? undefined,
+        'cluster-handle': n.cluster?.handle ?? undefined,
+      })),
+    [serviceNodes]
   )
 
   const stacks = useMemo<StackChipAttrs[]>(
     () =>
-      mapExistingNodes(stackData?.infrastructureStacks)
-        .filter((n): n is typeof n & { id: string } => !!n.id)
-        .map((n) => ({
-          kind: MentionKind.Stack,
-          'item-id': n.id,
-          'item-name': n.name,
-          type: n.type ?? undefined,
-        })),
-    [stackData]
+      stackNodes.map((n) => ({
+        kind: MentionKind.Stack,
+        'item-id': n.id,
+        'item-name': n.name,
+        type: n.type ?? undefined,
+      })),
+    [stackNodes]
   )
 
   const monitoring = useMemo<MonitoringChipAttrs[]>(() => {

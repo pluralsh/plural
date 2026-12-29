@@ -56,6 +56,7 @@ import { useFollowBottom } from './useFollowBottom'
 import { isMcpOutcomePrompt } from './DevboxMcpApproval'
 import { unmatchedQuestionCalls, useQuestionRecovery } from './devboxQuestions'
 import { DevboxAgentIcon, DevboxAgentLabel } from './DevboxChips'
+import { useDevboxInfraMentions } from './devboxInfraMentions'
 import { DevboxComposer } from './DevboxComposer'
 import { useDevboxGoogleLogin } from './DevboxGoogleLogin'
 import { useDevboxPanel } from './DevboxControlPanel'
@@ -332,6 +333,7 @@ export function DevboxThreadPane({
     thread.status !== DevboxThreadStatus.Deleted &&
     (live || instance.status === DevboxInstanceStatus.Suspended)
   const subagent = thread.kind === DevboxThreadKind.Subagent
+  const infraMentions = useDevboxInfraMentions()
   const { listFiles, searchFiles, openStream, readFile } =
     useDevboxWorkspaceApi(live ? instance.id : null)
   const personal =
@@ -595,6 +597,7 @@ export function DevboxThreadPane({
               }
               listFiles={listFiles}
               searchFiles={searchFiles}
+              infraMentions={infraMentions}
               toolbar={
                 thread.agent && (
                   <PillSelect

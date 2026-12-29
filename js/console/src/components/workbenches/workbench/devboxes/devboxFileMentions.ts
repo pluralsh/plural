@@ -27,7 +27,8 @@ export function getMentionQuery(
   caret: number = text.length
 ): Nullable<DevboxMentionQuery> {
   const before = /(^|\s)@(\S*)$/.exec(text.slice(0, caret))
-  if (!before) return null
+  // `@>` opens the services and stacks picker instead (see devboxInfraMentions)
+  if (!before || before[2].startsWith('>')) return null
   const path = before[2]
   const start = caret - path.length - 1
   const end = caret + (/^\S*/.exec(text.slice(caret))?.[0].length ?? 0)

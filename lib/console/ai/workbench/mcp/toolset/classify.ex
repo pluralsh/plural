@@ -75,6 +75,7 @@ defmodule Console.AI.Workbench.MCP.Toolset.Classify do
     Infrastructure.ClusterList,
     Infrastructure.ClusterTags,
     Infrastructure.Projects,
+    Infrastructure.ServiceInspect,
     Infrastructure.StackList,
     Infrastructure.StackInspect,
     Infrastructure.StateSearch,

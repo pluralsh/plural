@@ -29,6 +29,7 @@ defmodule Console.AI.Workbench.MCP.Toolset do
     Projects,
     RawKubeGet,
     RawKubeList,
+    ServiceInspect,
     StackInspect,
     StackList,
     StateSearch,
@@ -136,9 +137,10 @@ defmodule Console.AI.Workbench.MCP.Toolset do
     "MCP tool name collision: #{Tool.name(existing)} and #{Tool.name(tool)} both map to #{name}"
   end
 
-  # config-gated tools that aren't derived from a WorkbenchTool.  ServiceInspect and
-  # ClusterServices are left out because they scope on the job's flow, and check_flow/2 goes
-  # permissive when there's no job to scope against.
+  # config-gated tools that aren't derived from a WorkbenchTool, each scoped to the acting user's own read access.
+  # ServiceInspect narrows to a job's flow when there is one; with no job here it checks the user's read access
+  # alone, like plrl_cluster and plrl_stack, so devbox agents can read the services mentioned to them.
+  # ClusterServices stays out: it lists a whole cluster's services, which the agent loop narrows to the flow.
   defp builtins(%Workbench{} = bench, %User{} = user) do
     cluster_tools(bench, user)
     |> Enum.concat(stack_tools(bench, user))
@@ -154,6 +156,7 @@ defmodule Console.AI.Workbench.MCP.Toolset do
     if_vector_store_enabled(ServiceComponent) ++ [
       %Cluster{user: user},
       %ClusterList{user: user},
+      %ServiceInspect{user: user},
       %ClusterTags{user: user},
       %Projects{user: user}
     ]

@@ -110,7 +110,7 @@ function PlrlClusterChip(props: RenderedChipProps<MentionKind.Cluster>) {
   )
 }
 
-function PlrlServiceChip(props: RenderedChipProps<MentionKind.Service>) {
+export function PlrlServiceChip(props: RenderedChipProps<MentionKind.Service>) {
   const id = props['item-id']
   const clusterId = props['cluster-id']
   const label =
@@ -134,7 +134,7 @@ function PlrlServiceChip(props: RenderedChipProps<MentionKind.Service>) {
   )
 }
 
-function PlrlStackChip(props: RenderedChipProps<MentionKind.Stack>) {
+export function PlrlStackChip(props: RenderedChipProps<MentionKind.Stack>) {
   const id = props['item-id']
   const name = props['item-name'] || id
   const icon = <StackIcon size={12} />

@@ -12,12 +12,18 @@ import {
 } from 'react'
 import type { ExtraProps } from 'react-markdown'
 import styled from 'styled-components'
-import { ChipBody } from './input/autocomplete/PlrlChipMdRenderers'
+import {
+  ChipBody,
+  PlrlServiceChip,
+  PlrlStackChip,
+} from './input/autocomplete/PlrlChipMdRenderers'
 
 import {
   DEVBOX_ELEMENT_TAG,
   DEVBOX_FILE_TAG,
   DEVBOX_PLAN_TAG,
+  DEVBOX_SERVICE_TAG,
+  DEVBOX_STACK_TAG,
   devboxChip,
 } from './devboxChips'
 
@@ -28,6 +34,10 @@ export {
   DEVBOX_FILE_TAG,
   DEVBOX_PLAN_ATTRIBUTES,
   DEVBOX_PLAN_TAG,
+  DEVBOX_SERVICE_ATTRIBUTES,
+  DEVBOX_SERVICE_TAG,
+  DEVBOX_STACK_ATTRIBUTES,
+  DEVBOX_STACK_TAG,
 } from './devboxChips'
 
 // opens a path in the devbox files panel, unset outside a devbox transcript;
@@ -477,7 +487,46 @@ function DevboxPlanChip({
   )
 }
 
+// a service or stack mentioned with `@>`, linking to its page like a workbench mention
+function DevboxServiceChip(
+  props: {
+    'service-id'?: string
+    'item-name'?: string
+    cluster?: string
+    'cluster-id'?: string
+    children?: ReactNode
+  } & ExtraProps
+) {
+  if (!props['service-id']) return null
+  return (
+    <PlrlServiceChip
+      item-id={props['service-id']}
+      item-name={props['item-name'] || props['service-id']}
+      cluster-id={props['cluster-id']}
+      cluster-handle={props.cluster}
+    />
+  )
+}
+
+function DevboxStackChip(
+  props: {
+    'stack-id'?: string
+    'item-name'?: string
+    children?: ReactNode
+  } & ExtraProps
+) {
+  if (!props['stack-id']) return null
+  return (
+    <PlrlStackChip
+      item-id={props['stack-id']}
+      item-name={props['item-name'] || props['stack-id']}
+    />
+  )
+}
+
 export const devboxFileChipComponents = {
+  [DEVBOX_SERVICE_TAG]: DevboxServiceChip,
+  [DEVBOX_STACK_TAG]: DevboxStackChip,
   [DEVBOX_PLAN_TAG]: DevboxPlanChip,
   [DEVBOX_FILE_TAG]: DevboxFileChip,
   [DEVBOX_ELEMENT_TAG]: DevboxElementChip,

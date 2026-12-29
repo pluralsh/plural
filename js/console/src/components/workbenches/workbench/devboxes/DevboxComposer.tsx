@@ -19,7 +19,14 @@ import {
 } from 'generated/graphql'
 import { insertChipAtRange } from 'components/utils/contentEditableChips'
 import { EditableDiv } from 'components/utils/EditableDiv'
-import { KeyboardEvent, ReactNode, useEffect, useRef, useState } from 'react'
+import {
+  KeyboardEvent,
+  ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 import { useDropzone } from 'react-dropzone'
 import styled from 'styled-components'
 import { formatFileSize } from 'utils/file'
@@ -83,6 +90,11 @@ export function composerOptions(
     .sort((a, b) => Number(isAutonomyOption(a)) - Number(isAutonomyOption(b)))
 }
 import { DevboxSuggestion, DevboxSuggestionMenu } from './DevboxSuggestionMenu'
+import {
+  DevboxInfraPick,
+  DevboxInfraMentionMenu,
+} from './DevboxInfraMentionMenu'
+import { DevboxInfraScope, getInfraMentionQuery } from './devboxInfraMentions'
 import { DevboxFileEntry, isDirectory } from './devboxWorkspaceApi'
 import { usePromptInserts } from './devboxPromptInserts'
 
@@ -222,9 +234,12 @@ export function DevboxComposer({
   switchModels,
   listFiles,
   searchFiles,
+  infraMentions,
   running = false,
   disabled = false,
-  placeholder = 'Message the agent, / for commands or @ for files',
+  placeholder = infraMentions
+    ? 'Message the agent, / for commands, @ for files or @> for services and stacks'
+    : 'Message the agent, / for commands or @ for files',
   allowEmpty = false,
   autoFocus = false,
   // keeps the unsent prompt when this composer unmounts and mounts again
@@ -254,6 +269,9 @@ export function DevboxComposer({
   searchFiles?: Nullable<
     (path: string, query: string) => Promise<DevboxFileEntry[]>
   >
+  // completes `@>name` mentions against the services and stacks the devbox's
+  // MCP server can read
+  infraMentions?: Nullable<DevboxInfraScope>
   running?: boolean
   disabled?: boolean
   placeholder?: string
@@ -286,6 +304,11 @@ export function DevboxComposer({
   // directories browsed into (typed token → absolute path)
   const [mentions, setMentions] = useState<Record<string, string>>({})
   const ref = useRef<HTMLDivElement>(null)
+  // the open `@>` picker's rows, as chip builders
+  const infraPicks = useRef<DevboxInfraPick[]>([])
+  const setInfraPicks = useCallback((picks: DevboxInfraPick[]) => {
+    infraPicks.current = picks
+  }, [])
   const draft = useRef({ text, files })
   useEffect(() => {
     draft.current = { text, files }
@@ -357,6 +380,8 @@ export function DevboxComposer({
         matchSlashCommands(commands, slash.query).slice(0, MAX_SUGGESTIONS)
       ).flatMap((g) => g.items.map((cmd) => ({ cmd, group: g.label })))
     : []
+  const infra =
+    !slash && infraMentions ? getInfraMentionQuery(text, caret) : null
   const mention = !slash && listFiles ? getMentionQuery(text, caret) : null
   const directory = useDevboxDirectory(listFiles, mention?.dir)
   // a typed name searches everything beneath the directory, not just its listing
@@ -421,7 +446,7 @@ export function DevboxComposer({
       ]
   const menuOpen =
     dismissed !== text &&
-    (slash ? suggestions.length > 0 : !!mention && !disabled)
+    (slash ? suggestions.length > 0 : (!!mention || !!infra) && !disabled)
   const hint = slashCommandHint(text, commands)
 
   const update = (value: string) => {
@@ -453,6 +478,11 @@ export function DevboxComposer({
     if (slash) {
       const cmd = commandMatches[idx]?.cmd
       if (cmd) replaceToken(0, slash.end, slashCommandChip(cmd.name))
+      return
+    }
+    if (infra) {
+      const chip = infraPicks.current[idx]?.()
+      if (chip) replaceToken(infra.start, infra.end, chip)
       return
     }
     if (!mention) return
@@ -497,7 +527,7 @@ export function DevboxComposer({
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (menuOpen) {
-      const count = suggestions.length
+      const count = infra ? infraPicks.current.length : suggestions.length
       if (e.key === 'Escape') {
         e.preventDefault()
         setDismissed(text)
@@ -538,7 +568,20 @@ export function DevboxComposer({
       />
       {isDragActive && <DropOverlay />}
       <AttachmentShelf items={fileItems} />
-      {menuOpen && (
+      {menuOpen && infra && infraMentions && (
+        <DevboxInfraMentionMenu
+          query={infra.query}
+          scope={infraMentions}
+          active={active}
+          onPicks={setInfraPicks}
+          onPick={pick}
+          onHover={setActive}
+          triggerRect={() =>
+            ref.current && charRectBeforeCaret(ref.current, caret - infra.start)
+          }
+        />
+      )}
+      {menuOpen && !infra && (
         <DevboxSuggestionMenu
           label={slash ? 'Slash commands' : 'Files'}
           items={suggestions}

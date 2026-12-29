@@ -93,6 +93,35 @@ defmodule Console.AI.Workbench.MCP.ToolsetTest do
     end
   end
 
+  describe "tools/3" do
+    test "exposes plrl_service read-only on a workbench with services, scoped to the user's access" do
+      user = insert(:user)
+      bench = insert(:workbench, configuration: %{infrastructure: %{services: true}})
+      cluster = insert(:cluster, read_bindings: [%{user_id: user.id}])
+      service = insert(:service, cluster: cluster)
+      hidden = insert(:service)
+
+      tools = Toolset.tools(bench, user) |> Toolset.filter({:categories, [:infrastructure]})
+      assert {:ok, %{"plrl_service" => tool}} = Toolset.mcp_index(tools)
+
+      assert {:ok, parsed} = Tool.validate(tool, %{"service_id" => service.id})
+      assert {:ok, content} = Tool.implement(tool, parsed)
+      assert content =~ service.name
+
+      assert {:ok, parsed} = Tool.validate(tool, %{"service_id" => hidden.id})
+      assert {:error, _} = Tool.implement(tool, parsed)
+    end
+
+    test "leaves plrl_service out of a workbench without services" do
+      user = insert(:user)
+      bench = insert(:workbench, configuration: %{infrastructure: %{services: false, stacks: true}})
+
+      names = Toolset.tools(bench, user) |> Toolset.filter(:all) |> Enum.map(&Toolset.mcp_name/1)
+      refute "plrl_service" in names
+      assert "plrl_stack" in names
+    end
+  end
+
   defp http(name) do
     %Http{
       tool: %WorkbenchTool{

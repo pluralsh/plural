@@ -20,6 +20,7 @@ import {
   DevboxModelLabel,
   DevboxModelProviderIcon,
 } from './DevboxChips'
+import { useDevboxInfraMentions } from './devboxInfraMentions'
 import { DevboxComposer, persistComposerDraft } from './DevboxComposer'
 import { DevboxLaunching } from './DevboxLaunchCard'
 import { useDevboxGoogleLogin } from './DevboxGoogleLogin'
@@ -114,6 +115,7 @@ export function DevboxNewSession({
   const launching = starting || (sawLaunch && live && !settled)
   const justLaunched = sawLaunch && live && !launching
   const name = instance.name ?? instance.devbox?.name ?? 'your devbox'
+  const infraMentions = useDevboxInfraMentions()
   const { listFiles, searchFiles, openStream } = useDevboxWorkspaceApi(
     live && !simulateSend ? instance.id : null
   )
@@ -222,6 +224,7 @@ export function DevboxNewSession({
               commands={agentEntry?.commands}
               listFiles={listFiles}
               searchFiles={searchFiles}
+              infraMentions={infraMentions}
               autoFocus
               disabled={
                 !agent || !!queued || (!ready && (!launching || personal))
@@ -234,7 +237,7 @@ export function DevboxNewSession({
                     : launching
                       ? `Give ${agentLabel(agent)} a first task now; it starts when ${name} is ready`
                       : live
-                        ? `Tell ${agentLabel(agent)} what to do, / for commands or @ for files`
+                        ? `Tell ${agentLabel(agent)} what to do, / for commands${infraMentions ? ', @ for files or @> for services and stacks' : ' or @ for files'}`
                         : 'You can start a session once the instance is running'
               }
               onSubmit={(text, files) => {

@@ -13,12 +13,7 @@ import {
 import { prettifyPrompt } from 'components/utils/contentEditableChips'
 import { isNonNullable } from 'utils/isNonNullable'
 
-export type DevboxThreadAction =
-  | 'rename'
-  | 'fork'
-  | 'close'
-  | 'resume'
-  | 'delete'
+export type DevboxThreadAction = 'rename' | 'fork' | 'resume' | 'delete'
 
 export type DevboxThreadState =
   | 'running'
@@ -128,9 +123,11 @@ export function capabilitiesFor(
 }
 
 // Every thread operation is an ACP built-in, so actions the agent doesn't
-// advertise are hidden. Close and delete always work: without agent support
-// the daemon cancels the session, and delete is console-side only. Actions
-// that came back UNSUPPORTED at runtime are hidden too.
+// advertise are hidden. Delete always works: it's console-side only without
+// agent support. Actions that came back UNSUPPORTED at runtime are hidden too.
+// There's no close: a finished thread is already completed, and prompting it
+// carries on, so closing only freed the agent's session for a resume step.
+// Threads closed before keep resume.
 export function availableThreadActions(
   thread: Pick<DevboxThreadFragment, 'status' | 'kind'>,
   caps: DevboxSessionCapabilitiesFragment,
@@ -142,9 +139,7 @@ export function availableThreadActions(
     thread.status === DevboxThreadStatus.Deleted
   const actions: DevboxThreadAction[] = ['rename']
   if (caps.fork && !closed) actions.push('fork')
-  if (closed) {
-    if (caps.resume || caps.load) actions.push('resume')
-  } else actions.push('close')
+  if (closed && (caps.resume || caps.load)) actions.push('resume')
   if (thread.status !== DevboxThreadStatus.Deleted) actions.push('delete')
   return actions.filter((a) => !unsupported.has(a))
 }

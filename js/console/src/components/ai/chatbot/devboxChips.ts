@@ -21,10 +21,43 @@ export const DEVBOX_ELEMENT_ATTRIBUTES = [
   'html',
 ]
 
+// a Plural service or stack mentioned with `@>`, carrying what the agent needs
+// to place it and the devbox MCP tool (and its argument) that reads the rest:
+// <plrl-devbox-service service-id="…" item-name="api" cluster="prod" namespace="api" tool="plrl_service"></plrl-devbox-service>
+// <plrl-devbox-stack stack-id="…" item-name="vpc" type="TERRAFORM" tool="plrl_stack"></plrl-devbox-stack>
+export const DEVBOX_SERVICE_TAG = 'plrl-devbox-service'
+export const DEVBOX_SERVICE_ATTRIBUTES = [
+  'service-id',
+  'item-name',
+  'tool',
+  'cluster',
+  'cluster-id',
+  'namespace',
+  'status',
+  'repository',
+  'git-ref',
+  'git-folder',
+  'helm-chart',
+  'helm-version',
+  'helm-url',
+]
+
+export const DEVBOX_STACK_TAG = 'plrl-devbox-stack'
+export const DEVBOX_STACK_ATTRIBUTES = [
+  'stack-id',
+  'item-name',
+  'tool',
+  'type',
+  'status',
+  'repository',
+]
+
 export const DEVBOX_CHIP_TAGS = [
   DEVBOX_FILE_TAG,
   DEVBOX_ELEMENT_TAG,
   DEVBOX_PLAN_TAG,
+  DEVBOX_SERVICE_TAG,
+  DEVBOX_STACK_TAG,
 ]
 
 const ELEMENT_TEXT_LABEL = 32
@@ -56,6 +89,26 @@ export function devboxChip(
   if (tag === DEVBOX_PLAN_TAG && attrs.path) {
     const name = attrs.path.split('/').pop() || attrs.path
     return { label: attrs.title?.trim() || name, title: attrs.path }
+  }
+  if (tag === DEVBOX_SERVICE_TAG && attrs['service-id']) {
+    const name = attrs['item-name'] || attrs['service-id']
+    return {
+      label: attrs.cluster ? `${name} (${attrs.cluster})` : name,
+      title: [
+        `Service ${name}`,
+        attrs.cluster &&
+          `on ${attrs.cluster}${attrs.namespace ? ` in ${attrs.namespace}` : ''}`,
+      ]
+        .filter(Boolean)
+        .join(' '),
+    }
+  }
+  if (tag === DEVBOX_STACK_TAG && attrs['stack-id']) {
+    const name = attrs['item-name'] || attrs['stack-id']
+    return {
+      label: name,
+      title: attrs.type ? `Stack ${name} (${attrs.type})` : `Stack ${name}`,
+    }
   }
   if (tag === DEVBOX_ELEMENT_TAG && attrs.selector)
     return {

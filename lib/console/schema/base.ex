@@ -1,5 +1,6 @@
 defmodule Console.Schema.Base do
   import Ecto.Changeset
+  alias Console.Utils.SafePath
   @moduledoc false
 
   defmacro __using__(_) do
@@ -38,6 +39,18 @@ defmodule Console.Schema.Base do
       nil -> :ignore
       _ -> {get_field(cs, field), get_field(cs, :last_run_at) || Timex.now()}
     end
+  end
+
+  @doc "ensures the paths in the given fields (strings or lists of them) don't climb out of the directory they're relative to"
+  def validate_relative_paths(cs, fields) do
+    Enum.reduce(fields, cs, fn field, cs ->
+      validate_change(cs, field, fn ^field, paths ->
+        case Enum.all?(List.wrap(paths), &match?({:ok, _}, SafePath.normalize(&1))) do
+          true -> []
+          false -> [{field, "must be within the repository"}]
+        end
+      end)
+    end)
   end
 
   def validate_crontab(field, crontab) when is_binary(crontab) do

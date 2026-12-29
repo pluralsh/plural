@@ -44,6 +44,7 @@ defmodule Console.Schema.Service do
       model
       |> cast(attrs, ~w(ref folder files)a)
       |> validate_required(~w(ref folder)a)
+      |> validate_relative_paths(~w(folder files)a)
     end
   end
 

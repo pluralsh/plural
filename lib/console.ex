@@ -250,17 +250,36 @@ defmodule Console do
   defp maybe_merge(%{} = orig, %{} = val), do: Map.merge(val, orig)
   defp maybe_merge(orig, _), do: orig
 
-  def ls_r(path \\ ".") do
-    cond do
-      File.regular?(path) -> [path]
-      File.dir?(path) ->
-        File.ls!(path)
-        |> Enum.map(&Path.join(path, &1))
-        |> Enum.map(&ls_r/1)
-        |> Enum.concat()
-      true -> []
+  @doc """
+  Recursively lists the files under a path.  `follow?` decides whether a symlinked directory found in it is entered, it
+  isn't called for real ones since they can't lead out of the path.
+  """
+  def ls_r(path \\ ".", follow? \\ fn _ -> true end), do: ls_r(file_type(path), path, follow?)
+
+  defp ls_r(:regular, path, _), do: [path]
+  defp ls_r(:directory, path, follow?) do
+    File.ls!(path)
+    |> Enum.flat_map(fn name ->
+      child = Path.join(path, name)
+      ls_r(link_type(child), child, follow?)
+    end)
+  end
+  defp ls_r(:symlink, path, follow?) do
+    case file_type(path) do
+      :directory -> if follow?.(path), do: ls_r(:directory, path, follow?), else: []
+      type -> ls_r(type, path, follow?)
     end
   end
+  defp ls_r(_, _, _), do: []
+
+  # raw calls skip the file server, and posix times skip converting every timestamp to local time
+  @stat_opts [:raw, time: :posix]
+
+  defp file_type(path), do: :file.read_file_info(path, @stat_opts) |> stat_type()
+  defp link_type(path), do: :file.read_link_info(path, @stat_opts) |> stat_type()
+
+  defp stat_type({:ok, info}), do: File.Stat.from_record(info).type
+  defp stat_type(_), do: :other
 
   def df(path \\ ".", acc \\ {0, 0})
   def df(path, {count, size}) do

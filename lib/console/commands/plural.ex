@@ -50,8 +50,20 @@ defmodule Console.Commands.Plural do
   def repair(), do: plural("repair", [])
 
   def template(conf, dir, ext, env \\ [])
-  def template(conf, dir, nil, env), do: cmd_tee("plural", ["pr", "template", "--file", conf], dir, env)
-  def template(conf, dir, ext, env) when is_binary(ext), do: cmd_tee("plural", ["pr", "template", "--file", conf, "--templates", ext], dir, env)
+  def template(conf, dir, nil, env), do: cmd_tee("plural", ["pr", "template", "--file", conf], dir, scrubbed_env(env))
+  def template(conf, dir, ext, env) when is_binary(ext),
+    do: cmd_tee("plural", ["pr", "template", "--file", conf, "--templates", ext], dir, scrubbed_env(env))
+
+  @template_env ~w(PATH HOME USER LANG LC_ALL TMPDIR SSL_CERT_FILE SSL_CERT_DIR DOCKER_CONFIG
+                   HTTP_PROXY HTTPS_PROXY NO_PROXY http_proxy https_proxy no_proxy)
+
+  # templates are user-authored, so everything but what the cli needs is unset from the environment it'd inherit
+  defp scrubbed_env(env) do
+    System.get_env()
+    |> Map.drop(@template_env)
+    |> Enum.map(fn {k, _} -> {k, nil} end)
+    |> Enum.concat(env)
+  end
 
   def plural_home(command, args, env \\ []),
     do: cmd_tee("plural", [command | args], System.user_home(), env)

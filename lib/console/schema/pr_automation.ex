@@ -269,6 +269,7 @@ defmodule Console.Schema.PrAutomation do
     model
     |> cast(attrs, ~w(source destination external context condition)a)
     |> validate_required(~w(source destination)a)
+    |> validate_relative_paths(~w(source)a)
   end
 
   defp regex_replacement_cs(model, attrs) do

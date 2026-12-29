@@ -1,6 +1,7 @@
 package luautils
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -8,6 +9,8 @@ import (
 
 	lua "github.com/yuin/gopher-lua"
 )
+
+var errOutsideBase = errors.New("access denied: path outside base directory")
 
 // RegisterFSModule registers the fs module functions
 func RegisterFSModule(processor *Processor, l *lua.LState) {
@@ -111,10 +114,29 @@ func (p *Processor) validatePath(path string) (string, error) {
 	// Clean the path and resolve relative components
 	cleanPath := filepath.Clean(filepath.Join(p.BasePath, path))
 
-	// Ensure the path is within the base directory
-	if !strings.HasPrefix(cleanPath, p.BasePath) {
-		return "", fmt.Errorf("access denied: path outside base directory")
+	// Ensure the path is within the base directory, both as written and once symlinks are resolved
+	if !within(filepath.Clean(p.BasePath), cleanPath) {
+		return "", errOutsideBase
+	}
+
+	base, err := filepath.EvalSymlinks(p.BasePath)
+	if err != nil {
+		return "", err
+	}
+
+	resolved, err := filepath.EvalSymlinks(cleanPath)
+	if err != nil {
+		return "", err
+	}
+
+	if !within(base, resolved) {
+		return "", errOutsideBase
 	}
 
 	return cleanPath, nil
+}
+
+func within(base, path string) bool {
+	rel, err := filepath.Rel(base, path)
+	return err == nil && filepath.IsLocal(rel)
 }

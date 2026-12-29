@@ -11,6 +11,7 @@ defmodule Console.Deployments.Git.Cache do
   require Logger
   alias Console.Schema.{GitRepository, Service.Git}
   alias Console.Otel.Tracing
+  alias Console.Utils.SafePath
 
   defstruct [:git, :dir, :heads, :table]
 
@@ -249,31 +250,44 @@ defmodule Console.Deployments.Git.Cache do
   end
 
   defp tarball(%GitRepository{dir: dir}, path, tgz_path, [_ | _] = files) do
-    subpath = Path.join(dir, path)
-
-    Enum.map(files, &Path.join(dir, &1))
-    |> Enum.map(&tar_path(&1, subpath))
-    |> case do
-      [_ | _] = files -> tar_files(files, tgz_path)
-      [] -> {:error, "folder is empty"}
+    with {:ok, subpath} <- SafePath.join(dir, path),
+         {:ok, files} <- safe_files(dir, files) do
+      Enum.map(files, &tar_path(&1, subpath))
+      |> tar_files(tgz_path)
     end
   end
 
   defp tarball(%GitRepository{dir: dir}, path, tgz_path, filter) when is_function(filter) do
-    subpath = Path.join(dir, path)
-
-    Console.ls_r(subpath)
-    |> Enum.filter(filter)
-    |> Enum.map(&tar_path(&1, subpath))
-    |> Enum.filter(fn
-      :ignore -> false
-      _ -> true
-    end)
-    |> case do
-      [_ | _] = files -> tar_files(files, tgz_path)
-      [] -> {:error, "folder is empty"}
+    with {:ok, subpath} <- SafePath.join(dir, path) do
+      Console.ls_r(subpath, &contained?(dir, &1))
+      |> Enum.filter(filter)
+      |> Enum.map(&tar_path(&1, subpath))
+      |> Enum.filter(fn
+        :ignore -> false
+        _ -> true
+      end)
+      |> case do
+        [_ | _] = files -> tar_files(files, tgz_path)
+        [] -> {:error, "folder is empty"}
+      end
     end
   end
+
+  defp safe_files(dir, files) do
+    Enum.reduce_while(files, {:ok, []}, fn file, {:ok, acc} ->
+      case SafePath.join(dir, file) do
+        {:ok, path} -> {:cont, {:ok, [path | acc]}}
+        err -> {:halt, err}
+      end
+    end)
+    |> then(fn
+      {:ok, paths} -> {:ok, Enum.reverse(paths)}
+      err -> err
+    end)
+  end
+
+  # repos can symlink directories elsewhere in themselves, but not out of the checkout
+  defp contained?(dir, path), do: match?({:ok, _}, SafePath.join(dir, String.replace_prefix(path, dir, "")))
 
   defp tar_files(files, tgz_file) do
     to_charlist(tgz_file)

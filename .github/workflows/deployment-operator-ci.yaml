@@ -63,7 +63,6 @@ jobs:
           "$RUNNER_TEMP/tofu/bin/tofu" version
           echo "$RUNNER_TEMP/tofu/bin" >> "$GITHUB_PATH"
       - run: make test
-  # Not a dependency of build-image, so a stale doc fails the PR without holding up its image.
   crd-docs:
     needs: [vouch]
     name: Verify CRD docs
@@ -91,9 +90,11 @@ jobs:
             echo "::error::the docs site's CRD reference is stale. Copy docs/api.md to js/documentation/pages/api-reference/kubernetes/agent-api-reference.md."
             exit 1
           }
+  # Runs alongside the tests, so a pull request's image is ready to try without waiting for them. A failing test
+  # still fails the pull request, and releases build their own image after testing (deployment-operator-cd.yaml).
   build-image:
     name: Build image
-    needs: [test]
+    needs: [vouch]
     permissions:
       contents: 'read'
       id-token: 'write'

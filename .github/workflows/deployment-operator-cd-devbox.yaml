@@ -2,8 +2,9 @@ name: CD / Devbox images
 
 # Images are tagged like the deployment operator's (sha-<head sha> and pr-<number> on pull requests, the
 # release version on tags), since the operator defaults devbox-fat and devbox-gateway to its own IMAGE_TAG.
-# Each image is tested (dockerfiles/devbox/test.sh) by the digest it was pushed as; devbox-minimal and
-# devbox-fat are only tagged once both platforms pass. devbox-runtime-core is only rebuilt when its sources
+# Each image is tested (dockerfiles/devbox/test.sh) by the digest it was pushed as. On releases, devbox-minimal
+# and devbox-fat are only tagged once both platforms pass; pull requests tag them while the tests run (see
+# test-pr), so they can be tried sooner. devbox-runtime-core is only rebuilt when its sources
 # change (see publish-runtime).
 #
 # Layer caches live in ghcr.io/pluralsh/console-cache, readable by every branch and pull request. Nothing
@@ -79,7 +80,7 @@ jobs:
   # devbox-minimal and devbox-fat build as one bake (dockerfiles/devbox/docker-bake.hcl): fat's own stages run
   # alongside minimal, and its final stage builds FROM minimal's graph as soon as minimal's layers exist.
   build:
-    name: Build and test devbox-minimal and devbox-fat (${{ matrix.platforms.platform }})
+    name: Build devbox-minimal and devbox-fat (${{ matrix.platforms.platform }})
     needs: [version]
     permissions:
       contents: read
@@ -161,11 +162,14 @@ jobs:
             --set "fat.cache-to=type=registry,ref=${CACHE}:devbox-fat-${PLATFORM_PAIR},mode=max,ignore-error=true"
           echo "minimal=$(jq -er '.minimal["containerimage.digest"]' "${RUNNER_TEMP}/bake-metadata.json")" >> "$GITHUB_OUTPUT"
           echo "fat=$(jq -er '.fat["containerimage.digest"]' "${RUNNER_TEMP}/bake-metadata.json")" >> "$GITHUB_OUTPUT"
+      # Here rather than in a job of their own, so a release's publish job waits for them.
       - name: Test devbox-minimal and the example image
+        if: github.event_name != 'pull_request'
         run: ./test.sh minimal example
         env:
           MINIMAL_IMAGE: ghcr.io/pluralsh/devbox-minimal@${{ steps.digests.outputs.minimal }}
       - name: Test devbox-fat
+        if: github.event_name != 'pull_request'
         run: ./test.sh fat
         env:
           FAT_IMAGE: ghcr.io/pluralsh/devbox-fat@${{ steps.digests.outputs.fat }}
@@ -191,6 +195,69 @@ jobs:
           path: ${{ runner.temp }}/digests/fat/*
           if-no-files-found: error
           retention-days: 1
+
+  # The build job's tests, on pull requests: a job of their own, which publish doesn't wait for.
+  test-pr:
+    name: Test devbox-minimal and devbox-fat (${{ matrix.platforms.platform }})
+    needs: [build]
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        platforms:
+          - platform: linux/amd64
+            runner: ubuntu-24.04
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.platforms.runner }}
+    defaults:
+      run:
+        working-directory: go/deployment-operator/dockerfiles/devbox
+    steps:
+      - name: Free disk space in the background
+        working-directory: /
+        run: nohup sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL >/dev/null 2>&1 &
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Prepare
+        run: |
+          platform=${{ matrix.platforms.platform }}
+          echo "PLATFORM_PAIR=${platform//\//-}" >> $GITHUB_ENV
+      - name: Download devbox-minimal digest
+        uses: actions/download-artifact@v8
+        with:
+          name: digests-minimal-${{ env.PLATFORM_PAIR }}
+          path: ${{ runner.temp }}/digests/minimal
+      - name: Download devbox-fat digest
+        uses: actions/download-artifact@v8
+        with:
+          name: digests-fat-${{ env.PLATFORM_PAIR }}
+          path: ${{ runner.temp }}/digests/fat
+      - name: Login to Docker Hub
+        # before anything pulls from Docker Hub, so the runner's built-in Docker Hub login isn't used
+        continue-on-error: true
+        uses: docker/login-action@v4
+        with:
+          username: mjgpluralsh
+          password: ${{ secrets.DOCKER_ACCESS_TOKEN }}
+      - name: Login to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Each directory holds one file, named after the digest.
+      - name: Test devbox-minimal and the example image
+        run: |
+          MINIMAL_IMAGE="ghcr.io/pluralsh/devbox-minimal@sha256:$(ls "${RUNNER_TEMP}/digests/minimal")" \
+            ./test.sh minimal example
+      - name: Test devbox-fat
+        run: |
+          FAT_IMAGE="ghcr.io/pluralsh/devbox-fat@sha256:$(ls "${RUNNER_TEMP}/digests/fat")" \
+            ./test.sh fat
 
   publish:
     name: Publish ${{ matrix.image }}

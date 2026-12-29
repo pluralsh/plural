@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -57,6 +58,7 @@ type options struct {
 	anchorTemplate    string
 	diskWait          time.Duration
 	detachDelay       time.Duration
+	spareDisks        int
 
 	// node
 	endpoint    string
@@ -86,6 +88,7 @@ func main() {
 	flag.StringVar(&o.anchorTemplate, "anchor-template", "", "controller: a file holding a partial Pod, merged over anchor pods' defaults: labels, annotations, priority class, resources...")
 	flag.DurationVar(&o.diskWait, "disk-wait", 2*time.Minute, "how long a call waits on the provider (controller) or the kubelet's mount (node) before asking Substrate to retry")
 	flag.DurationVar(&o.detachDelay, "detach-delay", 10*time.Minute, "controller: how long a disk stays attached to its node after Substrate detaches it, so a box resumed there skips the detach and attach, unless the node stops running a Substrate worker first; 0 detaches at once")
+	flag.IntVar(&o.spareDisks, "spare-disks", envInt("BLOCK_SPARE_DISKS"), "controller: how many disks to keep attached to each devbox node, made from the current revision's seed, for new homes to take instead of waiting for one to be created and attached (BLOCK_SPARE_DISKS)")
 
 	flag.StringVar(&o.endpoint, "endpoint", "/csi/csi.sock", "node: the CSI socket path")
 	flag.StringVar(&o.nodeID, "node-id", os.Getenv("NODE_NAME"), "node: this node's name (NODE_NAME)")
@@ -107,6 +110,12 @@ func main() {
 		log.Error(err, "exiting")
 		os.Exit(1)
 	}
+}
+
+// envInt is the number in an environment variable, 0 when it's unset or isn't one.
+func envInt(name string) int {
+	n, _ := strconv.Atoi(os.Getenv(name))
+	return n
 }
 
 func run(ctx context.Context, o *options, log logr.Logger) error {
@@ -182,6 +191,7 @@ func runController(ctx context.Context, o *options, log logr.Logger) error {
 		GroupSize:       block.KubeGroupSize(kube),
 		DefaultCapacity: o.defaultCapacity,
 		DetachDelay:     o.detachDelay,
+		Spares:          o.spareDisks,
 		SeedClients:     block.ParseClients(o.seedClients),
 		Log:             log,
 	}
@@ -224,12 +234,15 @@ func runController(ctx context.Context, o *options, log logr.Logger) error {
 	}
 	// Runs even with no delay, to detach what a previous run with one released.
 	g.Go(func() error { return controller.RunDetaches(ctx, detachInterval) })
+	// Runs even with none to keep, to delete what a previous run with some made.
+	g.Go(func() error { return controller.RunSpares(ctx, block.KubeSparePlans(kube), spareInterval) })
 	return g.Wait()
 }
 
 const (
 	preflightRetry = 5 * time.Second
 	detachInterval = 30 * time.Second
+	spareInterval  = 15 * time.Second
 )
 
 func runNode(ctx context.Context, o *options, log logr.Logger) error {

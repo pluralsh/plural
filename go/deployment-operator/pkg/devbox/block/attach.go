@@ -13,9 +13,9 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// ControllerPublishVolume makes the volume's disk available on the node: its first attach creates the disk where
-// the node can reach it, a later attach to a node it can't reach moves it there first, and each attach grows it to
-// its group's size. The publish context tells the node plugin where on the node the disk is mounted.
+// ControllerPublishVolume makes the volume's disk available on the node: its first attach takes a spare disk waiting
+// there or creates one where the node can reach it, a later attach to a node it can't reach moves it there first, and
+// each attach grows it to its group's size. The publish context tells the node plugin where on the node the disk is mounted.
 func (c *Controller) ControllerPublishVolume(ctx context.Context, req *csi.ControllerPublishVolumeRequest) (*csi.ControllerPublishVolumeResponse, error) {
 	name, node := req.GetVolumeId(), req.GetNodeId()
 	if !validID(name) {
@@ -56,7 +56,14 @@ func (c *Controller) ControllerPublishVolume(ctx context.Context, req *csi.Contr
 	}
 
 	if rec.DiskID == "" {
-		if err := c.createDisk(ctx, rec, node); err != nil {
+		spare, err := c.claimSpare(ctx, rec, node)
+		if err != nil {
+			return nil, err
+		}
+		if spare {
+			c.kickSpares()
+			c.grow(ctx, rec)
+		} else if err := c.createDisk(ctx, rec, node); err != nil {
 			return nil, err
 		}
 	} else {
@@ -194,8 +201,8 @@ func (c *Controller) detachAbandoned(ctx context.Context, name, node string) err
 	return c.detachReleasedLocked(ctx, name, time.Time{})
 }
 
-// makeRoom detaches disks released on node, longest released first, while it has no attach slot left for
-// another: Substrate places boxes without counting disks, and released ones add to a node's running boxes'. It
+// makeRoom detaches a spare disk, or else disks released on node, longest released first, while it has no attach slot
+// left for another: Substrate places boxes without counting disks, and released ones add to a node's running boxes'. It
 // skips volumes another call holds, so two attaches never wait on each other, and only logs failures, since the
 // attach reports whether there was room. Holds the attaching volume's lock.
 func (c *Controller) makeRoom(ctx context.Context, attaching, node string) {
@@ -204,7 +211,7 @@ func (c *Controller) makeRoom(ctx context.Context, attaching, node string) {
 		c.Log.Error(err, "counting the node's free attach slots", "node", node)
 		return
 	}
-	if free != 0 {
+	if free != 0 || c.dropSpareOn(ctx, node) {
 		return
 	}
 	volumes, err := c.Store.ListVolumes(ctx)

@@ -193,6 +193,9 @@ func (r *DevboxRunnerReconciler) Reconcile(ctx context.Context, req ctrl.Request
 	if err := r.gcRevisions(ctx, api, runner, atespace); err != nil {
 		logger.Error(err, "unable to garbage collect devbox template revisions")
 	}
+	if err := r.planSpareHomes(ctx, runner); err != nil {
+		logger.Error(err, "unable to plan spare homes")
+	}
 
 	r.markReady(runner)
 	_ = r.syncConsole(ctx, runner)

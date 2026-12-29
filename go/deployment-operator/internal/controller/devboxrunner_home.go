@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"slices"
 	"strconv"
 
 	"github.com/samber/lo"
@@ -223,6 +224,63 @@ func (r *DevboxRunnerReconciler) keepBlockHomeSeeds(ctx context.Context, runner 
 		}
 	}
 	return nil
+}
+
+// planSpareHomes tells the block driver, on the runner's Block classes, which seed the next new instance's home starts
+// from and which worker pools it may run on, so the driver can keep disks ready there (block.AnnotationSpares). Only
+// the class of the revision new instances start from names one.
+func (r *DevboxRunnerReconciler) planSpareHomes(ctx context.Context, runner *v1alpha1.DevboxRunner) error {
+	var class, plan string
+	if n := runner.Status.TemplateRevision; n != nil {
+		if rev := runner.RevisionByNumber(*n); rev != nil && lo.FromPtr(rev.HomeStorage) == v1alpha1.DevboxHomeBlock && rev.HomeStorageClass != nil && rev.HomeSeed != nil {
+			data, err := json.Marshal(block.SpareHomes{Seed: *rev.HomeSeed, WorkerPools: newInstancePools(runner)})
+			if err != nil {
+				return err
+			}
+			class, plan = *rev.HomeStorageClass, string(data)
+		}
+	}
+	var list storagev1.StorageClassList
+	if err := r.APIReader.List(ctx, &list, client.MatchingLabels{v1alpha1.DevboxRunnerNameLabel: runner.Name}); err != nil {
+		return fmt.Errorf("listing the StorageClasses of %s: %w", runner.Name, err)
+	}
+	for i := range list.Items {
+		sc := &list.Items[i]
+		owned := lo.ContainsBy(sc.OwnerReferences, func(o metav1.OwnerReference) bool { return o.UID == runner.UID })
+		want := ""
+		if sc.Name == class {
+			want = plan
+		}
+		if sc.Provisioner != block.DriverName || !owned || sc.Annotations[block.AnnotationSpares] == want {
+			continue
+		}
+		patch := client.MergeFrom(sc.DeepCopy())
+		if want == "" {
+			delete(sc.Annotations, block.AnnotationSpares)
+		} else {
+			metav1.SetMetaDataAnnotation(&sc.ObjectMeta, block.AnnotationSpares, want)
+		}
+		if err := r.Patch(ctx, sc, patch); client.IgnoreNotFound(err) != nil {
+			return fmt.Errorf("planning the spare homes of StorageClass %s: %w", sc.Name, err)
+		}
+	}
+	return nil
+}
+
+// newInstancePools are the namespace/name of the WorkerPools new instances may run on, sorted: a dropped zone's pool
+// only runs the instances that still have homes there.
+func newInstancePools(runner *v1alpha1.DevboxRunner) []string {
+	pools := slices.Clone(runner.Status.AdditionalWorkerPools)
+	if runner.Status.WorkerPool != nil {
+		pools = append(pools, *runner.Status.WorkerPool)
+	}
+	for _, z := range runner.Status.WorkerPoolZones {
+		if slices.Contains(runner.Status.Zones, z.Zone) {
+			pools = append(pools, z.WorkerPool)
+		}
+	}
+	slices.Sort(pools)
+	return slices.Compact(pools)
 }
 
 // blockPreflight reads the block driver's check of its provider off its StorageClass.

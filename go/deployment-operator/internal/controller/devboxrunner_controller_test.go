@@ -1357,6 +1357,26 @@ func TestDevboxRunnerBlockHomes(t *testing.T) {
 		"the runner's class has the driver's group and size, and no seed")
 	g.Expect(seedsOf(class)).To(Equal(*r1.HomeSeed), "the class names the golden seed the gateway claims")
 
+	// Once it serves, the class of the current revision tells the driver what to keep spare disks of, and where.
+	sparesOf := func(runner *v1alpha1.DevboxRunner, class string) string {
+		g.Expect(env.r.planSpareHomes(ctx, runner)).To(Succeed())
+		sc := &storagev1.StorageClass{}
+		g.Expect(env.client.Get(ctx, client.ObjectKey{Name: class}, sc)).To(Succeed())
+		return sc.Annotations[block.AnnotationSpares]
+	}
+	serving := runner.DeepCopy()
+	serving.Status.TemplateRevision = nil
+	g.Expect(sparesOf(serving, class)).To(BeEmpty(), "no revision serves yet")
+	serving.Status.TemplateRevision = &r1.Revision
+	serving.Status.WorkerPool = lo.ToPtr("ns/single")
+	serving.Status.AdditionalWorkerPools = []string{"ns/extra"}
+	serving.Status.Zones = []string{"zone-a"}
+	serving.Status.WorkerPoolZones = []v1alpha1.DevboxWorkerPoolZone{{Zone: "zone-a", WorkerPool: "ns/a"}, {Zone: "dropped", WorkerPool: "ns/dropped"}}
+	g.Expect(sparesOf(serving, class)).To(MatchJSON(`{"seed":"` + *r1.HomeSeed + `","workerPools":["ns/a","ns/extra","ns/single"]}`))
+	g.Expect(seedsOf(class)).To(Equal(*r1.HomeSeed), "the seeds annotation is left alone")
+	serving.Status.TemplateRevision = nil
+	g.Expect(sparesOf(serving, class)).To(BeEmpty())
+
 	// A new revision of the same home size shares the class, so instances move to it.
 	runner = env.get(t, "blocky")
 	runner.Spec.Env = []v1alpha1.DevboxEnvVar{{Name: "REVISION", Value: lo.ToPtr("2")}}

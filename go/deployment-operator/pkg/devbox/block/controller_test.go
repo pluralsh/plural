@@ -6,6 +6,7 @@ import (
 	"crypto/x509"
 	"fmt"
 	"net/url"
+	"sync"
 	"testing"
 	"time"
 
@@ -45,13 +46,30 @@ type fakeDisks struct {
 	snapAttached []string
 	limits       map[string]int // node -> attach limit; none: unlimited
 	noWorkers    map[string]bool
+	workers      map[string][]string // pool -> nodes
+	workersErr   error
+	attachTakes  time.Duration
+	// mu guards the fake for spares, which are made concurrently.
+	mu sync.Mutex
 }
 
 func (f *fakeDisks) NodeHasWorkers(_ context.Context, node string) (bool, error) {
 	return !f.noWorkers[node], nil
 }
 
+func (f *fakeDisks) WorkerNodes(_ context.Context, pool string) ([]string, error) {
+	return f.workers[pool], f.workersErr
+}
+
+func (f *fakeDisks) Attached(_ context.Context, disk, node string) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.attached[disk] == node, nil
+}
+
 func (f *fakeDisks) Free(_ context.Context, node string) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	limit, ok := f.limits[node]
 	if !ok {
 		return -1, nil
@@ -81,6 +99,8 @@ func (f *fakeDisks) zone(node string) (string, error) {
 }
 
 func (f *fakeDisks) Create(_ context.Context, name string, spec DiskSpec) (int64, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if d, ok := f.disks[name]; ok {
 		return d.size, nil
 	}
@@ -94,6 +114,8 @@ func (f *fakeDisks) Create(_ context.Context, name string, spec DiskSpec) (int64
 }
 
 func (f *fakeDisks) Reachable(_ context.Context, disk, node string) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	d, ok := f.disks[disk]
 	if !ok {
 		return false, status.Errorf(codes.NotFound, "no disk %s", disk)
@@ -103,6 +125,9 @@ func (f *fakeDisks) Reachable(_ context.Context, disk, node string) (bool, error
 }
 
 func (f *fakeDisks) Attach(_ context.Context, disk, node string) (string, error) {
+	time.Sleep(f.attachTakes)
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if _, ok := f.disks[disk]; !ok {
 		return "", status.Errorf(codes.NotFound, "no disk %s", disk)
 	}
@@ -114,6 +139,8 @@ func (f *fakeDisks) Attach(_ context.Context, disk, node string) (string, error)
 }
 
 func (f *fakeDisks) Detach(_ context.Context, disk, node string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if n, ok := f.attached[disk]; ok && (node == "" || n == node) {
 		delete(f.attached, disk)
 	}
@@ -121,6 +148,8 @@ func (f *fakeDisks) Detach(_ context.Context, disk, node string) error {
 }
 
 func (f *fakeDisks) Delete(_ context.Context, disk string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if f.failDel[disk] > 0 {
 		f.failDel[disk]--
 		return status.Error(codes.Unavailable, "disk is still attached")
@@ -132,6 +161,8 @@ func (f *fakeDisks) Delete(_ context.Context, disk string) error {
 }
 
 func (f *fakeDisks) Snapshot(_ context.Context, name, disk string) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if _, ok := f.disks[disk]; !ok {
 		return false, status.Errorf(codes.NotFound, "no disk %s", disk)
 	}
@@ -146,11 +177,15 @@ func (f *fakeDisks) Snapshot(_ context.Context, name, disk string) (bool, error)
 }
 
 func (f *fakeDisks) DeleteSnapshot(_ context.Context, name string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.snapDel = append(f.snapDel, name)
 	return nil
 }
 
 func (f *fakeDisks) Expand(_ context.Context, disk string, size int64) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.expands[disk] = size
 	f.disks[disk].size = size
 	return nil

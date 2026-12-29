@@ -367,6 +367,29 @@ claim can't change mode through a snapshot.
 Substrate keeps a BLOCK volume out of every snapshot, so it resumes a snapshot whose memory predates the disk's
 latest writes without memory (`blockUsedAfterGeneration`).
 
+### Spare disks
+
+Creating a new home's disk from the seed, attaching it, and waiting for the kubelet to expose it took about 10s of a 22s
+boot. The kubelet doesn't look at an attached volume until a node status sync has reported it in use, every 10s by
+default, and managed Kubernetes mostly doesn't let that be changed. So the work is done ahead: the controller keeps
+`--spare-disks` disks (`block.spareDisks`, 1) of each runner's current seed attached to each node running its workers,
+and the first `ControllerPublishVolume` of a new home on that node takes one instead of creating a disk. The volume's
+record already names its disk, so nothing after the first attach knows the difference. Spares are made with the same claims
+and anchor pods as any disk, so they work with any provider.
+
+- **What to make, and where.** The operator writes the seed new instances start from and the runner's worker pools
+  on the runner's StorageClass (`block.devbox.plural.sh/spares`). A home only takes a spare from the same snapshot, with
+  the same provider parameters and volume mode, on its own node. Anything else gets a disk created as before.
+- **Handing one over.** Two records change, and a crash can land between them. The spare is marked claimed, then the
+  volume's record names the disk, then the spare's record is deleted. A disk any volume names is never deleted as a
+  spare, and one whose claim may or may not have been written stays reserved for that volume.
+- **Replacing them.** Every 15 seconds, and as soon as one is taken, the controller makes what's missing and deletes
+  spares of an older seed or on nodes without the runner's workers. It deletes nothing when it can't read what's wanted.
+- **Attach slots.** A spare never takes a node's last slot, and is the first to go when a home needs one.
+- **What it doesn't help.** Resuming a box needs that box's own disk. A second new box on a node before its spare is
+  replaced creates its disk, and a warm actor of the current revision takes a spare like any new home. A node full of
+  boxes keeps its spare, at the cost of one idle disk.
+
 ### Backups
 
 A cloud disk is replicated within its zone, not across zones. A scheduled snapshot policy (EBS Data Lifecycle

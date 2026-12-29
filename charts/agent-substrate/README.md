@@ -386,7 +386,13 @@ snapshot controller). `block.parameters` go to the provider for every disk, e.g.
   owner. It's privileged, to mount, and needs no Kubernetes API access. Restarting it doesn't end any
   home, since the kernel owns the mounts, so it rolls normally.
 
-Anchor pods run one per running box and per box suspended within `block.detachDelay` (60m by default), with `block.anchor.priorityClassName`, and count against each
+A new box takes a disk already attached to its node: the controller keeps `block.spareDisks` (1 by default) per
+DevboxRunner on each devbox node, made from the current revision's golden home, and replaces each one taken. Without a
+spare, the box waits for its disk to be created and attached (about 10s on EBS). Each spare is a full home-sized
+disk with an anchor pod, and holds an attach slot that it gives up first when the node runs out. `0` keeps none.
+Resuming a box doesn't use them.
+
+Anchor pods run one per spare disk, per running box and per box suspended within `block.detachDelay` (60m by default), with `block.anchor.priorityClassName`, and count against each
 node's pod limit. Their defaults pass the restricted Pod Security Standard and the policies admission
 engines commonly ship (requests and limits, probes, non-root, a read-only root filesystem, no
 capabilities or host namespaces, their own token-less ServiceAccount). `block.anchor.podLabels`,

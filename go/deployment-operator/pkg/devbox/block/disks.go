@@ -42,8 +42,12 @@ type Disks interface {
 	Detach(ctx context.Context, disk, node string) error
 	// Free reports how many more of the provider's disks node can attach, or -1 when it doesn't say.
 	Free(ctx context.Context, node string) (int, error)
+	// Attached reports whether the disk holds one of node's attach slots.
+	Attached(ctx context.Context, disk, node string) (bool, error)
 	// NodeHasWorkers reports whether node runs a Substrate worker, so a box released there can resume there.
 	NodeHasWorkers(ctx context.Context, node string) (bool, error)
+	// WorkerNodes are the nodes running a worker of the Substrate WorkerPool pool (namespace/name).
+	WorkerNodes(ctx context.Context, pool string) ([]string, error)
 	Delete(ctx context.Context, disk string) error
 	// Snapshot snapshots the disk under name and reports whether the snapshot can seed new disks yet.
 	Snapshot(ctx context.Context, name, disk string) (bool, error)
@@ -381,6 +385,20 @@ func (k *KubeDisks) Free(ctx context.Context, node string) (int, error) {
 	return max(limit, 0), nil
 }
 
+func (k *KubeDisks) Attached(ctx context.Context, disk, node string) (bool, error) {
+	pv, err := k.volume(ctx, disk)
+	if err != nil {
+		return false, err
+	}
+	var list storagev1.VolumeAttachmentList
+	if err := k.Client.List(ctx, &list); err != nil {
+		return false, status.Errorf(codes.Internal, "listing VolumeAttachments: %v", err)
+	}
+	return slices.ContainsFunc(list.Items, func(va storagev1.VolumeAttachment) bool {
+		return va.Spec.NodeName == node && ptr.Deref(va.Spec.Source.PersistentVolumeName, "") == pv.Name
+	}), nil
+}
+
 // NodeHasWorkers counts a worker pod that is still starting, so a disk released on a node that's getting a worker
 // back stays attached.
 func (k *KubeDisks) NodeHasWorkers(ctx context.Context, node string) (bool, error) {
@@ -391,6 +409,25 @@ func (k *KubeDisks) NodeHasWorkers(ctx context.Context, node string) (bool, erro
 	return slices.ContainsFunc(pods.Items, func(p corev1.Pod) bool {
 		return p.DeletionTimestamp == nil && p.Status.Phase != corev1.PodSucceeded && p.Status.Phase != corev1.PodFailed
 	}), nil
+}
+
+// WorkerNodes leaves out workers that are still starting: their node may not run the provider's node plugin yet.
+func (k *KubeDisks) WorkerNodes(ctx context.Context, pool string) ([]string, error) {
+	namespace, name, ok := strings.Cut(pool, "/")
+	if !ok {
+		return nil, status.Errorf(codes.InvalidArgument, "worker pool %q isn't a namespace/name", pool)
+	}
+	var pods corev1.PodList
+	if err := k.Client.List(ctx, &pods, client.InNamespace(namespace), client.MatchingLabels{workerPoolLabel: name}); err != nil {
+		return nil, status.Errorf(codes.Internal, "listing the workers of pool %s: %v", pool, err)
+	}
+	nodes := map[string]bool{}
+	for _, p := range pods.Items {
+		if p.DeletionTimestamp == nil && p.Status.Phase == corev1.PodRunning && p.Spec.NodeName != "" {
+			nodes[p.Spec.NodeName] = true
+		}
+	}
+	return slices.Sorted(maps.Keys(nodes)), nil
 }
 
 func (k *KubeDisks) deleteAnchor(ctx context.Context, disk string) error {

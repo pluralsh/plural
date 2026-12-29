@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -43,6 +44,8 @@ type Controller struct {
 	// DetachDelay is how long a disk Substrate detaches stays attached to its node, so a box resumed there within
 	// it skips the detach and the attach, each of which takes the provider 10-20s. 0 detaches at once.
 	DetachDelay time.Duration
+	// Spares is how many disks to keep ready on each node for new homes (see SpareRecord). 0 keeps none.
+	Spares int
 	// SeedClients are the SPIFFE IDs (the devbox-gateway's) that may only claim seeds, seed new homes from them and
 	// delete homes they seeded that Substrate never took (see Restrict). Every other allowed caller may do anything.
 	SeedClients map[string]bool
@@ -51,6 +54,12 @@ type Controller struct {
 	provider atomic.Pointer[Provider]
 	volumes  keyedLock
 	seeds    keyedLock
+	// spares are only taken with tryLock while holding a volume's lock.
+	spares keyedLock
+	// spareNodes let one spare at a time count a node's free attach slots and take one. Taken after a spare's lock.
+	spareNodes keyedLock
+	kickOnce   sync.Once
+	kicks      chan struct{}
 }
 
 // SetProvider records the latest preflight. Until one passes, the controller creates and attaches nothing.

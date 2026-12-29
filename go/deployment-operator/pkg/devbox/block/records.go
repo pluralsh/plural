@@ -79,7 +79,7 @@ type SeedRecord struct {
 
 func (s *SeedRecord) captured() bool { return s != nil && s.SnapshotID != "" }
 
-// Store persists volume and seed records. Get returns nil, nil for a missing record.
+// Store persists volume, seed and spare disk records. Get returns nil, nil for a missing record.
 type Store interface {
 	GetVolume(ctx context.Context, name string) (*VolumeRecord, error)
 	PutVolume(ctx context.Context, rec *VolumeRecord) error
@@ -89,6 +89,10 @@ type Store interface {
 	PutSeed(ctx context.Context, rec *SeedRecord) error
 	DeleteSeed(ctx context.Context, name string) error
 	ListSeeds(ctx context.Context) ([]*SeedRecord, error)
+	GetSpare(ctx context.Context, name string) (*SpareRecord, error)
+	PutSpare(ctx context.Context, rec *SpareRecord) error
+	DeleteSpare(ctx context.Context, name string) error
+	ListSpares(ctx context.Context) ([]*SpareRecord, error)
 }
 
 const (
@@ -97,6 +101,7 @@ const (
 
 	kindVolume = "volume"
 	kindSeed   = "seed"
+	kindSpare  = "spare"
 )
 
 // KubeStore keeps one ConfigMap per record in Namespace.
@@ -214,11 +219,40 @@ func (k *KubeStore) ListSeeds(ctx context.Context) ([]*SeedRecord, error) {
 	})
 }
 
+func (k *KubeStore) GetSpare(ctx context.Context, name string) (*SpareRecord, error) {
+	rec := &SpareRecord{}
+	if ok, err := k.get(ctx, kindSpare, name, rec); !ok || err != nil {
+		return nil, err
+	}
+	return rec, nil
+}
+
+func (k *KubeStore) PutSpare(ctx context.Context, rec *SpareRecord) error {
+	return k.put(ctx, kindSpare, rec.Name, rec)
+}
+
+func (k *KubeStore) DeleteSpare(ctx context.Context, name string) error {
+	return k.delete(ctx, kindSpare, name)
+}
+
+func (k *KubeStore) ListSpares(ctx context.Context) ([]*SpareRecord, error) {
+	var out []*SpareRecord
+	return out, k.list(ctx, kindSpare, func(data []byte) error {
+		rec := &SpareRecord{}
+		if err := json.Unmarshal(data, rec); err != nil {
+			return err
+		}
+		out = append(out, rec)
+		return nil
+	})
+}
+
 // MemoryStore keeps records in memory (tests).
 type MemoryStore struct {
 	mu      sync.Mutex
 	volumes map[string]VolumeRecord
 	seeds   map[string]SeedRecord
+	spares  map[string]SpareRecord
 }
 
 func (m *MemoryStore) GetVolume(_ context.Context, name string) (*VolumeRecord, error) {
@@ -290,6 +324,43 @@ func (m *MemoryStore) ListSeeds(context.Context) ([]*SeedRecord, error) {
 	defer m.mu.Unlock()
 	out := make([]*SeedRecord, 0, len(m.seeds))
 	for _, rec := range m.seeds {
+		out = append(out, &rec)
+	}
+	return out, nil
+}
+
+func (m *MemoryStore) GetSpare(_ context.Context, name string) (*SpareRecord, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	rec, ok := m.spares[name]
+	if !ok {
+		return nil, nil
+	}
+	return &rec, nil
+}
+
+func (m *MemoryStore) PutSpare(_ context.Context, rec *SpareRecord) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.spares == nil {
+		m.spares = map[string]SpareRecord{}
+	}
+	m.spares[rec.Name] = *rec
+	return nil
+}
+
+func (m *MemoryStore) DeleteSpare(_ context.Context, name string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.spares, name)
+	return nil
+}
+
+func (m *MemoryStore) ListSpares(context.Context) ([]*SpareRecord, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := make([]*SpareRecord, 0, len(m.spares))
+	for _, rec := range m.spares {
 		out = append(out, &rec)
 	}
 	return out, nil

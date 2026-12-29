@@ -88,7 +88,7 @@ subjects:
 # parameters, matches disks' volumes to nodes, waits for detaches, collects
 # seeds no StorageClass names, and reports the preflight on its own StorageClass.
 # It lists the worker pods on a node to detach disks released there early once
-# the node runs no worker.
+# the node runs no worker, and to keep spare disks where new homes can go.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -232,6 +232,9 @@ spec:
             - --anchor-template=/etc/devbox-block/anchor.yaml
             - --detach-delay={{ $b.detachDelay }}
           env:
+            # Not an argument, which images from before spare disks would refuse.
+            - name: BLOCK_SPARE_DISKS
+              value: {{ $b.spareDisks | quote }}
             - name: POD_NAMESPACE
               valueFrom:
                 fieldRef:

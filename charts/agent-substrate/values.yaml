@@ -525,6 +525,11 @@ block:
   # slots detaches the longest-suspended disks first. Keep it in step with atelet.snapshots.detachDelay: a resume
   # past either one is a cold one. "0s" detaches at suspend.
   detachDelay: 60m
+  # -- How many disks to keep attached to each devbox node, per DevboxRunner on it, for new boxes to take: made from the
+  # current revision's golden home, so a new box doesn't wait for its disk to be created and attached (about 10s on EBS).
+  # Each is a full home-sized disk and holds one of the node's attach slots, which it gives up first when the node runs
+  # out. Resuming a box doesn't use them. 0 keeps none. Needs a deployment-operator that plans them; older ones don't.
+  spareDisks: 1
   # Owner and mode of a new, empty home: the devbox images' dev user.
   home:
     uid: 1000

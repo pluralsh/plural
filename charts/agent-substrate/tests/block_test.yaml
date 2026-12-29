@@ -45,6 +45,21 @@ tests:
             - --anchor-image=ghcr.io/pluralsh/devbox-block:1.2.3
             - --anchor-template=/etc/devbox-block/anchor.yaml
             - --detach-delay=60m
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: BLOCK_SPARE_DISKS, value: "1"}
+
+  - it: keeps no spare disks when asked not to
+    template: templates/block.yaml
+    documentSelector:
+      path: kind
+      value: Deployment
+    set:
+      block.spareDisks: 0
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: BLOCK_SPARE_DISKS, value: "0"}
 
   - it: lets the devbox-gateway call the controller with devboxes, to claim and seed homes
     template: templates/block.yaml

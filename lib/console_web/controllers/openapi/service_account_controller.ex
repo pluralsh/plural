@@ -25,6 +25,7 @@ defmodule ConsoleWeb.OpenAPI.ServiceAccountController do
     User.service_account()
     |> apply_filters(query_params)
     |> User.ordered()
+    |> in_scope(conn)
     |> paginate(conn, OpenAPI.User)
   end
 
@@ -42,6 +43,7 @@ defmodule ConsoleWeb.OpenAPI.ServiceAccountController do
   def show(conn, %{"id" => id}) do
     User.service_account()
     |> Repo.get!(id)
+    |> in_scope(conn)
     |> successful(conn, OpenAPI.User)
   end
 
@@ -59,6 +61,7 @@ defmodule ConsoleWeb.OpenAPI.ServiceAccountController do
   def show_by_email(conn, %{"email" => email}) do
     User.service_account()
     |> Repo.get_by!(email: email)
+    |> in_scope(conn)
     |> successful(conn, OpenAPI.User)
   end
 

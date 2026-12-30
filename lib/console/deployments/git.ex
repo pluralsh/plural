@@ -40,7 +40,8 @@ defmodule Console.Deployments.Git do
   @type catalog_resp :: {:ok, Catalog.t} | Console.error
   @type governance_resp :: {:ok, PrGovernance.t} | Console.error
 
-  @decorate cacheable(cache: @cache, key: {:git_repo, id}, opts: [ttl: @ttl])
+  # node local since it's read on every digest, where a partitioned cache would mostly be a call to another node
+  @decorate cacheable(cache: @local_cache, key: {:git_repo, id}, opts: [ttl: @ttl])
   def cached!(id), do: Repo.get!(GitRepository, id)
 
   def get_repository(id), do: Repo.get(GitRepository, id)

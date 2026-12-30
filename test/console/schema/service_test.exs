@@ -15,6 +15,21 @@ defmodule Console.Schema.ServiceTest do
       assert changeset.valid?
     end
 
+    test "http urls can't have a query string or fragment" do
+      for url <- ["https://charts.example.com/admin?x=", "http://charts.example.com/admin#"] do
+        changeset = Service.Helm.changeset(%Service.Helm{}, %{url: url, chart: "podinfo", version: "5.0.0"})
+
+        refute changeset.valid?
+        assert "helm repository urls can't have a query string or fragment" in errors_on(changeset).url
+      end
+    end
+
+    test "services already using such a url can still change something else" do
+      helm = %Service.Helm{url: "https://charts.example.com/a?b=c", chart: "podinfo", version: "5.0.0"}
+
+      assert Service.Helm.changeset(helm, %{version: "5.0.1"}).valid?
+    end
+
     test "requires chart when url is provided" do
       changeset =
         Service.Helm.changeset(%Service.Helm{}, %{

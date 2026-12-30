@@ -42,6 +42,7 @@ defmodule ConsoleWeb.OpenAPI.StackController do
     |> apply_filters(query_params)
     |> Stack.ordered()
     |> Stack.preloaded([:tags])
+    |> in_scope(conn)
     |> paginate(conn, OpenAPI.Stack)
   end
 

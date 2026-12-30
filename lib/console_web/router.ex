@@ -1,6 +1,8 @@
 defmodule ConsoleWeb.Router do
   use ConsoleWeb, :router
 
+  @graphql_limits Console.GraphQl.Limits.limits()
+
   pipeline :api do
     plug :accepts, ["json"]
   end
@@ -26,6 +28,7 @@ defmodule ConsoleWeb.Router do
 
   pipeline :graphql_multipart_spec do
     plug ConsoleWeb.Plugs.GraphQLMultipartSpec
+    plug ConsoleWeb.Plugs.GraphQLBatch
   end
 
   pipeline :workload_documents do
@@ -132,9 +135,9 @@ defmodule ConsoleWeb.Router do
           schema: Console.ExternalGraphQl,
           json_codec: Console.JSON,
           document_providers: [Console.GraphQl.PersistedQuery, Absinthe.Plug.DocumentProvider.Default],
-          analyze_complexity: true,
-          max_complexity: 650,
-          token_limit: 5_000
+          analyze_complexity: @graphql_limits[:analyze_complexity],
+          max_complexity: @graphql_limits[:max_complexity],
+          token_limit: @graphql_limits[:token_limit]
       end
 
       scope "/v1", ConsoleWeb do
@@ -361,9 +364,9 @@ defmodule ConsoleWeb.Router do
         schema: Console.GraphQl,
         json_codec: Console.JSON,
         document_providers: [Console.GraphQl.PersistedQuery, Absinthe.Plug.DocumentProvider.Default],
-        analyze_complexity: true,
-        max_complexity: 650,
-        token_limit: 5_000
+        analyze_complexity: @graphql_limits[:analyze_complexity],
+        max_complexity: @graphql_limits[:max_complexity],
+        token_limit: @graphql_limits[:token_limit]
     end
   end
 

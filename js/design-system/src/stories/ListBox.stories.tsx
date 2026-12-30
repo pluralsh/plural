@@ -320,3 +320,52 @@ export const Default: Story = {
   render: Template,
   args: {},
 }
+
+function SizesTemplate() {
+  return (
+    <Flex
+      gap="large"
+      align="flex-start"
+    >
+      {(['medium', 'small'] as const).map((size) => (
+        <ListBox
+          key={size}
+          extendStyle={{ width: 'max-content' }}
+          selectedKey={null}
+          onSelectionChange={() => {}}
+        >
+          <ListBoxItem
+            key="modify-user"
+            size={size}
+            label="Modify user"
+            leftContent={<PersonIcon size={12} />}
+          />
+          <ListBoxItem
+            key="describe-user"
+            size={size}
+            label="Describe user"
+            description="With a description"
+            leftContent={<PersonIcon size={12} />}
+          />
+          <ListBoxItem
+            key="delete-user"
+            size={size}
+            label="Delete user"
+            leftContent={
+              <PersonIcon
+                size={12}
+                color="icon-danger"
+              />
+            }
+            destructive
+          />
+        </ListBox>
+      ))}
+    </Flex>
+  )
+}
+
+export const Sizes: Story = {
+  render: SizesTemplate,
+  args: {},
+}

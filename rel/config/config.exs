@@ -62,6 +62,14 @@ if get_env("CONSOLE_QPS") do
   config :console, :qps, String.to_integer(get_env("CONSOLE_QPS"))
 end
 
+if get_env("CONSOLE_PRIVATE_REGISTRIES") do
+  config :console, :private_registries, get_env("CONSOLE_PRIVATE_REGISTRIES")
+end
+
+if get_env("CONSOLE_PROXY_HOPS") do
+  config :console, :proxy_hops, String.to_integer(get_env("CONSOLE_PROXY_HOPS"))
+end
+
 if get_env("CONSOLE_TARBALL_QPS") do
   config :console, :tarball_qps, String.to_integer(get_env("CONSOLE_TARBALL_QPS"))
 end

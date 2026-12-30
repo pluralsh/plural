@@ -2,6 +2,7 @@ defmodule Console.GraphQl.Kubernetes.Config do
   use Console.GraphQl.Schema.Base
   import Console.GraphQl.Kubernetes.Base
   alias Console.GraphQl.Resolvers.Kubernetes
+  alias Console.Middleware.CheckServiceScope
 
   object :config_map do
     field :metadata, non_null(:metadata)
@@ -23,14 +24,16 @@ defmodule Console.GraphQl.Kubernetes.Config do
       namespace_args()
 
       safe_resolve &Kubernetes.resolve_config_map/2
+      middleware CheckServiceScope
     end
 
     field :secret, :secret do
       middleware Authenticated
-      service_authorized :operate
+      service_authorized :write
       namespace_args()
 
       safe_resolve &Kubernetes.resolve_secret/2
+      middleware CheckServiceScope
     end
   end
 end

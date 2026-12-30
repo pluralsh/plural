@@ -93,7 +93,7 @@
   },
   "/getting-started/advanced-config/network-configuration": {
     "relPath": "/getting-started/advanced-config/network-configuration.md",
-    "lastmod": "2026-12-07T06:28:29.000Z"
+    "lastmod": "2026-12-30T00:49:13.000Z"
   },
   "/getting-started/advanced-config/ingress-migration": {
     "relPath": "/getting-started/advanced-config/ingress-migration.md",
@@ -125,7 +125,7 @@
   },
   "/api-reference/kubernetes/agent-api-reference": {
     "relPath": "/api-reference/kubernetes/agent-api-reference.md",
-    "lastmod": "2026-12-23T21:37:03.000Z"
+    "lastmod": "2026-12-24T01:50:59.000Z"
   },
   "/api-reference/graphql": {
     "relPath": "/api-reference/graphql.md",
@@ -153,7 +153,7 @@
   },
   "/plural-features/workbenches/devboxes": {
     "relPath": "/plural-features/workbenches/devboxes/index.md",
-    "lastmod": "2026-12-23T21:37:03.000Z"
+    "lastmod": "2026-12-24T01:50:59.000Z"
   },
   "/plural-features/workbenches/devboxes/setup": {
     "relPath": "/plural-features/workbenches/devboxes/setup/index.md",
@@ -189,7 +189,7 @@
   },
   "/plural-features/workbenches/devboxes/setup/own-device": {
     "relPath": "/plural-features/workbenches/devboxes/setup/own-device.md",
-    "lastmod": "2026-12-11T15:42:46.000Z"
+    "lastmod": "2026-12-24T02:16:10.000Z"
   },
   "/plural-features/workbenches/devboxes/subscriptions": {
     "relPath": "/plural-features/workbenches/devboxes/subscriptions.md",
@@ -213,11 +213,11 @@
   },
   "/plural-features/workbenches/devboxes/environment-images": {
     "relPath": "/plural-features/workbenches/devboxes/environment-images.md",
-    "lastmod": "2026-12-23T21:37:03.000Z"
+    "lastmod": "2026-12-24T01:50:59.000Z"
   },
   "/plural-features/workbenches/devboxes/updates": {
     "relPath": "/plural-features/workbenches/devboxes/updates.md",
-    "lastmod": "2026-12-23T21:37:03.000Z"
+    "lastmod": "2026-12-24T01:50:59.000Z"
   },
   "/plural-features/workbenches/configuration": {
     "relPath": "/plural-features/workbenches/configuration.md",
@@ -513,11 +513,11 @@
   },
   "/plural-features/continuous-deployment/service-templating": {
     "relPath": "/plural-features/continuous-deployment/service-templating/index.md",
-    "lastmod": "2026-12-23T22:12:01.894Z"
+    "lastmod": "2026-12-30T00:54:38.842Z"
   },
   "/plural-features/continuous-deployment/service-templating/supporting-liquid-filters": {
     "relPath": "/plural-features/continuous-deployment/service-templating/supporting-liquid-filters.md",
-    "lastmod": "2026-12-23T22:12:01.964Z"
+    "lastmod": "2026-12-30T00:54:38.912Z"
   },
   "/plural-features/continuous-deployment/lua": {
     "relPath": "/plural-features/continuous-deployment/lua.md",
@@ -793,23 +793,23 @@
   },
   "/plural-features/devboxes": {
     "relPath": "/plural-features/workbenches/devboxes/index.md",
-    "lastmod": "2026-12-23T21:37:03.000Z"
+    "lastmod": "2026-12-24T01:50:59.000Z"
   },
   "/plural-features/devboxes/environment-images": {
     "relPath": "/plural-features/workbenches/devboxes/environment-images.md",
-    "lastmod": "2026-12-23T21:37:03.000Z"
+    "lastmod": "2026-12-24T01:50:59.000Z"
   },
   "/plural-features/devboxes/updates": {
     "relPath": "/plural-features/workbenches/devboxes/updates.md",
-    "lastmod": "2026-12-23T21:37:03.000Z"
+    "lastmod": "2026-12-24T01:50:59.000Z"
   },
   "/plural-features/devboxes/own-device": {
     "relPath": "/plural-features/workbenches/devboxes/setup/own-device.md",
-    "lastmod": "2026-12-11T15:42:46.000Z"
+    "lastmod": "2026-12-24T02:16:10.000Z"
   },
   "/getting-started/agent-api-reference": {
     "relPath": "/api-reference/kubernetes/agent-api-reference.md",
-    "lastmod": "2026-12-23T21:37:03.000Z"
+    "lastmod": "2026-12-24T01:50:59.000Z"
   },
   "/getting-started/readme": {
     "relPath": "/getting-started/index.md",
@@ -893,7 +893,7 @@
   },
   "/deployments/network-configuration": {
     "relPath": "/getting-started/advanced-config/network-configuration.md",
-    "lastmod": "2026-12-07T06:28:29.000Z"
+    "lastmod": "2026-12-30T00:49:13.000Z"
   },
   "/deployments/private-ca": {
     "relPath": "/getting-started/advanced-config/private-ca.md",
@@ -1025,7 +1025,7 @@
   },
   "/deployments/templating": {
     "relPath": "/plural-features/continuous-deployment/service-templating/index.md",
-    "lastmod": "2026-12-23T22:12:04.204Z"
+    "lastmod": "2026-12-30T00:54:41.432Z"
   },
   "/deployments/multi-tenancy": {
     "relPath": "/plural-features/projects-and-multi-tenancy/index.md",
@@ -1053,7 +1053,7 @@
   },
   "/agent-api-reference": {
     "relPath": "/api-reference/kubernetes/agent-api-reference.md",
-    "lastmod": "2026-12-23T21:37:03.000Z"
+    "lastmod": "2026-12-24T01:50:59.000Z"
   },
   "/plural-features/workbenches/tools": {
     "relPath": "/plural-features/workbenches/integrations/tools.md",

@@ -80,26 +80,26 @@ defmodule Console.Hydra.Client do
   end
 
   def get_login(challenge) do
-    admin_url("/oauth2/auth/requests/login?login_challenge=#{challenge}")
+    admin_url("/oauth2/auth/requests/login?login_challenge=#{encode(challenge)}")
     |> Req.get(req_opts())
     |> handle_response(%LoginRequest{client: %Client{}})
   end
 
   def accept_login(challenge, user) do
     body = Jason.encode!(%{subject: user.id, remember: false})
-    admin_url("/oauth2/auth/requests/login/accept?login_challenge=#{challenge}")
+    admin_url("/oauth2/auth/requests/login/accept?login_challenge=#{encode(challenge)}")
     |> Req.put(req_opts(body: body))
     |> handle_response(%Response{})
   end
 
   def reject_login(challenge) do
-    admin_url("/oauth2/auth/requests/login/reject?login_challenge=#{challenge}")
+    admin_url("/oauth2/auth/requests/login/reject?login_challenge=#{encode(challenge)}")
     |> Req.put(req_opts(body: "{}"))
     |> handle_response(%Response{})
   end
 
   def get_consent(challenge) do
-    admin_url("/oauth2/auth/requests/consent?consent_challenge=#{challenge}")
+    admin_url("/oauth2/auth/requests/consent?consent_challenge=#{encode(challenge)}")
     |> Req.get(req_opts())
     |> handle_response(%ConsentRequest{client: %Client{}})
   end
@@ -113,13 +113,13 @@ defmodule Console.Hydra.Client do
         access_token: user_details(user)
       }
     })
-    admin_url("/oauth2/auth/requests/consent/accept?consent_challenge=#{challenge}")
+    admin_url("/oauth2/auth/requests/consent/accept?consent_challenge=#{encode(challenge)}")
     |> Req.put(req_opts(body: body))
     |> handle_response(%Response{})
   end
 
   def reject_consent(challenge) do
-    admin_url("/oauth2/auth/requests/consent/accept?consent_challenge=#{challenge}")
+    admin_url("/oauth2/auth/requests/consent/reject?consent_challenge=#{encode(challenge)}")
     |> Req.put(req_opts(body: "{}"))
     |> handle_response(%Response{})
   end
@@ -150,6 +150,8 @@ defmodule Console.Hydra.Client do
   defp user_groups(%User{groups: groups}) when is_list(groups),
     do: Enum.map(groups, & &1.name) |> Enum.reject(&Console.Schema.Group.jit_name?/1)
   defp user_groups(_), do: []
+
+  defp encode(challenge), do: URI.encode_www_form(challenge)
 
   defp admin_url(path), do: "#{conf(:hydra_admin)}#{path}"
 

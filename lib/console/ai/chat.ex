@@ -4,7 +4,7 @@ defmodule Console.AI.Chat do
   import Console.AI.Evidence.Base, only: [prepend: 2]
   alias Console.AI.{Provider, Fixer}
   alias Console.AI.Tools.Pr
-  alias Console.AI.Chat.{Engine, Tools}
+  alias Console.AI.Chat.{Engine, References, Tools}
   alias Console.AI.MCP.{Discovery, Agent}
   alias Console.AI.MCP.Tool, as: MCPTool
   alias Console.Deployments.{Services, Stacks}
@@ -87,10 +87,11 @@ defmodule Console.AI.Chat do
   Pins an ai-related item for future investigation
   """
   @spec create_pin(map, User.t) :: pin_resp
-  def create_pin(attrs, %User{id: uid}) do
+  def create_pin(attrs, %User{id: uid} = user) do
     %AiPin{user_id: uid}
     |> AiPin.changeset(attrs)
-    |> Repo.insert()
+    |> References.allow(user)
+    |> when_ok(:insert)
   end
 
   @doc """
@@ -113,6 +114,7 @@ defmodule Console.AI.Chat do
       %ChatThread{user_id: uid}
       |> ChatThread.changeset(attrs)
       |> allow(user, :create)
+      |> when_ok(&References.allow(&1, user))
       |> when_ok(:insert)
     end)
     |> maybe_save_messages(attrs, user)
@@ -128,6 +130,7 @@ defmodule Console.AI.Chat do
         session: attrs
       })
       |> allow(user, :create)
+      |> when_ok(&References.allow(&1, user))
       |> when_ok(:insert)
     end)
     |> execute(extract: :thread)
@@ -143,6 +146,7 @@ defmodule Console.AI.Chat do
     |> Repo.preload(:session)
     |> ChatThread.changeset(attrs)
     |> allow(user, :write)
+    |> when_ok(&References.allow(&1, user))
     |> when_ok(:update)
   end
 
@@ -229,11 +233,13 @@ defmodule Console.AI.Chat do
   def clear(%User{} = user, tid \\ nil, before \\ nil) do
     thread_id = tid || default_thread!(user).id
 
-    Chat.for_thread(thread_id)
-    |> Chat.before(before)
-    |> Repo.delete_all()
-    |> elem(0)
-    |> ok()
+    with {:ok, _} <- thread_access(thread_id, user) do
+      Chat.for_thread(thread_id)
+      |> Chat.before(before)
+      |> Repo.delete_all()
+      |> elem(0)
+      |> ok()
+    end
   end
 
   @doc """

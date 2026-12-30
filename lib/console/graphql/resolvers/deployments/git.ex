@@ -271,4 +271,43 @@ defmodule Console.GraphQl.Resolvers.Deployments.Git do
   defp filter_proj(query, mod, %{project_id: id}) when is_binary(id),
     do: mod.for_project(query, id)
   defp filter_proj(query, _, _), do: query
+
+  # what anyone who sees a pull request can see of what it's for, even without access to it
+  @pr_metadata %{
+    service: %{
+      id: true, name: true, namespace: true, status: true, version: true, component_status: true, protect: true,
+      deleted_at: true, inserted_at: true, updated_at: true, cluster: :cluster, flow: :flow
+    },
+    cluster: %{
+      id: true, name: true, handle: true, self: true, virtual: true, protect: true, distro: true, version: true,
+      current_version: true, deleted_at: true, pinged_at: true, inserted_at: true, updated_at: true,
+      provider: :provider, upgrade_plan: :upgrade_plan
+    },
+    flow: %{id: true, name: true, description: true, icon: true, inserted_at: true, updated_at: true},
+    provider: %{id: true, name: true, namespace: true, cloud: true},
+    upgrade_plan: %{compatibilities: true, incompatibilities: true, deprecations: true, kubelet_skew: true}
+  }
+
+  @doc """
+  Loads the service, cluster or flow a pull request is for.  Selecting nothing but its metadata works for anyone, anything
+  further, like logs or live manifests, needs read access to it, since the fields beneath don't check that themselves.
+  """
+  def pr_target(_, _, %{definition: %{schema_node: %{identifier: field}}} = info) do
+    case metadata_only?(info, field) do
+      true -> {field, %{}}
+      false -> {field, %{readable: true}}
+    end
+  end
+
+  defp metadata_only?(info, type) do
+    allowed = @pr_metadata[type]
+    Absinthe.Resolution.project(info)
+    |> Enum.all?(fn %{schema_node: %{identifier: id}} = child ->
+      case allowed[id] do
+        true -> true
+        nil -> id == :__typename
+        nested -> metadata_only?(%{info | definition: child}, nested)
+      end
+    end)
+  end
 end

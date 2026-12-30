@@ -109,6 +109,8 @@ func (h *streamsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	q.Del(StreamTokenQueryParam)
 	r.URL.RawQuery = q.Encode()
 	r.Header.Del(httpz.AuthorizationHeader)
+	// Nor the browser's cookies, which belong to console when streams are served from its host.
+	r.Header.Del("Cookie")
 
 	h.metrics.streams.Inc()
 	defer h.metrics.streams.Dec()
@@ -162,8 +164,26 @@ func writeStreamErrorResponse(w http.ResponseWriter, _ *http.Request, eResp *grp
 	http.Error(w, eResp.Msg, code)
 }
 
+// streamSandboxPolicy gives documents served from a stream an origin of their own. Streams can share console's host, and
+// what a devbox serves must not run with console's origin.
+const streamSandboxPolicy = "sandbox allow-scripts allow-forms allow-popups allow-modals allow-downloads"
+
+// strippedStreamHeaders affect the whole host a stream is served from, not only the stream.
+var strippedStreamHeaders = map[string]struct{}{
+	"Set-Cookie":                {},
+	"Clear-Site-Data":           {},
+	"Service-Worker-Allowed":    {},
+	"Strict-Transport-Security": {},
+}
+
 func mergeStreamHeaders(outbound, inbound http.Header) {
 	for k, v := range outbound {
+		k = http.CanonicalHeaderKey(k)
+		if _, ok := strippedStreamHeaders[k]; ok {
+			continue
+		}
 		inbound[k] = v
 	}
+	// added to any policy of the devbox's own, browsers enforce all of them
+	inbound.Add("Content-Security-Policy", streamSandboxPolicy)
 }

@@ -159,6 +159,9 @@ defmodule Console.GraphQl.Deployments.TemporaryCredential do
     @desc "creates or updates a temporary credential by name, admins only.  Updating one cancels its open requests"
     field :upsert_temporary_credential, :temporary_credential do
       middleware Authenticated
+      middleware Scope,
+        resource: :settings,
+        action: :write
       middleware AdminRequired
       arg :attributes, non_null(:temporary_credential_attributes)
 
@@ -167,6 +170,9 @@ defmodule Console.GraphQl.Deployments.TemporaryCredential do
 
     field :delete_temporary_credential, :temporary_credential do
       middleware Authenticated
+      middleware Scope,
+        resource: :settings,
+        action: :write
       middleware AdminRequired
       arg :id, non_null(:id)
 

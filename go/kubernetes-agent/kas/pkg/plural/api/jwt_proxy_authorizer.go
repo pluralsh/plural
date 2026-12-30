@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -46,6 +47,10 @@ const (
 	JITGroupPrefix = "plrl:jit:"
 )
 
+// ClusterWriteScope is the scope a jwt restricted by any needs to reach a cluster.  The Kubernetes api knows nothing of
+// console's scopes, so only one covering anything done to a cluster will do.
+const ClusterWriteScope = "cluster.write"
+
 type proxyJWTClaims struct {
 	jwt.RegisteredClaims
 
@@ -61,6 +66,8 @@ type proxyJWTClaims struct {
 	Cluster string `json:"plrl.cluster"`
 	// JIT is the JITClaim, the approved request a jit jwt was minted for
 	JIT string `json:"plrl.jit"`
+	// Scopes are the console apis a jwt is restricted to, empty if it isn't
+	Scopes []string `json:"scopes"`
 }
 
 type JWTProxyAuthorizer struct {
@@ -113,6 +120,10 @@ func (a *JWTProxyAuthorizer) Authorize(ctx context.Context, token, clusterId str
 	}, jwt.WithValidMethods([]string{"RS256", "HS256", "HS384", "HS512"}))
 	if err != nil {
 		return nil, fmt.Errorf("could not parse jwt: %w", err)
+	}
+
+	if len(claims.Scopes) > 0 && !slices.Contains(claims.Scopes, ClusterWriteScope) {
+		return nil, fmt.Errorf("%w: its scopes don't include %s", ErrTokenRejected, ClusterWriteScope)
 	}
 
 	groups, err := authorizedGroups(claims, clusterId)

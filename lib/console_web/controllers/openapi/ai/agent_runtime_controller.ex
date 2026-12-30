@@ -51,6 +51,7 @@ defmodule ConsoleWeb.OpenAPI.AI.AgentRuntimeController do
     AgentRuntime.ordered()
     |> AgentRuntime.for_user(user)
     |> apply_filters(query_params)
+    |> in_scope(conn)
     |> paginate(conn, OpenAPI.AI.AgentRuntime)
   end
 

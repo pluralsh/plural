@@ -69,37 +69,33 @@ defmodule Console.GraphQl.Deployments.BackupMutationsTest do
   end
 
   describe "createClusterRestore" do
-    test "it can create a cluster restore from a backup" do
+    test "it always fails since restores are deprecated" do
       backup = insert(:cluster_backup)
 
-      {:ok, %{data: %{"createClusterRestore" => restore}}} = run_query("""
+      {:ok, %{errors: [%{message: "createClusterRestore is deprecated" <> _}]}} = run_query("""
         mutation Create($id: ID!) {
-          createClusterRestore(backupId: $id) {
-            id
-            backup { id }
-          }
+          createClusterRestore(backupId: $id) { id }
         }
       """, %{"id" => backup.id}, %{current_user: admin_user()})
 
-      assert restore["backup"]["id"] == backup.id
+      refute refetch(backup.cluster).restore_id
+      assert Console.Repo.aggregate(Console.Schema.ClusterRestore, :count) == 0
     end
   end
 
   describe "updateClusterRestore" do
-    test "it can update a restore reference" do
+    test "it always fails since restores are deprecated" do
       restore = insert(:cluster_restore)
 
-      {:ok, %{data: %{"updateClusterRestore" => res}}} = run_query("""
-        mutation Update($id: ID!, $attributes: RestoreAttributes!) {
-          updateClusterRestore(id: $id, attributes: $attributes) {
-            id
-            status
+      for cluster <- [restore.backup.cluster, insert(:cluster)] do
+        {:ok, %{errors: [%{message: "updateClusterRestore is deprecated" <> _}]}} = run_query("""
+          mutation Update($id: ID!, $attributes: RestoreAttributes!) {
+            updateClusterRestore(id: $id, attributes: $attributes) { id }
           }
-        }
-      """, %{"id" => restore.id, "attributes" => %{"status" => "PENDING"}}, %{cluster: restore.backup.cluster})
+        """, %{"id" => restore.id, "attributes" => %{"status" => "FAILED"}}, %{cluster: cluster})
+      end
 
-      assert res["id"] == restore.id
-      assert res["status"] == "PENDING"
+      assert refetch(restore).status == restore.status
     end
   end
 

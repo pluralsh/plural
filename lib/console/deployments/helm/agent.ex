@@ -123,7 +123,10 @@ defmodule Console.Deployments.Helm.Agent do
     Supervisor.deregister(self())
   end
 
-  defp touch(pid, line), do: send(pid, {:touch, line})
+  # only once a line's last touch is stale, so frequent reads don't each leave a message in the agent's queue
+  defp touch(pid, line) do
+    if AgentCache.touch?(line), do: send(pid, {:touch, line})
+  end
 
   defp refresh(%HelmRepository{} = repo) do
     HelmRepository.changeset(repo, %{pulled_at: Timex.now(), health: :pullable})

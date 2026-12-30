@@ -23,14 +23,13 @@ import {
 } from '../../../../routes/backupRoutesConsts'
 
 import {
-  ColActions,
   ColBackupDate,
   ColBackupId,
   ColCluster,
   ColStatus,
 } from './BackupsColumns'
 
-const columns = [ColCluster, ColBackupId, ColBackupDate, ColStatus, ColActions]
+const columns = [ColCluster, ColBackupId, ColBackupDate, ColStatus]
 
 export default function Backups() {
   const theme = useTheme()

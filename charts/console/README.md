@@ -57,6 +57,40 @@ independent of the Console chart version. The default 8Gi memory limit and
 approximately five-minute startup probe budget allow time for the baked model
 to load on CPU nodes.
 
+## Client IPs behind proxies
+
+The console reads client ips from `X-Forwarded-For` for its rate limits and audit
+logs. The default suits an ingress controller, with or without a load balancer
+with private addresses in front of it. For anything else, like a CDN or a Google
+Cloud application load balancer, set `console.config.proxyHops` to the number of
+entries your proxies append:
+
+```yaml
+console:
+  config:
+    proxyHops: 2
+```
+
+See the [network configuration docs](https://docs.plural.sh/getting-started/advanced-config/network-configuration#client-ips-behind-proxies)
+for the value to use in common setups.
+
+## Private Helm and OCI registries
+
+By default the console can use registries on any private address. To limit which
+private hosts it may call for them, list them in `console.config.privateRegistries`,
+as exact hosts or as suffixes with a leading dot:
+
+```yaml
+console:
+  config:
+    privateRegistries:
+      - charts.internal.example.com
+      - .svc.cluster.local
+```
+
+See the [network configuration docs](https://docs.plural.sh/getting-started/advanced-config/network-configuration#private-helm-and-oci-registries)
+for what's allowed with and without it.
+
 ## Workbench filesystem
 
 Workbenches get a persistent filesystem backed by

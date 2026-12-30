@@ -193,6 +193,46 @@ defmodule Console.GraphQl.Deployments.GitQueriesTest do
   end
 
   describe "pullRequests" do
+    test "anyone sees the metadata of what a pr is for, but needs to read it for the rest" do
+      user = insert(:user)
+      flow = insert(:flow)
+      readable = insert(:service, read_bindings: [%{user_id: user.id}])
+      hidden = insert(:service)
+      for svc <- [readable, hidden], do: insert(:pull_request, service: svc, cluster: svc.cluster, flow: flow)
+
+      services = fn selection ->
+        {:ok, %{data: %{"pullRequests" => found}}} = run_query("""
+          query { pullRequests(first: 5) { edges { node { #{selection} } } } }
+          fragment Cluster on Cluster { id name handle provider { name cloud } upgradePlan { deprecations } }
+        """, %{}, %{current_user: user})
+        from_connection(found)
+      end
+      ids = fn prs, field -> Enum.map(prs, & &1[field]["id"]) |> Enum.reject(&is_nil/1) |> Enum.sort() end
+
+      prs = services.("service { __typename id name cluster { ...Cluster } } cluster { ...Cluster } flow { id name }")
+      assert ids.(prs, "service") == Enum.sort([readable.id, hidden.id])
+      assert ids.(prs, "cluster") == Enum.sort([readable.cluster_id, hidden.cluster_id])
+      assert ids.(prs, "flow") == [flow.id, flow.id]
+
+      for nested <- [
+        "components { content { live } }",
+        "docs { content }",
+        "imports { id }",
+        "parent { id }",
+        "cluster { ...Cluster service { id } }",
+        "cluster { ...Cluster provider { service { id } } }",
+        "flow { id workbenchJobs(first: 1) { edges { node { id } } } }"
+      ] do
+        prs = services.("service { id ... on ServiceDeployment { #{nested} } } cluster { ...Cluster }")
+        assert ids.(prs, "service") == [readable.id]
+        assert length(ids.(prs, "cluster")) == 2
+      end
+
+      prs = services.("cluster { ...Cluster auditLogs(first: 1) { edges { node { id } } } } flow { id services(first: 1) { edges { node { id } } } }")
+      assert ids.(prs, "cluster") == [readable.cluster_id]
+      assert ids.(prs, "flow") == []
+    end
+
     test "it can list pull requests" do
       user = insert(:user)
       prs = insert_list(3, :pull_request)

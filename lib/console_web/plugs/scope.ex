@@ -1,19 +1,29 @@
 defmodule ConsoleWeb.Plugs.Scope do
+  @moduledoc """
+  Records the scopes an action needs for `Console.Deployments.Policies` to check, and refuses tokens with none of them,
+  since plenty of reads never consult a policy.  Those also have to narrow what they return to the ids a token is
+  limited to, see `ConsoleWeb.Controllers.Base.in_scope/2`
+  """
   alias Console.Schema.{User, Cluster}
+  alias Console.Users.AccessTokens
   alias ConsoleWeb.Plugs.Token
 
   def init(opts), do: opts
 
   def call(conn, opts) do
     case Console.Guardian.Plug.current_resource(conn) do
-      %User{scopes: [_ | _]} = current_user ->
+      %User{scopes: [_ | _] = token_scopes} = current_user ->
         api      = Keyword.get(opts, :api)
         resource = Keyword.get(opts, :resource)
         action   = Keyword.get(opts, :action)
 
-        scopes = generate_scopes(resource, action)
-        Map.put(current_user, :api, add_scopes(scopes, api))
-        |> then(&Console.Guardian.Plug.put_current_resource(conn, &1))
+        apis = generate_scopes(resource, action) |> add_scopes(api)
+        case AccessTokens.scopes_match?(token_scopes, apis, nil) do
+          true -> Console.Guardian.Plug.put_current_resource(conn, %{current_user | api: apis})
+          false ->
+            ConsoleWeb.FallbackController.call(conn, {:error, "token scopes not satisfied"})
+            |> Plug.Conn.halt()
+        end
       _ -> scope_cluster(conn, opts)
     end
   end

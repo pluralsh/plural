@@ -11890,6 +11890,7 @@ export type RootMutationType = {
   createClusterIsoImage?: Maybe<ClusterIsoImage>;
   createClusterProvider?: Maybe<ClusterProvider>;
   createClusterRegistration?: Maybe<ClusterRegistration>;
+  /** @deprecated cluster restores are no longer supported */
   createClusterRestore?: Maybe<ClusterRestore>;
   createClusterUpgrade?: Maybe<ClusterUpgrade>;
   createCustomStackRun?: Maybe<CustomStackRun>;
@@ -12192,6 +12193,7 @@ export type RootMutationType = {
   updateClusterIsoImage?: Maybe<ClusterIsoImage>;
   updateClusterProvider?: Maybe<ClusterProvider>;
   updateClusterRegistration?: Maybe<ClusterRegistration>;
+  /** @deprecated cluster restores are no longer supported */
   updateClusterRestore?: Maybe<ClusterRestore>;
   updateCustomStackRun?: Maybe<CustomStackRun>;
   updateDashboard?: Maybe<WorkbenchDashboard>;
@@ -14345,7 +14347,9 @@ export type RootQueryType = {
   clusterProviders?: Maybe<ClusterProviderConnection>;
   clusterRegistration?: Maybe<ClusterRegistration>;
   clusterRegistrations?: Maybe<ClusterRegistrationConnection>;
+  /** @deprecated cluster restores are no longer supported */
   clusterRestore?: Maybe<ClusterRestore>;
+  /** @deprecated cluster restores are no longer supported */
   clusterRestores?: Maybe<ClusterRestoreConnection>;
   clusterSentinelRunJobs?: Maybe<SentinelRunJobConnection>;
   /** the services deployed in the current cluster, to be polled by the deploy operator */
@@ -14433,6 +14437,7 @@ export type RootQueryType = {
   logAggregationBuckets?: Maybe<Array<Maybe<LogAggregationBucket>>>;
   logLabels?: Maybe<Array<Maybe<LogFacetDetail>>>;
   loginInfo?: Maybe<LoginInfo>;
+  /** @deprecated raw queries are no longer supported, use the metrics and logs of a cluster or service */
   logs?: Maybe<Array<Maybe<LogStream>>>;
   managedNamespace?: Maybe<ManagedNamespace>;
   managedNamespaces?: Maybe<ManagedNamespaceConnection>;
@@ -14440,6 +14445,7 @@ export type RootQueryType = {
   mcpServers?: Maybe<McpServerConnection>;
   mcpToken?: Maybe<Scalars['String']['output']>;
   me?: Maybe<User>;
+  /** @deprecated raw queries are no longer supported, use the metrics and logs of a cluster or service */
   metric?: Maybe<Array<Maybe<MetricResponse>>>;
   /** List observability webhooks visible to the current user */
   monitor?: Maybe<Monitor>;
@@ -23565,8 +23571,6 @@ export type ClustersObjectStoresFragment = { __typename?: 'Cluster', protect?: b
 
 export type ClusterBackupFragment = { __typename?: 'ClusterBackup', id: string, garbageCollected?: boolean | null, insertedAt?: string | null, updatedAt?: string | null, cluster?: { __typename?: 'Cluster', protect?: boolean | null, deletedAt?: string | null, version?: string | null, currentVersion?: string | null, self?: boolean | null, virtual?: boolean | null, id: string, name: string, handle?: string | null, distro?: ClusterDistro | null, upgradePlan?: { __typename?: 'ClusterUpgradePlan', compatibilities?: boolean | null, deprecations?: boolean | null, incompatibilities?: boolean | null } | null, provider?: { __typename?: 'ClusterProvider', name: string, cloud: string } | null } | null };
 
-export type ClusterRestoreFragment = { __typename?: 'ClusterRestore', id: string, status: RestoreStatus, insertedAt?: string | null, updatedAt?: string | null, backup?: { __typename?: 'ClusterBackup', id: string, garbageCollected?: boolean | null, insertedAt?: string | null, updatedAt?: string | null, cluster?: { __typename?: 'Cluster', protect?: boolean | null, deletedAt?: string | null, version?: string | null, currentVersion?: string | null, self?: boolean | null, virtual?: boolean | null, id: string, name: string, handle?: string | null, distro?: ClusterDistro | null, upgradePlan?: { __typename?: 'ClusterUpgradePlan', compatibilities?: boolean | null, deprecations?: boolean | null, incompatibilities?: boolean | null } | null, provider?: { __typename?: 'ClusterProvider', name: string, cloud: string } | null } | null } | null };
-
 export type ObjectStoresQueryVariables = Exact<{
   after?: InputMaybe<Scalars['String']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
@@ -23609,17 +23613,6 @@ export type ClusterBackupsQueryVariables = Exact<{
 
 export type ClusterBackupsQuery = { __typename?: 'RootQueryType', clusterBackups?: { __typename?: 'ClusterBackupConnection', pageInfo: { __typename?: 'PageInfo', hasNextPage: boolean, endCursor?: string | null, hasPreviousPage: boolean, startCursor?: string | null }, edges?: Array<{ __typename?: 'ClusterBackupEdge', node?: { __typename?: 'ClusterBackup', id: string, garbageCollected?: boolean | null, insertedAt?: string | null, updatedAt?: string | null, cluster?: { __typename?: 'Cluster', protect?: boolean | null, deletedAt?: string | null, version?: string | null, currentVersion?: string | null, self?: boolean | null, virtual?: boolean | null, id: string, name: string, handle?: string | null, distro?: ClusterDistro | null, upgradePlan?: { __typename?: 'ClusterUpgradePlan', compatibilities?: boolean | null, deprecations?: boolean | null, incompatibilities?: boolean | null } | null, provider?: { __typename?: 'ClusterProvider', name: string, cloud: string } | null } | null } | null } | null> | null } | null };
 
-export type ClusterRestoresQueryVariables = Exact<{
-  after?: InputMaybe<Scalars['String']['input']>;
-  first?: InputMaybe<Scalars['Int']['input']>;
-  before?: InputMaybe<Scalars['String']['input']>;
-  last?: InputMaybe<Scalars['Int']['input']>;
-  clusterId: Scalars['ID']['input'];
-}>;
-
-
-export type ClusterRestoresQuery = { __typename?: 'RootQueryType', clusterRestores?: { __typename?: 'ClusterRestoreConnection', pageInfo: { __typename?: 'PageInfo', hasNextPage: boolean, endCursor?: string | null, hasPreviousPage: boolean, startCursor?: string | null }, edges?: Array<{ __typename?: 'ClusterRestoreEdge', node?: { __typename?: 'ClusterRestore', id: string, status: RestoreStatus, insertedAt?: string | null, updatedAt?: string | null, backup?: { __typename?: 'ClusterBackup', id: string, garbageCollected?: boolean | null, insertedAt?: string | null, updatedAt?: string | null, cluster?: { __typename?: 'Cluster', protect?: boolean | null, deletedAt?: string | null, version?: string | null, currentVersion?: string | null, self?: boolean | null, virtual?: boolean | null, id: string, name: string, handle?: string | null, distro?: ClusterDistro | null, upgradePlan?: { __typename?: 'ClusterUpgradePlan', compatibilities?: boolean | null, deprecations?: boolean | null, incompatibilities?: boolean | null } | null, provider?: { __typename?: 'ClusterProvider', name: string, cloud: string } | null } | null } | null } | null } | null> | null } | null };
-
 export type CreateObjectStoreMutationVariables = Exact<{
   attributes: ObjectStoreAttributes;
 }>;
@@ -23656,13 +23649,6 @@ export type DelinkBackupsMutationVariables = Exact<{
 
 
 export type DelinkBackupsMutation = { __typename?: 'RootMutationType', delinkBackups?: { __typename?: 'Cluster', self?: boolean | null, virtual?: boolean | null, id: string, name: string, handle?: string | null, distro?: ClusterDistro | null, upgradePlan?: { __typename?: 'ClusterUpgradePlan', compatibilities?: boolean | null, deprecations?: boolean | null, incompatibilities?: boolean | null } | null, provider?: { __typename?: 'ClusterProvider', name: string, cloud: string } | null } | null };
-
-export type CreateClusterRestoreMutationVariables = Exact<{
-  backupId: Scalars['ID']['input'];
-}>;
-
-
-export type CreateClusterRestoreMutation = { __typename?: 'RootMutationType', createClusterRestore?: { __typename?: 'ClusterRestore', id: string, status: RestoreStatus, insertedAt?: string | null, updatedAt?: string | null, backup?: { __typename?: 'ClusterBackup', id: string, garbageCollected?: boolean | null, insertedAt?: string | null, updatedAt?: string | null, cluster?: { __typename?: 'Cluster', protect?: boolean | null, deletedAt?: string | null, version?: string | null, currentVersion?: string | null, self?: boolean | null, virtual?: boolean | null, id: string, name: string, handle?: string | null, distro?: ClusterDistro | null, upgradePlan?: { __typename?: 'ClusterUpgradePlan', compatibilities?: boolean | null, deprecations?: boolean | null, incompatibilities?: boolean | null } | null, provider?: { __typename?: 'ClusterProvider', name: string, cloud: string } | null } | null } | null } | null };
 
 export type PageInfoFragment = { __typename?: 'PageInfo', hasNextPage: boolean, endCursor?: string | null, hasPreviousPage: boolean, startCursor?: string | null };
 
@@ -24156,19 +24142,6 @@ export type ServiceDeploymentComponentMetricsQueryVariables = Exact<{
 
 
 export type ServiceDeploymentComponentMetricsQuery = { __typename?: 'RootQueryType', serviceDeployment?: { __typename?: 'ServiceDeployment', componentMetrics?: { __typename?: 'ServiceComponentMetrics', cpu?: Array<{ __typename?: 'MetricResponse', metric?: Record<string, unknown> | null, values?: Array<{ __typename?: 'MetricResult', timestamp?: any | null, value?: string | null } | null> | null } | null> | null, mem?: Array<{ __typename?: 'MetricResponse', metric?: Record<string, unknown> | null, values?: Array<{ __typename?: 'MetricResult', timestamp?: any | null, value?: string | null } | null> | null } | null> | null, podCpu?: Array<{ __typename?: 'MetricResponse', metric?: Record<string, unknown> | null, values?: Array<{ __typename?: 'MetricResult', timestamp?: any | null, value?: string | null } | null> | null } | null> | null, podMem?: Array<{ __typename?: 'MetricResponse', metric?: Record<string, unknown> | null, values?: Array<{ __typename?: 'MetricResult', timestamp?: any | null, value?: string | null } | null> | null } | null> | null, cpuRequests?: Array<{ __typename?: 'MetricResponse', metric?: Record<string, unknown> | null, values?: Array<{ __typename?: 'MetricResult', timestamp?: any | null, value?: string | null } | null> | null } | null> | null, memRequests?: Array<{ __typename?: 'MetricResponse', metric?: Record<string, unknown> | null, values?: Array<{ __typename?: 'MetricResult', timestamp?: any | null, value?: string | null } | null> | null } | null> | null, cpuLimits?: Array<{ __typename?: 'MetricResponse', metric?: Record<string, unknown> | null, values?: Array<{ __typename?: 'MetricResult', timestamp?: any | null, value?: string | null } | null> | null } | null> | null, memLimits?: Array<{ __typename?: 'MetricResponse', metric?: Record<string, unknown> | null, values?: Array<{ __typename?: 'MetricResult', timestamp?: any | null, value?: string | null } | null> | null } | null> | null, podCpuRequests?: Array<{ __typename?: 'MetricResponse', metric?: Record<string, unknown> | null, values?: Array<{ __typename?: 'MetricResult', timestamp?: any | null, value?: string | null } | null> | null } | null> | null, podMemRequests?: Array<{ __typename?: 'MetricResponse', metric?: Record<string, unknown> | null, values?: Array<{ __typename?: 'MetricResult', timestamp?: any | null, value?: string | null } | null> | null } | null> | null, podCpuLimits?: Array<{ __typename?: 'MetricResponse', metric?: Record<string, unknown> | null, values?: Array<{ __typename?: 'MetricResult', timestamp?: any | null, value?: string | null } | null> | null } | null> | null, podMemLimits?: Array<{ __typename?: 'MetricResponse', metric?: Record<string, unknown> | null, values?: Array<{ __typename?: 'MetricResult', timestamp?: any | null, value?: string | null } | null> | null } | null> | null } | null } | null };
-
-export type UsageQueryVariables = Exact<{
-  cpu: Scalars['String']['input'];
-  mem: Scalars['String']['input'];
-  podCpu: Scalars['String']['input'];
-  podMem: Scalars['String']['input'];
-  step: Scalars['String']['input'];
-  offset: Scalars['Int']['input'];
-  clusterId?: InputMaybe<Scalars['ID']['input']>;
-}>;
-
-
-export type UsageQuery = { __typename?: 'RootQueryType', cpu?: Array<{ __typename?: 'MetricResponse', metric?: Record<string, unknown> | null, values?: Array<{ __typename?: 'MetricResult', timestamp?: any | null, value?: string | null } | null> | null } | null> | null, mem?: Array<{ __typename?: 'MetricResponse', metric?: Record<string, unknown> | null, values?: Array<{ __typename?: 'MetricResult', timestamp?: any | null, value?: string | null } | null> | null } | null> | null, podCpu?: Array<{ __typename?: 'MetricResponse', metric?: Record<string, unknown> | null, values?: Array<{ __typename?: 'MetricResult', timestamp?: any | null, value?: string | null } | null> | null } | null> | null, podMem?: Array<{ __typename?: 'MetricResponse', metric?: Record<string, unknown> | null, values?: Array<{ __typename?: 'MetricResult', timestamp?: any | null, value?: string | null } | null> | null } | null> | null };
 
 export type ServiceFileFragment = { __typename?: 'ServiceFile', path: string, content: string };
 
@@ -31980,46 +31953,6 @@ export type ClusterBackupsQueryHookResult = ReturnType<typeof useClusterBackupsQ
 export type ClusterBackupsLazyQueryHookResult = ReturnType<typeof useClusterBackupsLazyQuery>;
 export type ClusterBackupsSuspenseQueryHookResult = ReturnType<typeof useClusterBackupsSuspenseQuery>;
 export type ClusterBackupsQueryResult = Apollo.QueryResult<ClusterBackupsQuery, ClusterBackupsQueryVariables>;
-
-/**
- * __useClusterRestoresQuery__
- *
- * To run a query within a React component, call `useClusterRestoresQuery` and pass it any options that fit your needs.
- * When your component renders, `useClusterRestoresQuery` returns an object from Apollo Client that contains loading, error, and data properties
- * you can use to render your UI.
- *
- * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
- *
- * @example
- * const { data, loading, error } = useClusterRestoresQuery({
- *   variables: {
- *      after: // value for 'after'
- *      first: // value for 'first'
- *      before: // value for 'before'
- *      last: // value for 'last'
- *      clusterId: // value for 'clusterId'
- *   },
- * });
- */
-export function useClusterRestoresQuery(baseOptions: Apollo.QueryHookOptions<ClusterRestoresQuery, ClusterRestoresQueryVariables> & ({ variables: ClusterRestoresQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useQuery<ClusterRestoresQuery, ClusterRestoresQueryVariables>(Operations.ClusterRestores, options);
-      }
-export function useClusterRestoresLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<ClusterRestoresQuery, ClusterRestoresQueryVariables>) {
-          const options = {...defaultOptions, ...baseOptions}
-          return Apollo.useLazyQuery<ClusterRestoresQuery, ClusterRestoresQueryVariables>(Operations.ClusterRestores, options);
-        }
-// @ts-ignore
-export function useClusterRestoresSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<ClusterRestoresQuery, ClusterRestoresQueryVariables>): Apollo.UseSuspenseQueryResult<ClusterRestoresQuery, ClusterRestoresQueryVariables>;
-export function useClusterRestoresSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<ClusterRestoresQuery, ClusterRestoresQueryVariables>): Apollo.UseSuspenseQueryResult<ClusterRestoresQuery | undefined, ClusterRestoresQueryVariables>;
-export function useClusterRestoresSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<ClusterRestoresQuery, ClusterRestoresQueryVariables>) {
-          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
-          return Apollo.useSuspenseQuery<ClusterRestoresQuery, ClusterRestoresQueryVariables>(Operations.ClusterRestores, options);
-        }
-export type ClusterRestoresQueryHookResult = ReturnType<typeof useClusterRestoresQuery>;
-export type ClusterRestoresLazyQueryHookResult = ReturnType<typeof useClusterRestoresLazyQuery>;
-export type ClusterRestoresSuspenseQueryHookResult = ReturnType<typeof useClusterRestoresSuspenseQuery>;
-export type ClusterRestoresQueryResult = Apollo.QueryResult<ClusterRestoresQuery, ClusterRestoresQueryVariables>;
 export type CreateObjectStoreMutationFn = Apollo.MutationFunction<CreateObjectStoreMutation, CreateObjectStoreMutationVariables>;
 
 /**
@@ -32152,32 +32085,6 @@ export function useDelinkBackupsMutation(baseOptions?: Apollo.MutationHookOption
 export type DelinkBackupsMutationHookResult = ReturnType<typeof useDelinkBackupsMutation>;
 export type DelinkBackupsMutationResult = Apollo.MutationResult<DelinkBackupsMutation>;
 export type DelinkBackupsMutationOptions = Apollo.BaseMutationOptions<DelinkBackupsMutation, DelinkBackupsMutationVariables>;
-export type CreateClusterRestoreMutationFn = Apollo.MutationFunction<CreateClusterRestoreMutation, CreateClusterRestoreMutationVariables>;
-
-/**
- * __useCreateClusterRestoreMutation__
- *
- * To run a mutation, you first call `useCreateClusterRestoreMutation` within a React component and pass it any options that fit your needs.
- * When your component renders, `useCreateClusterRestoreMutation` returns a tuple that includes:
- * - A mutate function that you can call at any time to execute the mutation
- * - An object with fields that represent the current status of the mutation's execution
- *
- * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
- *
- * @example
- * const [createClusterRestoreMutation, { data, loading, error }] = useCreateClusterRestoreMutation({
- *   variables: {
- *      backupId: // value for 'backupId'
- *   },
- * });
- */
-export function useCreateClusterRestoreMutation(baseOptions?: Apollo.MutationHookOptions<CreateClusterRestoreMutation, CreateClusterRestoreMutationVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useMutation<CreateClusterRestoreMutation, CreateClusterRestoreMutationVariables>(Operations.CreateClusterRestore, options);
-      }
-export type CreateClusterRestoreMutationHookResult = ReturnType<typeof useCreateClusterRestoreMutation>;
-export type CreateClusterRestoreMutationResult = Apollo.MutationResult<CreateClusterRestoreMutation>;
-export type CreateClusterRestoreMutationOptions = Apollo.BaseMutationOptions<CreateClusterRestoreMutation, CreateClusterRestoreMutationVariables>;
 
 /**
  * __useCatalogsQuery__
@@ -33496,48 +33403,6 @@ export type ServiceDeploymentComponentMetricsQueryHookResult = ReturnType<typeof
 export type ServiceDeploymentComponentMetricsLazyQueryHookResult = ReturnType<typeof useServiceDeploymentComponentMetricsLazyQuery>;
 export type ServiceDeploymentComponentMetricsSuspenseQueryHookResult = ReturnType<typeof useServiceDeploymentComponentMetricsSuspenseQuery>;
 export type ServiceDeploymentComponentMetricsQueryResult = Apollo.QueryResult<ServiceDeploymentComponentMetricsQuery, ServiceDeploymentComponentMetricsQueryVariables>;
-
-/**
- * __useUsageQuery__
- *
- * To run a query within a React component, call `useUsageQuery` and pass it any options that fit your needs.
- * When your component renders, `useUsageQuery` returns an object from Apollo Client that contains loading, error, and data properties
- * you can use to render your UI.
- *
- * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
- *
- * @example
- * const { data, loading, error } = useUsageQuery({
- *   variables: {
- *      cpu: // value for 'cpu'
- *      mem: // value for 'mem'
- *      podCpu: // value for 'podCpu'
- *      podMem: // value for 'podMem'
- *      step: // value for 'step'
- *      offset: // value for 'offset'
- *      clusterId: // value for 'clusterId'
- *   },
- * });
- */
-export function useUsageQuery(baseOptions: Apollo.QueryHookOptions<UsageQuery, UsageQueryVariables> & ({ variables: UsageQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useQuery<UsageQuery, UsageQueryVariables>(Operations.Usage, options);
-      }
-export function useUsageLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<UsageQuery, UsageQueryVariables>) {
-          const options = {...defaultOptions, ...baseOptions}
-          return Apollo.useLazyQuery<UsageQuery, UsageQueryVariables>(Operations.Usage, options);
-        }
-// @ts-ignore
-export function useUsageSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<UsageQuery, UsageQueryVariables>): Apollo.UseSuspenseQueryResult<UsageQuery, UsageQueryVariables>;
-export function useUsageSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<UsageQuery, UsageQueryVariables>): Apollo.UseSuspenseQueryResult<UsageQuery | undefined, UsageQueryVariables>;
-export function useUsageSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<UsageQuery, UsageQueryVariables>) {
-          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
-          return Apollo.useSuspenseQuery<UsageQuery, UsageQueryVariables>(Operations.Usage, options);
-        }
-export type UsageQueryHookResult = ReturnType<typeof useUsageQuery>;
-export type UsageLazyQueryHookResult = ReturnType<typeof useUsageLazyQuery>;
-export type UsageSuspenseQueryHookResult = ReturnType<typeof useUsageSuspenseQuery>;
-export type UsageQueryResult = Apollo.QueryResult<UsageQuery, UsageQueryVariables>;
 
 /**
  * __useServiceTarballQuery__
@@ -48684,7 +48549,6 @@ export const namedOperations = {
     ClustersObjectStores: 'ClustersObjectStores',
     ClusterBackup: 'ClusterBackup',
     ClusterBackups: 'ClusterBackups',
-    ClusterRestores: 'ClusterRestores',
     Catalogs: 'Catalogs',
     Catalog: 'Catalog',
     CatalogSearch: 'CatalogSearch',
@@ -48711,7 +48575,6 @@ export const namedOperations = {
     ClusterKubernetesMetrics: 'ClusterKubernetesMetrics',
     NodeUsageMetrics: 'NodeUsageMetrics',
     ServiceDeploymentComponentMetrics: 'ServiceDeploymentComponentMetrics',
-    Usage: 'Usage',
     ServiceTarball: 'ServiceTarball',
     GitRepositories: 'GitRepositories',
     HelmRepositories: 'HelmRepositories',
@@ -49004,7 +48867,6 @@ export const namedOperations = {
     DeleteObjectStore: 'DeleteObjectStore',
     ConfigureBackups: 'ConfigureBackups',
     DelinkBackups: 'DelinkBackups',
-    CreateClusterRestore: 'CreateClusterRestore',
     UpsertCatalog: 'UpsertCatalog',
     DeleteCatalog: 'DeleteCatalog',
     UpdateClusterBindings: 'UpdateClusterBindings',
@@ -49313,7 +49175,6 @@ export const namedOperations = {
     ObjectStore: 'ObjectStore',
     ClustersObjectStores: 'ClustersObjectStores',
     ClusterBackup: 'ClusterBackup',
-    ClusterRestore: 'ClusterRestore',
     PageInfo: 'PageInfo',
     Catalog: 'Catalog',
     CatalogSearchItem: 'CatalogSearchItem',

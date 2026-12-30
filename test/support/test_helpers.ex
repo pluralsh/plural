@@ -65,6 +65,25 @@ defmodule Console.TestHelpers do
   def run_query(query, variables, context \\ %{}),
     do: Absinthe.run(query, Console.GraphQl, variables: variables, context: context)
 
+  @doc """
+  Runs a function, and collects the table of each db query it makes, including those of tasks it starts, like dataloader's
+  """
+  def track_queries(fun) do
+    {me, handler} = {self(), "track-queries-#{inspect(self())}"}
+    table = :ets.new(:tracked_queries, [:public, :ordered_set])
+    :telemetry.attach(handler, [:console, :repo, :query], fn _, _, %{source: source}, _ ->
+      if me in [self() | Process.get(:"$callers", [])],
+        do: :ets.insert(table, {System.unique_integer([:monotonic]), source})
+    end, nil)
+
+    try do
+      {fun.(), :ets.tab2list(table) |> Enum.map(&elem(&1, 1))}
+    after
+      :telemetry.detach(handler)
+      :ets.delete(table)
+    end
+  end
+
   def expect_reqllm_completion(fun) when is_function(fun, 2) do
     Mimic.expect(Console.AI.Provider, :reqllm_completion, fn context, opts ->
       opts = Keyword.put(opts, :preface, system_prompt(context))

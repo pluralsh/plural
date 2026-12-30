@@ -141,7 +141,8 @@ defmodule Console.GraphQl.Observability do
       safe_resolve &Observability.resolve_dashboard/2
     end
 
-    field :metric, list_of(:metric_response) do
+    field :metric, list_of(:metric_response), deprecate: "raw queries are no longer supported, use the metrics and logs of a cluster or service" do
+      middleware Console.Middleware.Deprecated, "raw queries are no longer supported, use the metrics and logs of a cluster or service"
       middleware Authenticated
 
       arg :query,      non_null(:string)
@@ -196,7 +197,8 @@ defmodule Console.GraphQl.Observability do
       resolve &Observability.list_log_aggregations/2
     end
 
-    field :logs, list_of(:log_stream) do
+    field :logs, list_of(:log_stream), deprecate: "raw queries are no longer supported, use the metrics and logs of a cluster or service" do
+      middleware Console.Middleware.Deprecated, "raw queries are no longer supported, use the metrics and logs of a cluster or service"
       middleware Authenticated
 
       arg :query,      non_null(:string)

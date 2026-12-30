@@ -38,7 +38,7 @@ defmodule Console.Deployments.Helm.Discovery do
   end
 
   def start_and_run(url, fun) when is_function(fun, 1) do
-    case Supervisor.start_child(url) do
+    case Supervisor.ensure_child(url) do
       {:ok, pid} -> fun.(pid)
       {:error, {:already_started, pid}} -> fun.(pid)
       err -> err

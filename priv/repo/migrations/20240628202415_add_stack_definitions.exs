@@ -4,7 +4,7 @@ defmodule Console.Repo.Migrations.AddStackDefinitions do
   def change do
     create table(:stack_definitions, primary_key: false) do
       add :id, :uuid, primary_key: true
-      add :name, :string, nil: false
+      add :name, :string
       add :description, :string
 
       add :configuration, :map

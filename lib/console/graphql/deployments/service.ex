@@ -287,9 +287,9 @@ defmodule Console.GraphQl.Deployments.Service do
     field :components,     list_of(:service_component), resolve: dataloader(Deployments), description: "the kubernetes component of a service"
     field :global_service, :global_service, resolve: dataloader(Deployments), description: "the global service this service is the source for"
     field :owner,          :global_service, resolve: dataloader(Deployments), description: "whether this service is controlled by a global service"
-    field :contexts,       list_of(:service_context), resolve: dataloader(Deployments), description: "bound contexts for this service"
+    field :contexts,       list_of(:service_context), resolve: filter_loader(dataloader(Deployments), &Deployments.mark_secrets/3), description: "bound contexts for this service"
     field :dependencies,   list_of(:service_dependency), resolve: dataloader(Deployments), description: "the dependencies of this service, actualization will not happen until all are HEALTHY"
-    field :imports,        list_of(:service_import), resolve: dataloader(Deployments), description: "imports from stack outputs"
+    field :imports,        list_of(:service_import), resolve: filter_loader(dataloader(Deployments), &Deployments.mark_secrets/3), description: "imports from stack outputs"
     field :insight,        :ai_insight, resolve: dataloader(Deployments), description: "an insight explaining the state of this service"
     field :vulns,          :service_vuln, resolve: dataloader(Deployments), description: "sideload detected vulnerabilities for this service"
     field :flow,           :flow, resolve: dataloader(Deployments), description: "the flow this service belongs to"
@@ -572,11 +572,8 @@ defmodule Console.GraphQl.Deployments.Service do
     field :id,            non_null(:id)
     field :name,          non_null(:string)
     field :configuration, :map
-    field :secrets,       list_of(:service_configuration) do
-      resolve fn %{secrets: secrets}, _, _ ->
-        {:ok, Enum.map(secrets || [], & %{name: &1.name, value: Console.Schema.ServiceContext.Secret.value(&1)})}
-      end
-    end
+    # empty unless the reader can write to the context, or the service it's read through
+    field :secrets,       list_of(:service_configuration), resolve: &Deployments.context_secrets/3
     field :project,       :project,
       resolve: dataloader(Deployments),
       description: "the project this context belongs to"
@@ -597,7 +594,8 @@ defmodule Console.GraphQl.Deployments.Service do
   object :service_import do
     field :id,      non_null(:id)
     field :stack,   :infrastructure_stack, resolve: dataloader(Deployments), description: "The stack you're importing from"
-    field :outputs, list_of(:stack_output), resolve: dataloader(Deployments), description: "The outputs of that stack"
+    # without the secret ones unless the reader can write to the service importing them
+    field :outputs, list_of(:stack_output), resolve: filter_loader(dataloader(Deployments), &Deployments.import_outputs/3), description: "The outputs of that stack"
 
     timestamps()
   end

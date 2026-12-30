@@ -17,7 +17,7 @@ defmodule ConsoleWeb.OpenAPI.CD.GitRepositoryController do
     responses: [ok: OpenAPI.CD.GitRepository]
   def show(conn, %{"id" => id}) do
     Git.get_repository!(id)
-    |> then(&{:ok, &1})
+    |> in_scope(conn)
     |> successful(conn, OpenAPI.CD.GitRepository)
   end
 
@@ -31,7 +31,7 @@ defmodule ConsoleWeb.OpenAPI.CD.GitRepositoryController do
     responses: [ok: OpenAPI.CD.GitRepository]
   def show_by_url(conn, %{"url" => url}) do
     Git.get_by_url!(url)
-    |> then(&{:ok, &1})
+    |> in_scope(conn)
     |> successful(conn, OpenAPI.CD.GitRepository)
   end
 
@@ -51,6 +51,7 @@ defmodule ConsoleWeb.OpenAPI.CD.GitRepositoryController do
 
     GitRepository.ordered()
     |> apply_filters(query_params)
+    |> in_scope(conn)
     |> paginate(conn, OpenAPI.CD.GitRepository)
   end
 

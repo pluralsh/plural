@@ -24,6 +24,26 @@ defmodule Console.GraphQl.UserMutationsTest do
     end
   end
 
+  describe "signIn limits" do
+    test "aliased attempts share one limit, whatever they're called" do
+      {:ok, user} = Users.create_user(%{name: "some user", email: "limited@example.com", password: "bogus password"})
+      attempts = Enum.map_join(1..30, "\n", & ~s|a#{&1}: signIn(email: "#{user.email}", password: "wrong#{&1}") { id }|)
+
+      {:ok, _} = run_query("mutation { #{attempts} last: signIn(email: \"#{user.email}\", password: \"bogus password\") { id } }", %{})
+      {:ok, %{errors: [%{message: msg} | _]}} =
+        run_query("mutation { signIn(email: \"LIMITED@example.com\", password: \"bogus password\") { id } }", %{})
+      assert msg =~ "too many failed attempts"
+    end
+
+    test "successful sign ins don't count" do
+      {:ok, user} = Users.create_user(%{name: "some user", email: "unlimited@example.com", password: "bogus password"})
+      attempts = Enum.map_join(1..25, "\n", & ~s|a#{&1}: signIn(email: "#{user.email}", password: "bogus password") { id }|)
+
+      {:ok, res} = run_query("mutation { #{attempts} }", %{})
+      refute res[:errors]
+    end
+  end
+
   describe "createUser" do
     test "admins can create users" do
       {:ok, %{data: %{"createUser" => user}}} = run_query("""
@@ -187,10 +207,16 @@ defmodule Console.GraphQl.UserMutationsTest do
             email
           }
         }
-      """, %{"email" => "someone@example.com"}, %{current_user: insert(:user)})
+      """, %{"email" => "someone@example.com"}, %{current_user: admin_user()})
 
       assert invite["secureId"]
       assert invite["email"] == "someone@example.com"
+    end
+
+    test "only admins can create one" do
+      {:ok, %{errors: [_ | _]}} = run_query("""
+        mutation { createInvite(attributes: {email: "someone@example.com"}) { secureId } }
+      """, %{}, %{current_user: insert(:user)})
     end
   end
 
@@ -212,6 +238,26 @@ defmodule Console.GraphQl.UserMutationsTest do
 
       assert user["jwt"]
       assert user["email"] == invite.email
+    end
+  end
+
+  describe "signup attributes" do
+    test "an invited user can't choose their own roles or email" do
+      invite = insert(:invite)
+
+      {:ok, %{data: %{"signup" => user}}} = run_query("""
+        mutation Signup($invite: String!, $attributes: UserAttributes!) {
+          signup(inviteId: $invite, attributes: $attributes) { id email }
+        }
+      """, %{"invite" => invite.secure_id, "attributes" => %{
+        "password" => "strong password",
+        "name" => "Some User",
+        "email" => "other@example.com",
+        "roles" => %{"admin" => true}
+      }})
+
+      assert user["email"] == invite.email
+      refute Users.get_user!(user["id"]).roles[:admin]
     end
   end
 

@@ -62,6 +62,7 @@ defmodule ConsoleWeb.OpenAPI.CD.ClusterController do
     |> apply_filters(query_params)
     |> Cluster.ordered()
     |> Cluster.preloaded([:tags])
+    |> in_scope(conn)
     |> paginate(conn, OpenAPI.CD.Cluster)
   end
 

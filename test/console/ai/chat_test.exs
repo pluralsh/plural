@@ -47,7 +47,7 @@ defmodule Console.AI.ChatTest do
     test "users can update their threads session" do
       user = insert(:user)
       thread = insert(:chat_thread, user: user)
-      cluster = insert(:cluster)
+      cluster = insert(:cluster, read_bindings: [%{user_id: user.id}])
 
       {:ok, update} = Chat.update_thread(%{
         summary: "update",
@@ -260,11 +260,69 @@ defmodule Console.AI.ChatTest do
     test "a user can pin an insight" do
       user = insert(:user)
       insight = insert(:ai_insight)
+      insert(:cluster, insight: insight, read_bindings: [%{user_id: user.id}])
 
       {:ok, pin} = Chat.create_pin(%{insight_id: insight.id}, user)
 
       assert pin.user_id == user.id
       assert pin.insight_id == insight.id
+    end
+  end
+
+  describe "references" do
+    test "users can't point threads or pins at what they can't read" do
+      user = insert(:user)
+      thread = insert(:chat_thread, user: user)
+      insight = insert(:ai_insight)
+      service = insert(:service, insight: insight)
+
+      {:error, _} = Chat.create_pin(%{insight_id: insight.id}, user)
+      {:error, _} = Chat.create_pin(%{thread_id: insert(:chat_thread).id}, user)
+
+      for attrs <- [
+        %{insight_id: insight.id},
+        %{service_id: service.id},
+        %{flow_id: insert(:flow).id},
+        %{session: %{connection_id: insert(:cloud_connection).id}},
+        %{session: %{cluster_id: service.cluster_id}}
+      ] do
+        {:error, _} = Chat.create_thread(Map.put(attrs, :summary, "thread"), user)
+        {:error, _} = Chat.update_thread(Map.put(attrs, :summary, "thread"), thread.id, user)
+      end
+    end
+
+    test "users can point them at what they can" do
+      user = insert(:user)
+      service = insert(:service, insight: build(:ai_insight), read_bindings: [%{user_id: user.id}])
+      component = insert(:service_component, service: service, insight: build(:ai_insight))
+      flow = insert(:flow, read_bindings: [%{user_id: user.id}])
+
+      {:ok, _} = Chat.create_pin(%{insight_id: component.insight_id}, user)
+      {:ok, thread} = Chat.create_thread(%{
+        summary: "thread",
+        insight_id: service.insight_id,
+        service_id: service.id,
+        flow_id: flow.id,
+        session: %{cluster_id: service.cluster_id}
+      }, user)
+
+      assert thread.service_id == service.id
+    end
+
+    test "losing access to a reference doesn't prevent other updates" do
+      user = insert(:user)
+      thread = insert(:chat_thread, user: user, service: insert(:service))
+
+      {:ok, %{summary: "new"}} = Chat.update_thread(%{summary: "new"}, thread.id, user)
+    end
+  end
+
+  describe "#clear/3" do
+    test "users can only clear their own threads" do
+      chat = insert(:chat, thread: insert(:chat_thread))
+
+      {:error, _} = Chat.clear(insert(:user), chat.thread_id)
+      assert refetch(chat)
     end
   end
 

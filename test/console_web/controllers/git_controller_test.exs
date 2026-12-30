@@ -1,7 +1,8 @@
 defmodule ConsoleWeb.GitControllerTest do
   use ConsoleWeb.ConnCase, async: false
   use Mimic
-  alias Console.Deployments.Git.Discovery
+  alias Console.Deployments.Git.{Agent, Cache, Discovery}
+  alias Console.Deployments.Git.Supervisor, as: GitSupervisor
 
   describe "agent_chart/2" do
     test "it can download the current valid agent chart", %{conn: conn} do
@@ -309,6 +310,54 @@ defmodule ConsoleWeb.GitControllerTest do
       |> add_auth_headers(insert(:cluster))
       |> get("/v1/digests", %{id: svc.id})
       |> response(403)
+    end
+  end
+
+  describe "digest scalability" do
+    test "a warm digest only queries the service, and doesn't call the agent or its supervisor", %{conn: conn} do
+      sha = String.duplicate("a", 40)
+      git = insert(:git_repository, url: "https://github.com/pluralsh/console.git")
+      svc = insert(:service, repository: git, git: %{ref: sha, folder: "bin"})
+      line = fake_agent(git, sha, "bin")
+
+      warm = digest(conn, svc)
+      refute_received {:touch, _}
+
+      :sys.suspend(GitSupervisor)
+      on_exit(fn -> :sys.resume(GitSupervisor) end)
+
+      {found, queries} = track_queries(fn -> digest(conn, svc) end)
+
+      assert found == warm
+      # caches are disabled in tests, everything but the service itself is otherwise cached on the node
+      assert Enum.sort(queries) == ~w(cluster_federations clusters git_repositories services)
+      refute_received {:touch, _}
+      refute_received {:"$gen_call", _, _}
+
+      line.(Timex.shift(Timex.now(), minutes: -1))
+      assert digest(conn, svc) == warm
+      assert_received {:touch, _}
+    end
+
+    defp digest(conn, svc) do
+      conn
+      |> add_auth_headers(svc.cluster)
+      |> get("/ext/v1/digests", %{id: svc.id})
+      |> response(200)
+    end
+
+    # stands in for a repo's agent, so anything it would be sent is left in the test's mailbox
+    defp fake_agent(git, sha, folder) do
+      {:ok, _} = Registry.register(Agent.registry(), {:git, git.id}, nil)
+      table = :ets.new(:fake_git_agent, [:set, :public])
+      GitSupervisor.register(self(), table)
+      on_exit(fn -> :ets.match_delete(:git_cache, {{:table, :_}, table}) end)
+
+      file = Briefly.create!()
+      line = Cache.Line.new({sha, folder}, file, sha, "a commit", nil)
+      put = &:ets.insert(table, {{:line, line.key}, %{line | touched: &1}})
+      put.(Timex.now())
+      put
     end
   end
 

@@ -227,6 +227,9 @@ defmodule Console.GraphQl.Kubernetes do
 
     field :cached_pods, list_of(:pod) do
       middleware Authenticated
+      middleware Scope,
+        resource: :cluster,
+        action: :read
       middleware AdminRequired
       arg :namespaces, list_of(:string)
 

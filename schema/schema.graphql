@@ -50,7 +50,7 @@ type RootQueryType {
 
   dashboard(repo: String!, name: String!, step: String, offset: Int, labels: [LabelInput]): Dashboard
 
-  metric(query: String!, offset: Int, step: String, clusterId: ID): [MetricResponse]
+  metric(query: String!, offset: Int, step: String, clusterId: ID): [MetricResponse] @deprecated(reason: "raw queries are no longer supported, use the metrics and logs of a cluster or service")
 
   logAggregation(
     serviceId: ID
@@ -114,7 +114,7 @@ type RootQueryType {
     levels: [LogLevel]
   ): [LogAggregationBucket]
 
-  logs(query: String!, start: Long, end: Long, limit: Int!, clusterId: ID): [LogStream]
+  logs(query: String!, start: Long, end: Long, limit: Int!, clusterId: ID): [LogStream] @deprecated(reason: "raw queries are no longer supported, use the metrics and logs of a cluster or service")
 
   scalingRecommendation(kind: AutoscalingTarget!, namespace: String!, name: String!): VerticalPodAutoscaler
 
@@ -266,7 +266,7 @@ type RootQueryType {
     after: String, first: Int, before: String, last: Int, q: String, healthy: Boolean, tag: TagInput, tagQuery: TagQuery, backups: Boolean, projectId: ID, parentId: ID, upgradeable: Boolean, compliance: VersionCompliance, healthRange: HealthRange
   ): ClusterConnection
 
-  "gets summary information for all healthy\/unhealthy clusters in your fleet"
+  "gets summary information for all healthy/unhealthy clusters in your fleet"
   clusterStatuses(q: String, tag: TagInput, tagQuery: TagQuery, projectId: ID): [ClusterStatusInfo]
 
   "gets summary information for upgradeability in your fleet"
@@ -275,7 +275,7 @@ type RootQueryType {
   "lists tags applied to any clusters in the fleet"
   tags(tag: String): [String]
 
-  "adds the ability to search\/filter through all tag name\/value pairs"
+  "adds the ability to search/filter through all tag name/value pairs"
   tagPairs(
     after: String
 
@@ -348,10 +348,10 @@ type RootQueryType {
 
     errored: Boolean
 
-    "a project to filter services w\/in"
+    "a project to filter services w/in"
     projectId: ID
 
-    "a flow to filter services w\/in"
+    "a flow to filter services w/in"
     flowId: ID
 
     "the handle of the cluster for this service"
@@ -376,7 +376,7 @@ type RootQueryType {
 
     errored: Boolean
 
-    "a project to filter services w\/in"
+    "a project to filter services w/in"
     projectId: ID
   ): ServiceDeploymentConnection
 
@@ -410,7 +410,7 @@ type RootQueryType {
 
   clusterBackups(after: String, first: Int, before: String, last: Int, clusterId: ID!): ClusterBackupConnection
 
-  clusterRestores(after: String, first: Int, before: String, last: Int, clusterId: ID!): ClusterRestoreConnection
+  clusterRestores(after: String, first: Int, before: String, last: Int, clusterId: ID!): ClusterRestoreConnection @deprecated(reason: "cluster restores are no longer supported")
 
   objectStores(after: String, first: Int, before: String, last: Int): ObjectStoreConnection
 
@@ -438,7 +438,7 @@ type RootQueryType {
 
   clusterGate(id: ID!): PipelineGate
 
-  clusterRestore(id: ID!): ClusterRestore
+  clusterRestore(id: ID!): ClusterRestore @deprecated(reason: "cluster restores are no longer supported")
 
   notificationSink(name: String, id: ID): NotificationSink
 
@@ -1391,7 +1391,7 @@ type RootMutationType {
 
   delinkBackups(clusterId: ID!): Cluster
 
-  createClusterRestore(backupId: ID!): ClusterRestore
+  createClusterRestore(backupId: ID!): ClusterRestore @deprecated(reason: "cluster restores are no longer supported")
 
   "a regular status ping to be sent by the deploy operator"
   pingCluster(attributes: ClusterPing!): Cluster
@@ -1426,7 +1426,7 @@ type RootMutationType {
   "upserts a cluster backup resource"
   createClusterBackup(attributes: BackupAttributes!): ClusterBackup
 
-  updateClusterRestore(id: ID!, attributes: RestoreAttributes!): ClusterRestore
+  updateClusterRestore(id: ID!, attributes: RestoreAttributes!): ClusterRestore @deprecated(reason: "cluster restores are no longer supported")
 
   upsertNotificationSink(attributes: NotificationSinkAttributes!): NotificationSink
 
@@ -1545,7 +1545,7 @@ type RootMutationType {
 
   deleteStackDefinition(id: ID!): StackDefinition
 
-  "Creates a custom run, with the given command list, to execute w\/in the stack's environment"
+  "Creates a custom run, with the given command list, to execute w/in the stack's environment"
   onDemandRun(stackId: ID!, runName: String, commands: [CommandAttributes], context: Json): StackRun
 
   "start a new run from the newest sha in the stack's run history"
@@ -1785,10 +1785,10 @@ type RootMutationType {
   deleteWorkbenchSkill(id: ID!): WorkbenchSkill
 
   "Updates saved workbench knowledge. Requires write access to the workbench."
-  updateWorkbenchKnowledge(id: ID!, attributes: WorkbenchKnowledgeAttributes!): WorkbenchKnowledge @deprecated(reason: "superseded by writeWorkbenchFile under \/knowledge when the workbench filesystem is enabled")
+  updateWorkbenchKnowledge(id: ID!, attributes: WorkbenchKnowledgeAttributes!): WorkbenchKnowledge @deprecated(reason: "superseded by writeWorkbenchFile under /knowledge when the workbench filesystem is enabled")
 
   "Deletes saved workbench knowledge. Requires write access to the workbench."
-  deleteWorkbenchKnowledge(id: ID!): WorkbenchKnowledge @deprecated(reason: "superseded by deleteWorkbenchFile under \/knowledge when the workbench filesystem is enabled")
+  deleteWorkbenchKnowledge(id: ID!): WorkbenchKnowledge @deprecated(reason: "superseded by deleteWorkbenchFile under /knowledge when the workbench filesystem is enabled")
 
   "Creates the eval configuration for a workbench (at most one per workbench). Requires write access to the workbench."
   createWorkbenchEval(
@@ -1925,7 +1925,7 @@ type RootMutationType {
     "files to attach to this prompt, only supported for agent runs spawned by a workbench"
     attachments: [Upload]
 
-    "sandbox paths (eg \/workbench\/reports\/summary.md) of existing workbench files to attach to this prompt, only supported for agent runs spawned by a workbench"
+    "sandbox paths (eg /workbench/reports/summary.md) of existing workbench files to attach to this prompt, only supported for agent runs spawned by a workbench"
     files: [String]
   ): AgentPromptHistory
 
@@ -2263,7 +2263,7 @@ type RootSubscriptionType {
     "the thread id for streaming a chat suggestion"
     threadId: ID
 
-    "an arbitrary scope id to use for explain w\/ ai"
+    "an arbitrary scope id to use for explain w/ ai"
     scopeId: String
 
     "the id of the scaling recommendation you're streaming a cost PR suggestion for"
@@ -2892,7 +2892,7 @@ input DevboxCloudIdentityAttributes {
   "token lifetime, at most an hour"
   durationSeconds: Int
 
-  "gcp: projects\/<number>\/locations\/global\/workloadIdentityPools\/<pool>\/providers\/<provider>"
+  "gcp: projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>"
   workloadIdentityProvider: String
 
   "gcp: the service account to impersonate"
@@ -3127,7 +3127,7 @@ input DevboxThreadAttributes {
 
   configOptions: [DevboxConfigValueAttributes]
 
-  "~ or ~\/<repository>"
+  "~ or ~/<repository>"
   cwd: String
 
   "repositories to give the thread its own worktree of"
@@ -4876,7 +4876,7 @@ input AgentMessageTokensAttributes {
 }
 
 input AgentMessageMetadataAttributes {
-  "when the tool\/message started, eg when create time differs from tool start"
+  "when the tool/message started, eg when create time differs from tool start"
   startedAt: DateTime
 
   "when the message completed, eg for command based tool calls that take a while"
@@ -5268,7 +5268,7 @@ type AgentMessageTokens {
 }
 
 type AgentMessageMetadata {
-  "when the tool\/message started"
+  "when the tool/message started"
   startedAt: DateTime
 
   "when the message completed"
@@ -5852,7 +5852,7 @@ input WorkbenchPolicyUpdateAttributes {
 }
 
 input WorkbenchCronAttributes {
-  "cron expression (e.g. *\/5 * * * *) (required for create)"
+  "cron expression (e.g. */5 * * * *) (required for create)"
   crontab: String
 
   "the prompt to run when the cron triggers"
@@ -6088,10 +6088,10 @@ input WorkbenchToolConfigurationAttributes {
   "pagerduty connection (integration)"
   pagerduty: WorkbenchToolPagerdutyConnectionAttributes
 
-  "microsoft teams \/ graph connection (integration)"
+  "microsoft teams / graph connection (integration)"
   teams: WorkbenchToolTeamsConnectionAttributes
 
-  "atlassian\/jira connection (ticketing)"
+  "atlassian/jira connection (ticketing)"
   atlassian: WorkbenchToolAtlassianConnectionAttributes
 
   "jira cloud connection (ticketing)"
@@ -6130,7 +6130,7 @@ input WorkbenchToolConfigurationAttributes {
   "azure devops connection (scm)"
   azureDevops: WorkbenchToolAzureDevopsConnectionAttributes
 
-  "docker\/OCI registry connection"
+  "docker/OCI registry connection"
   docker: WorkbenchToolDockerConnectionAttributes
 }
 
@@ -6167,7 +6167,7 @@ input WorkbenchToolOpensearchConnectionAttributes {
   "optional IAM role ARN to assume before signing OpenSearch requests"
   assumeRoleArn: String
 
-  "whether to use pod identity (IRSA\/Workload Identity) for AWS authentication instead of static credentials"
+  "whether to use pod identity (IRSA/Workload Identity) for AWS authentication instead of static credentials"
   usePodIdentity: Boolean
 }
 
@@ -6276,7 +6276,7 @@ input WorkbenchToolSplunkConnectionAttributes {
   token: String
 
   "authorization realm for token authentication"
-  tokenType: SplunkTokenType
+  tokenType: SplunkTokenType = BEARER
 
   "basic auth username"
   username: String
@@ -6345,7 +6345,7 @@ input WorkbenchToolAzureConnectionAttributes {
 }
 
 input WorkbenchToolSentryConnectionAttributes {
-  "optional Sentry API host (defaults to https:\/\/sentry.io; set for self-hosted)"
+  "optional Sentry API host (defaults to https://sentry.io; set for self-hosted)"
   url: String
 
   "Sentry user auth token or internal integration token (encrypted at rest)"
@@ -6390,7 +6390,7 @@ input WorkbenchToolAtlassianConnectionAttributes {
 }
 
 input WorkbenchToolJiraConnectionAttributes {
-  "jira cloud site URL (for example, https:\/\/example.atlassian.net)"
+  "jira cloud site URL (for example, https://example.atlassian.net)"
   url: String!
 
   "atlassian API token"
@@ -6409,7 +6409,7 @@ input WorkbenchToolJiraDatacenterConnectionAttributes {
 }
 
 input WorkbenchToolServiceNowConnectionAttributes {
-  "servicenow instance URL (for example, https:\/\/example.service-now.com)"
+  "servicenow instance URL (for example, https://example.service-now.com)"
   url: String!
 
   "servicenow user for basic auth (required if not using OAuth token exchange)"
@@ -6425,13 +6425,13 @@ input WorkbenchToolExaConnectionAttributes {
 }
 
 input WorkbenchToolGithubConnectionAttributes {
-  "optional GitHub REST API base URL (defaults to https:\/\/api.github.com\/; set for GitHub Enterprise Server)"
+  "optional GitHub REST API base URL (defaults to https://api.github.com/; set for GitHub Enterprise Server)"
   url: String
 
   "optional GitHub personal access token or fine-grained token (omit when using GitHub App credentials)"
   accessToken: String
 
-  "optional native tool subset: issues, pull_requests, repos, security, default\/all, or omit for all tools"
+  "optional native tool subset: issues, pull_requests, repos, security, default/all, or omit for all tools"
   toolset: String
 
   "GitHub App ID (use with installation_id and private_key instead of access_token)"
@@ -6445,10 +6445,10 @@ input WorkbenchToolGithubConnectionAttributes {
 }
 
 input WorkbenchToolGitlabConnectionAttributes {
-  "optional GitLab API base URL (defaults to https:\/\/gitlab.com when omitted)"
+  "optional GitLab API base URL (defaults to https://gitlab.com when omitted)"
   url: String
 
-  "GitLab personal access token or project\/group token (encrypted at rest)"
+  "GitLab personal access token or project/group token (encrypted at rest)"
   token: String
 }
 
@@ -6469,7 +6469,7 @@ input WorkbenchToolBitbucketDatacenterConnectionAttributes {
 }
 
 input WorkbenchToolAzureDevopsConnectionAttributes {
-  "Optional REST API root (defaults to https:\/\/dev.azure.com). Use https:\/\/dev.azure.com\/{organization} to bake the org into the URL, or an on-premises root such as https:\/\/server\/tfs\/Collection."
+  "Optional REST API root (defaults to https://dev.azure.com). Use https://dev.azure.com/{organization} to bake the org into the URL, or an on-premises root such as https://server/tfs/Collection."
   url: String
 
   "Azure DevOps personal access token (PAT; encrypted at rest)"
@@ -6822,7 +6822,7 @@ type Workbench {
     mine: Boolean
 
     "also list completed, failed and cancelled instances"
-    includeEnded: Boolean
+    includeEnded: Boolean = false
   ): DevboxInstanceConnection
 
   devboxSnapshots(after: String, first: Int, before: String, last: Int): DevboxSnapshotConnection
@@ -6834,7 +6834,7 @@ type Workbench {
 
   workbenchSkills(after: String, first: Int, before: String, last: Int): WorkbenchSkillConnection
 
-  workbenchKnowledge(after: String, first: Int, before: String, last: Int): WorkbenchKnowledgeConnection @deprecated(reason: "superseded by \/knowledge in the workbench filesystem when filesystemEnabled")
+  workbenchKnowledge(after: String, first: Int, before: String, last: Int): WorkbenchKnowledgeConnection @deprecated(reason: "superseded by /knowledge in the workbench filesystem when filesystemEnabled")
 
   workbenchDashboards(
     after: String
@@ -7053,7 +7053,7 @@ type WorkbenchJob {
   "number of unconsumed queued prompts for this job"
   queuedPromptCount: Int!
 
-  "ready\/pending breakdown for unconsumed queued prompts"
+  "ready/pending breakdown for unconsumed queued prompts"
   queuedPromptSummary: QueuedPromptSummary!
 
   metricsTool(
@@ -8250,7 +8250,7 @@ type WorkbenchToolConfiguration {
   "pagerduty connection (no secrets)"
   pagerduty: WorkbenchToolPagerdutyConnection
 
-  "microsoft teams \/ graph connection (no secrets)"
+  "microsoft teams / graph connection (no secrets)"
   teams: WorkbenchToolTeamsConnection
 
   "atlassian connection (no secrets)"
@@ -8292,7 +8292,7 @@ type WorkbenchToolConfiguration {
   "azure function configuration"
   azureFunction: WorkbenchToolAzureFunctionConnection
 
-  "docker\/OCI registry connection (no secrets)"
+  "docker/OCI registry connection (no secrets)"
   docker: WorkbenchToolDockerConnection
 }
 
@@ -8323,7 +8323,7 @@ type WorkbenchToolOpensearchConnection {
   "assumed role ARN when configured"
   assumeRoleArn: String
 
-  "whether pod identity (IRSA\/Workload Identity) is used for AWS authentication"
+  "whether pod identity (IRSA/Workload Identity) is used for AWS authentication"
   usePodIdentity: Boolean
 }
 
@@ -8403,7 +8403,7 @@ type WorkbenchToolSplunkConnection {
 }
 
 type WorkbenchToolDatadogConnection {
-  "datadog site (API\/app keys never exposed)"
+  "datadog site (API/app keys never exposed)"
   site: String
 }
 
@@ -8441,7 +8441,7 @@ type WorkbenchToolAzureConnection {
 }
 
 type WorkbenchToolSentryConnection {
-  "Sentry API host in use (defaults to https:\/\/sentry.io; credentials never exposed)"
+  "Sentry API host in use (defaults to https://sentry.io; credentials never exposed)"
   url: String
 }
 
@@ -8469,7 +8469,7 @@ type WorkbenchToolTeamsConnection {
 }
 
 type WorkbenchToolAtlassianConnection {
-  "static MCP URL for Atlassian\/Jira (credentials never exposed)"
+  "static MCP URL for Atlassian/Jira (credentials never exposed)"
   url: String!
 
   "atlassian account email for use with PAT authentication"
@@ -8503,7 +8503,7 @@ type WorkbenchToolExaConnection {
 }
 
 type WorkbenchToolGithubConnection {
-  "GitHub REST API base URL in use (defaults to https:\/\/api.github.com\/)"
+  "GitHub REST API base URL in use (defaults to https://api.github.com/)"
   url: String!
 
   "configured native GitHub tool subset"
@@ -8532,12 +8532,12 @@ type WorkbenchToolBitbucketDatacenterConnection {
 }
 
 type WorkbenchToolAzureDevopsConnection {
-  "Azure DevOps REST API root in use (PAT never exposed); defaults to https:\/\/dev.azure.com when unset."
+  "Azure DevOps REST API root in use (PAT never exposed); defaults to https://dev.azure.com when unset."
   url: String
 }
 
 type WorkbenchToolDockerConnection {
-  "Docker\/OCI registry host in use (credentials never exposed)"
+  "Docker/OCI registry host in use (credentials never exposed)"
   url: String
 
   "registry authentication provider"
@@ -9041,7 +9041,7 @@ type Sentinel {
   "the last time this sentinel was run"
   lastRunAt: DateTime
 
-  "the runs of this sentinel, do not query w\/in list fields"
+  "the runs of this sentinel, do not query w/in list fields"
   runs(after: String, first: Int, before: String, last: Int): SentinelRunConnection
 
   insertedAt: DateTime
@@ -9150,7 +9150,7 @@ type SentinelCheckIntegrationTestConfiguration {
 }
 
 type SentinelCheckIntegrationTestDefaultConfiguration {
-  "whether to ignore default namespace\/deployment labels and annotations"
+  "whether to ignore default namespace/deployment labels and annotations"
   ignore: Boolean
 
   "labels to apply to created namespaces"
@@ -9895,7 +9895,7 @@ input DeploymentSettingsAttributes {
 
   deployerRepositoryId: ID
 
-  "custom helm values to apply to all agents (useful for things like adding customary annotations\/labels)"
+  "custom helm values to apply to all agents (useful for things like adding customary annotations/labels)"
   agentHelmValues: String
 
   "whether to render agent helm values as a template"
@@ -9949,17 +9949,17 @@ input MetricsSettingsAttributes {
   "the OpenTelemetry collector endpoint to send metrics to"
   endpoint: String
 
-  "cron expression for how often to export metrics (e.g. '*\/5 * * * *')"
+  "cron expression for how often to export metrics (e.g. '*/5 * * * *')"
   crontab: String
 }
 
 input HttpConnectionAttributes {
   host: String!
 
-  "user to connect w\/ for basic auth"
+  "user to connect w/ for basic auth"
   user: String
 
-  "password to connect w\/ for basic auth"
+  "password to connect w/ for basic auth"
   password: String
 }
 
@@ -10030,7 +10030,7 @@ input SiemSinkAttributes {
 }
 
 input SplunkSinkAttributes {
-  "the base url of the HEC endpoint, eg https:\/\/splunk.example.com:8088"
+  "the base url of the HEC endpoint, eg https://splunk.example.com:8088"
   endpoint: String!
 
   "the HEC token events are authenticated with"
@@ -10052,10 +10052,10 @@ input SplunkSinkAttributes {
 input LokiLoggingConnectionAttributes {
   host: String!
 
-  "user to connect w\/ for basic auth"
+  "user to connect w/ for basic auth"
   user: String
 
-  "password to connect w\/ for basic auth"
+  "password to connect w/ for basic auth"
   password: String
 
   "the stream label identifying the cluster a log came from, defaults to cluster"
@@ -10083,7 +10083,7 @@ input OpensearchConnectionAttributes {
 
   awsRegion: String
 
-  "whether to use pod identity (IRSA\/Workload Identity) for AWS authentication instead of static credentials"
+  "whether to use pod identity (IRSA/Workload Identity) for AWS authentication instead of static credentials"
   usePodIdentity: Boolean
 }
 
@@ -10265,7 +10265,7 @@ input OllamaAttributes {
 }
 
 input AzureOpenaiAttributes {
-  "the endpoint of your azure openai version, should look like: https:\/\/{endpoint}\/openai\/deployments"
+  "the endpoint of your azure openai version, should look like: https://{endpoint}/openai/deployments"
   endpoint: String!
 
   "the api version you want to use"
@@ -10324,7 +10324,7 @@ input BedrockAiAttributes {
   "a cheap, fast model for decision (classification) calls, like reviewing devbox agent tool calls. Models without native decision support are emulated"
   decisionModel: String
 
-  "AWS Bedrock API surface to use. RUNTIME (default) uses InvokeModel or Converse on bedrock-runtime; MANTLE uses the Bedrock Mantle Anthropic\/OpenAI-compatible APIs."
+  "AWS Bedrock API surface to use. RUNTIME (default) uses InvokeModel or Converse on bedrock-runtime; MANTLE uses the Bedrock Mantle Anthropic/OpenAI-compatible APIs."
   endpoint: BedrockEndpoint
 
   "Additional Bedrock model or inference profile IDs exposed through the Nexus OpenAI-compatible proxy beyond modelId, toolModelId, and embeddingModel. Same ID formats as modelId."
@@ -10392,10 +10392,10 @@ input PluralVectorConnectionAttributes {
   "the namespace to store vectors in, defaults to console"
   namespace: String
 
-  "user to connect w\/ for basic auth"
+  "user to connect w/ for basic auth"
   user: String
 
-  "password to connect w\/ for basic auth"
+  "password to connect w/ for basic auth"
   password: String
 
   "a bearer token (jwt) to authenticate with, takes precedence over basic auth"
@@ -10460,7 +10460,7 @@ input AzureCloudConnectionAttributes {
 }
 
 input VsphereCloudConnectionAttributes {
-  "the vCenter SDK endpoint, for example https:\/\/vcenter.example.com\/sdk"
+  "the vCenter SDK endpoint, for example https://vcenter.example.com/sdk"
   server: String!
 
   "the vCenter user"
@@ -10541,7 +10541,7 @@ type Project {
   updatedAt: DateTime
 }
 
-"global settings for CD, these specify global read\/write policies and also allow for customization of the repos for CAPI resources and the deploy operator"
+"global settings for CD, these specify global read/write policies and also allow for customization of the repos for CAPI resources and the deploy operator"
 type DeploymentSettings {
   id: ID!
 
@@ -10559,7 +10559,7 @@ type DeploymentSettings {
   "the way we can connect to your prometheus instance"
   prometheusConnection: HttpConnection
 
-  "custom helm values to apply to all agents (useful for things like adding customary annotations\/labels)"
+  "custom helm values to apply to all agents (useful for things like adding customary annotations/labels)"
   agentHelmValues: String
 
   "whether to render agent helm values as a template"
@@ -10636,7 +10636,7 @@ type StackSettings {
 type HttpConnection {
   host: String!
 
-  "user to connect w\/ for basic auth"
+  "user to connect w/ for basic auth"
   user: String
 }
 
@@ -10835,7 +10835,7 @@ type OllamaSettings {
 
 "Settings for configuring against Azure OpenAI"
 type AzureOpenaiSettings {
-  "the endpoint of your azure openai version, should look like: https:\/\/{endpoint}\/openai\/deployments\/{deployment-id}"
+  "the endpoint of your azure openai version, should look like: https://{endpoint}/openai/deployments/{deployment-id}"
   endpoint: String!
 
   model: String
@@ -10885,7 +10885,7 @@ type BedrockAiSettings {
   "a cheap, fast model for decision (classification) calls, like reviewing devbox agent tool calls. Models without native decision support are emulated"
   decisionModel: String
 
-  "AWS Bedrock API surface to use. RUNTIME (default) uses InvokeModel or Converse on bedrock-runtime; MANTLE uses the Bedrock Mantle Anthropic\/OpenAI-compatible APIs."
+  "AWS Bedrock API surface to use. RUNTIME (default) uses InvokeModel or Converse on bedrock-runtime; MANTLE uses the Bedrock Mantle Anthropic/OpenAI-compatible APIs."
   endpoint: BedrockEndpoint
 
   "Additional Bedrock model or inference profile IDs exposed through the Nexus OpenAI-compatible proxy beyond modelId, toolModelId, and embeddingModel. Same ID formats as modelId."
@@ -10994,7 +10994,7 @@ type SplunkSink {
 type LokiLoggingConnection {
   host: String!
 
-  "user to connect w\/ for basic auth"
+  "user to connect w/ for basic auth"
   user: String
 
   "the stream label identifying the cluster a log came from"
@@ -11023,7 +11023,7 @@ type OpensearchConnection {
 
   awsRegion: String
 
-  "whether to use pod identity (IRSA\/Workload Identity) for AWS authentication"
+  "whether to use pod identity (IRSA/Workload Identity) for AWS authentication"
   usePodIdentity: Boolean
 }
 
@@ -11323,7 +11323,7 @@ input MonitorAttributes {
   "Monitor data type"
   type: MonitorType!
 
-  "Cron schedule defining when the monitor is evaluated (for example *\/5 * * * *)"
+  "Cron schedule defining when the monitor is evaluated (for example */5 * * * *)"
   evaluationCron: String!
 
   "Underlying query configuration used to fetch data for this monitor"
@@ -11368,7 +11368,7 @@ input MonitorLogQueryAttributes {
   "Operator to use when combining multiple log queries"
   operator: MonitorOperator
 
-  "Optional key\/value facets applied as additional filters on the log query"
+  "Optional key/value facets applied as additional filters on the log query"
   facets: [MonitorFacetAttributes]
 
   "Provider-specific log query options"
@@ -11415,7 +11415,7 @@ input MonitorMetricsAzureOptionsAttributes {
   metricsEndpoint: String
 }
 
-"Key\/value facet used to further filter log queries"
+"Key/value facet used to further filter log queries"
 input MonitorFacetAttributes {
   "Facet key (for example kubernetes namespace or pod label name)"
   key: String!
@@ -11876,7 +11876,7 @@ type WorkbenchDashboardInput {
   datasource: WorkbenchDashboardDatasource
 }
 
-"A single key\/value facet used when filtering log queries"
+"A single key/value facet used when filtering log queries"
 type MonitorFacet {
   "Facet key (for example kubernetes label or field name)"
   key: String!
@@ -11985,7 +11985,7 @@ type Alert {
   "Provider‑defined fingerprint used to deduplicate alert instances"
   fingerprint: String
 
-  "Arbitrary key\/value annotations attached to this alert"
+  "Arbitrary key/value annotations attached to this alert"
   annotations: Map
 
   "Raw webhook payload received for this alert"
@@ -11994,7 +11994,7 @@ type Alert {
   "Link back to the originating dashboard or alert view in the provider"
   url: String
 
-  "Key\/value tags associated with this alert, often used for filtering clusters"
+  "Key/value tags associated with this alert, often used for filtering clusters"
   tags: [Tag]
 
   "The human‑authored resolution for this alert, if one exists"
@@ -12259,13 +12259,13 @@ input StackAttributes {
   "The cluster on which the terraform will be applied"
   clusterId: ID!
 
-  "reference w\/in the repository where the IaC lives"
+  "reference w/in the repository where the IaC lives"
   git: GitRefAttributes!
 
   "optional k8s job configuration for the job that will apply this stack"
   jobSpec: GateJobAttributes
 
-  "version\/image config for the tool you're using"
+  "version/image config for the tool you're using"
   configuration: StackConfigurationAttributes
 
   "whether to require approval"
@@ -12274,7 +12274,7 @@ input StackAttributes {
   "whether you want Plural to manage your terraform state for this stack"
   manageState: Boolean
 
-  "the subdirectory you want to run the stack's commands w\/in"
+  "the subdirectory you want to run the stack's commands w/in"
   workdir: String
 
   "user id to use for default Plural authentication in this stack"
@@ -12283,7 +12283,7 @@ input StackAttributes {
   "the project id this stack will belong to"
   projectId: ID
 
-  "the parent service this stack was created w\/in"
+  "the parent service this stack was created w/in"
   parentId: ID
 
   "id of an scm connection to use for pr callbacks"
@@ -12388,10 +12388,10 @@ input TerraformConfigurationAttributes {
 }
 
 input TerragruntConfigurationAttributes {
-  "equivalent to the -parallelism flag passed through to the underlying terraform\/tofu invocation"
+  "equivalent to the -parallelism flag passed through to the underlying terraform/tofu invocation"
   parallelism: Int
 
-  "equivalent to the -refresh flag passed through to the underlying terraform\/tofu invocation"
+  "equivalent to the -refresh flag passed through to the underlying terraform/tofu invocation"
   refresh: Boolean
 
   "whether to auto-approve a plan if there are no changes, preventing a stack from being blocked"
@@ -12658,7 +12658,7 @@ type InfrastructureStack {
   "A type for the stack, specifies the tool to use to apply it"
   type: StackType!
 
-  "reference w\/in the repository where the IaC lives"
+  "reference w/in the repository where the IaC lives"
   git: GitRef!
 
   "whether the stack is actively tracking changes in git"
@@ -12681,7 +12681,7 @@ type InfrastructureStack {
   "the next time the stack will be reconciled"
   nextPollAt: DateTime
 
-  "version\/image config for the tool you're using"
+  "version/image config for the tool you're using"
   configuration: StackConfiguration!
 
   "whether to require approval"
@@ -12693,7 +12693,7 @@ type InfrastructureStack {
   "why this run was cancelled"
   cancellationReason: String
 
-  "the subdirectory you want to run the stack's commands w\/in"
+  "the subdirectory you want to run the stack's commands w/in"
   workdir: String
 
   "whether you want Plural to manage the state of this stack"
@@ -12739,7 +12739,7 @@ type InfrastructureStack {
   "a cron to spawn runs for this stack"
   cron: StackCron
 
-  "the service this stack was created w\/in"
+  "the service this stack was created w/in"
   parent: ServiceDeployment
 
   "an insight explaining the state of this stack"
@@ -12752,7 +12752,7 @@ type InfrastructureStack {
 
   stackPolicies(after: String, first: Int, before: String, last: Int): StackPolicyConnection
 
-  "key\/value tags to filter stacks"
+  "key/value tags to filter stacks"
   tags: [Tag]
 
   "Infracost resource rows attached to this stack (newest first), only fetchable for a single stack"
@@ -12915,10 +12915,10 @@ type TerraformConfiguration {
 }
 
 type TerragruntConfiguration {
-  "equivalent to the -parallelism flag passed through to the underlying terraform\/tofu invocation"
+  "equivalent to the -parallelism flag passed through to the underlying terraform/tofu invocation"
   parallelism: Int
 
-  "equivalent to the -refresh flag passed through to the underlying terraform\/tofu invocation"
+  "equivalent to the -refresh flag passed through to the underlying terraform/tofu invocation"
   refresh: Boolean
 
   "whether to auto-approve a plan if there are no changes, preventing a stack from being blocked"
@@ -12977,7 +12977,7 @@ type StackRun {
   "A type for the stack, specifies the tool to use to apply it"
   type: StackType!
 
-  "reference w\/in the repository where the IaC lives"
+  "reference w/in the repository where the IaC lives"
   git: GitRef!
 
   "whether this run is a dry run"
@@ -12991,7 +12991,7 @@ type StackRun {
 
   policyEngine: PolicyEngine
 
-  "version\/image config for the tool you're using"
+  "version/image config for the tool you're using"
   configuration: StackConfiguration!
 
   "whether to require approval"
@@ -13006,7 +13006,7 @@ type StackRun {
   "when this run was approved"
   approvedAt: DateTime
 
-  "the subdirectory you want to run the stack's commands w\/in"
+  "the subdirectory you want to run the stack's commands w/in"
   workdir: String
 
   "whether you want Plural to manage the state of this stack"
@@ -13748,7 +13748,7 @@ input PolicyConstraintAttributes {
 
   violationCount: Int
 
-  "pointer to the group\/name for the CR"
+  "pointer to the group/name for the CR"
   ref: ConstraintRefAttributes
 
   violations: [ViolationAttributes]
@@ -14058,7 +14058,7 @@ type ConstraintRef {
   name: String!
 }
 
-"A summary of statistics for violations w\/in a specific column"
+"A summary of statistics for violations w/in a specific column"
 type ViolationStatistic {
   "the value of this field being aggregated"
   value: String
@@ -14299,7 +14299,7 @@ input NotificationSinkAttributes {
   "configuration for the specific type"
   configuration: SinkConfigurationAttributes!
 
-  "the users\/groups you want this sink to deliver to if it's PLURAL type"
+  "the users/groups you want this sink to deliver to if it's PLURAL type"
   notificationBindings: [PolicyBindingAttributes]
 }
 
@@ -14357,7 +14357,7 @@ input SharedSecretAttributes {
 
   secret: String!
 
-  "the users\/groups you want this secret to be delivered to"
+  "the users/groups you want this secret to be delivered to"
   notificationBindings: [PolicyBindingAttributes]
 }
 
@@ -14370,7 +14370,7 @@ type NotificationSink {
   "the channel type of the sink, eg slack or teams"
   type: SinkType!
 
-  "the users\/groups an in-app notification can be delivered to"
+  "the users/groups an in-app notification can be delivered to"
   notificationBindings: [PolicyBinding]
 
   "type specific sink configuration"
@@ -14603,7 +14603,7 @@ enum GateType {
   SENTINEL
 }
 
-"the top level input object for creating\/deleting pipelines"
+"the top level input object for creating/deleting pipelines"
 input PipelineAttributes {
   projectId: ID
   flowId: ID
@@ -14744,7 +14744,7 @@ input EnvFromAttributes {
   configMap: String!
 }
 
-"the attributes of a service w\/in a specific stage"
+"the attributes of a service w/in a specific stage"
 input StageServiceAttributes {
   "the cluster handle of this service"
   handle: String
@@ -14824,7 +14824,7 @@ type Pipeline {
   "write policy of this pipeline"
   writeBindings: [PolicyBinding]
 
-  "edges linking two stages w\/in the pipeline in a full DAG"
+  "edges linking two stages w/in the pipeline in a full DAG"
   edges: [PipelineStageEdge]
 
   "lists the contexts applied to a pipeline"
@@ -15084,7 +15084,7 @@ type AiPromotionCriteria {
   message: String
 }
 
-"a representation of an individual pipeline promotion, which is a list of services\/revisions and timestamps to determine promotion status"
+"a representation of an individual pipeline promotion, which is a list of services/revisions and timestamps to determine promotion status"
 type PipelinePromotion {
   id: ID!
 
@@ -15477,7 +15477,7 @@ input ServiceErrorAttributes {
   warning: Boolean
 }
 
-"A reusable configuration context, useful for plumbing data from external tools like terraform\/pulumi\/etc"
+"A reusable configuration context, useful for plumbing data from external tools like terraform/pulumi/etc"
 input ServiceContextAttributes {
   "the project this context belongs to"
   projectId: ID
@@ -15561,7 +15561,7 @@ type ServiceDeployment {
   "https url to fetch the latest tarball of kubernetes manifests"
   tarball: String
 
-  "a n \/ m representation of the number of healthy components of this service"
+  "a n / m representation of the number of healthy components of this service"
   componentStatus: String
 
   "settings for advanced tuning of the sync process"
@@ -15588,7 +15588,7 @@ type ServiceDeployment {
   "metadata about the deployed contents of this service"
   metadata: ServiceMetadata
 
-  "fetches the \/docs directory within this services git tree.  This is a heavy operation and should NOT be used in list queries"
+  "fetches the /docs directory within this services git tree.  This is a heavy operation and should NOT be used in list queries"
   docs: [GitFile]
 
   "the git repo of this service"
@@ -15677,12 +15677,12 @@ type ServiceDeployment {
   serviceMetrics(start: DateTime, stop: DateTime, step: String): ServiceComponentMetrics
 
   "the cluster usage metric set scoped to this service's namespace; only selected fields are queried"
-  serviceUsageMetrics(groupBy: ServiceMetricsGrouping, start: DateTime, stop: DateTime, step: String): ClusterUsageMetrics
+  serviceUsageMetrics(groupBy: ServiceMetricsGrouping = SERVICE, start: DateTime, stop: DateTime, step: String): ClusterUsageMetrics
 
   componentMetrics(componentId: ID!, start: DateTime, stop: DateTime, step: String): ServiceComponentMetrics
 
   "A pod-level set of utilization metrics for this cluster for rendering a heat map"
-  heatMap(flavor: HeatMapFlavor): UtilizationHeatMap
+  heatMap(flavor: HeatMapFlavor = POD): UtilizationHeatMap
 
   "whether this service is editable"
   editable: Boolean
@@ -15777,7 +15777,7 @@ type HelmSpec {
   "the chart version in use currently"
   version: String
 
-  "a list of helm name\/value pairs to precisely set individual values"
+  "a list of helm name/value pairs to precisely set individual values"
   set: [HelmValue]
 
   "a list of relative paths to values files to use for helm applies"
@@ -15805,7 +15805,7 @@ type HelmSpec {
   kustomizePostrender: String
 }
 
-"a configuration item k\/v pair"
+"a configuration item k/v pair"
 type ServiceConfiguration {
   name: String!
   value: String!
@@ -16047,7 +16047,7 @@ type DiffNormalizer {
   jsonPointers: [String]
 }
 
-"A reusable bundle of configuration designed to make it easy to communicate between tools like tf\/pulumi and k8s"
+"A reusable bundle of configuration designed to make it easy to communicate between tools like tf/pulumi and k8s"
 type ServiceContext {
   id: ID!
 
@@ -16338,7 +16338,7 @@ input ClusterPing {
 
   availabilityZones: [String]
 
-  "scraped k8s objects to use for cluster insights, don't send at all if not w\/in the last scrape interval"
+  "scraped k8s objects to use for cluster insights, don't send at all if not w/in the last scrape interval"
   insightComponents: [ClusterInsightComponentAttributes]
 
   nodeStatistics: [NodeStatisticAttributes]
@@ -16421,7 +16421,7 @@ input UpgradePlanAttributes {
   "whether all compatibilities for a cluster upgrade have been cleared"
   compatibilities: Boolean
 
-  "whether all incompatibilities w\/in runtime components have been cleared"
+  "whether all incompatibilities w/in runtime components have been cleared"
   incompatibilities: Boolean
 
   "whether all deprecated apis for a cluster have been cleared"
@@ -16935,10 +16935,10 @@ type ClusterUsageMetrics {
   "container OOM kills within each rate window"
   oomKills: [MetricResponse]
 
-  "pod network receive throughput in bytes\/s"
+  "pod network receive throughput in bytes/s"
   networkReceive: [MetricResponse]
 
-  "pod network transmit throughput in bytes\/s"
+  "pod network transmit throughput in bytes/s"
   networkTransmit: [MetricResponse]
 
   "pod received packets dropped per second"
@@ -16950,10 +16950,10 @@ type ClusterUsageMetrics {
   "container filesystem usage in bytes"
   ephemeralStorage: [MetricResponse]
 
-  "container filesystem read throughput in bytes\/s"
+  "container filesystem read throughput in bytes/s"
   fsReads: [MetricResponse]
 
-  "container filesystem write throughput in bytes\/s"
+  "container filesystem write throughput in bytes/s"
   fsWrites: [MetricResponse]
 
   "persistent volume usage in bytes"
@@ -17014,19 +17014,19 @@ type NodeUsageMetrics {
   "fraction (0-1) of each host filesystem used, labeled by `mountpoint`"
   filesystemFullness: [MetricResponse]
 
-  "host disk read throughput in bytes\/s"
+  "host disk read throughput in bytes/s"
   diskRead: [MetricResponse]
 
-  "host disk write throughput in bytes\/s"
+  "host disk write throughput in bytes/s"
   diskWrite: [MetricResponse]
 
-  "fraction (0-1) of time the busiest disk spent doing I\/O"
+  "fraction (0-1) of time the busiest disk spent doing I/O"
   diskBusy: [MetricResponse]
 
-  "physical interface receive throughput in bytes\/s"
+  "physical interface receive throughput in bytes/s"
   networkReceive: [MetricResponse]
 
-  "physical interface transmit throughput in bytes\/s"
+  "physical interface transmit throughput in bytes/s"
   networkTransmit: [MetricResponse]
 
   "physical interface receive and transmit errors per second"
@@ -17318,7 +17318,7 @@ type Cluster {
   "the service used to deploy the CAPI resources of this cluster"
   service: ServiceDeployment
 
-  "key\/value tags to filter clusters"
+  "key/value tags to filter clusters"
   tags: [Tag]
 
   "all api deprecations for all services in this cluster"
@@ -17336,7 +17336,7 @@ type Cluster {
   "the active restore for this cluster"
   restore: ClusterRestore
 
-  "the object store connection bound to this cluster for backup\/restore"
+  "the object store connection bound to this cluster for backup/restore"
   objectStore: ObjectStore
 
   "the parent of this virtual cluster"
@@ -17403,7 +17403,7 @@ type Cluster {
     q: String
   ): PolicyConstraintConnection
 
-  "Computes a list of statistics for OPA constraint violations w\/in this cluster"
+  "Computes a list of statistics for OPA constraint violations w/in this cluster"
   violationStatistics(field: ConstraintViolationField!): [ViolationStatistic]
 
   "list all alerts discovered for this cluster"
@@ -17415,12 +17415,12 @@ type Cluster {
   clusterMetrics(start: DateTime, stop: DateTime, step: String): ClusterMetrics
 
   "cluster-wide prometheus timeseries for cpu, memory, network, storage and pod health, optionally broken out by namespace or node"
-  clusterUsageMetrics(groupBy: ClusterMetricsGrouping, start: DateTime, stop: DateTime, step: String): ClusterUsageMetrics
+  clusterUsageMetrics(groupBy: ClusterMetricsGrouping = CLUSTER, start: DateTime, stop: DateTime, step: String): ClusterUsageMetrics
 
   clusterNodeMetrics(node: String!, start: DateTime, stop: DateTime, step: String): ClusterNodeMetrics
 
   "host, resource, workload and health prometheus timeseries for a single node"
-  nodeUsageMetrics(node: String!, start: DateTime, stop: DateTime, step: String, groupBy: NodeMetricsGrouping): NodeUsageMetrics
+  nodeUsageMetrics(node: String!, start: DateTime, stop: DateTime, step: String, groupBy: NodeMetricsGrouping = NODE): NodeUsageMetrics
 
   networkGraph(namespace: String, time: DateTime): [NetworkMeshEdge]
 
@@ -17428,7 +17428,7 @@ type Cluster {
   nodeStatistics: [NodeStatistic]
 
   "A pod-level set of utilization metrics for this cluster for rendering a heat map"
-  heatMap(flavor: HeatMapFlavor): UtilizationHeatMap
+  heatMap(flavor: HeatMapFlavor = POD): UtilizationHeatMap
 
   "A pod-level set of utilization metrics exceeding our noisy threshold"
   noisyNeighbors: UtilizationHeatMap
@@ -17622,7 +17622,7 @@ type UpgradeStatistics {
   "the number of clusters currently at the latest version"
   latest: Int
 
-  "the number of clusters compliant w\/ your versioning policy"
+  "the number of clusters compliant w/ your versioning policy"
   compliant: Int
 }
 
@@ -17670,7 +17670,7 @@ type AddOnConfigCondition {
   "the field this condition applies to"
   field: String
 
-  "the value to apply the condition with, for binary operators like LT\/GT"
+  "the value to apply the condition with, for binary operators like LT/GT"
   value: String
 }
 
@@ -17707,7 +17707,7 @@ type ExtendedSupportInfo {
   extended: Boolean
 }
 
-"a service encapsulating a controller like istio\/ingress-nginx\/etc that is meant to extend the kubernetes api"
+"a service encapsulating a controller like istio/ingress-nginx/etc that is meant to extend the kubernetes api"
 type RuntimeService {
   id: ID!
 
@@ -17745,7 +17745,7 @@ type RuntimeAddon {
   "the url to the add-ons git repository"
   gitUrl: String
 
-  "the add-on's readme, this is a heavy operation that should not be performed w\/in lists"
+  "the add-on's readme, this is a heavy operation that should not be performed w/in lists"
   readme: String
 
   "the release page for a runtime service at a version, this is a heavy operation not suitable for lists"
@@ -18604,7 +18604,7 @@ input GitAttributes {
   "a manually supplied https path for non standard git setups.  This is auto-inferred in many cases"
   httpsPath: String
 
-  "similar to https_path, a manually supplied url format for custom git.  Should be something like {url}\/tree\/{ref}\/{folder}"
+  "similar to https_path, a manually supplied url format for custom git.  Should be something like {url}/tree/{ref}/{folder}"
   urlFormat: String
 
   "id of a scm connection to use for authentication"
@@ -18722,9 +18722,9 @@ input AzureDevopsAttributes {
   project: String!
 }
 
-"Requirements for Bitbucket Data Center \/ Server authentication"
+"Requirements for Bitbucket Data Center / Server authentication"
 input BitbucketDatacenterAttributes {
-  "the user slug for Bitbucket Data Center \/ Server"
+  "the user slug for Bitbucket Data Center / Server"
   userSlug: String!
 }
 
@@ -18734,7 +18734,7 @@ input PrAutomationAttributes {
 
   role: PrRole
 
-  "string id for a repository, eg for github, this is {organization}\/{repository-name}"
+  "string id for a repository, eg for github, this is {organization}/{repository-name}"
   identifier: String
 
   documentation: String
@@ -18905,11 +18905,11 @@ input PrSecretEntryAttributes {
 
 "How to enforce uniqueness for a field"
 input UniqByAttributes {
-  "the scope this name is uniq w\/in"
+  "the scope this name is uniq w/in"
   scope: ValidationUniqScope!
 }
 
-"The operations to be performed on the files w\/in the pr"
+"The operations to be performed on the files w/in the pr"
 input PrAutomationUpdateSpecAttributes {
   regexes: [String]
 
@@ -18940,7 +18940,7 @@ input PrAutomationDeleteSpecAttributes {
   folders: [String!]
 }
 
-"a fully specified regex\/replace flow"
+"a fully specified regex/replace flow"
 input RegexReplacementAttributes {
   regex: String!
 
@@ -19235,7 +19235,7 @@ input GovernanceServiceNowAttributes {
   "the ServiceNow instance URL"
   url: String!
 
-  "the change request model\/type"
+  "the change request model/type"
   changeModel: String
 
   "ServiceNow API username"
@@ -19280,7 +19280,7 @@ type GitRepository {
   "whether to recurse submodules when cloning this repo"
   recurseSubmodules: Boolean
 
-  "named refs like branches\/tags for a repository"
+  "named refs like branches/tags for a repository"
   refs: [String!]
 
   "whether the current user can edit this repo"
@@ -19346,7 +19346,7 @@ type HelmChartEntry {
 
 "a chart version contained within a helm repository manifest"
 type HelmChartVersion {
-  "the version of the app contained w\/in this chart"
+  "the version of the app contained w/in this chart"
   appVersion: String
 
   "the version of the chart itself"
@@ -19379,7 +19379,7 @@ type ScmConnection {
   "the azure devops attributes for this connection"
   azure: AzureDevopsConfiguration
 
-  "the Bitbucket Data Center \/ Server attributes for this connection"
+  "the Bitbucket Data Center / Server attributes for this connection"
   bitbucketDatacenter: BitbucketDatacenterConfiguration
 
   "base url for git clones for self-hosted versions"
@@ -19393,11 +19393,11 @@ type ScmConnection {
   updatedAt: DateTime
 }
 
-"a description of how to generate a pr, which can either modify existing files or generate new ones w\/in a repo"
+"a description of how to generate a pr, which can either modify existing files or generate new ones w/in a repo"
 type PrAutomation {
   id: ID!
 
-  "string id for a repository, eg for github, this is {organization}\/{repository-name}"
+  "string id for a repository, eg for github, this is {organization}/{repository-name}"
   identifier: String
 
   "the name for this automation"
@@ -19468,7 +19468,7 @@ type PrAutomation {
   "the catalog this pr automation belongs to"
   catalog: Catalog
 
-  "the project this automation lives w\/in"
+  "the project this automation lives w/in"
   project: Project
 
   "link to a cluster if this is to perform an upgrade"
@@ -19533,7 +19533,7 @@ type PrTemplateSpec {
   condition: String
 }
 
-"a fully specified regex\/replace flow"
+"a fully specified regex/replace flow"
 type RegexReplacement {
   regex: String!
 
@@ -19673,9 +19673,9 @@ type AzureDevopsConfiguration {
   project: String!
 }
 
-"Bitbucket Data Center \/ Server connection configuration"
+"Bitbucket Data Center / Server connection configuration"
 type BitbucketDatacenterConfiguration {
-  "the user slug for Bitbucket Data Center \/ Server"
+  "the user slug for Bitbucket Data Center / Server"
   userSlug: String!
 }
 
@@ -19701,7 +19701,7 @@ type PullRequest {
   "the estimated complexity of the pull request"
   difficulty: PullRequestDifficulty
 
-  "the user that spawned this pr, will also be associated with notifications w\/in Plural"
+  "the user that spawned this pr, will also be associated with notifications w/in Plural"
   author: User
 
   "the flow this pr is meant to modify"
@@ -20020,7 +20020,7 @@ type GovernanceServiceNow {
   "the ServiceNow instance URL"
   url: String!
 
-  "the change request model\/type"
+  "the change request model/type"
   changeModel: String
 
   "ServiceNow API username"
@@ -20541,7 +20541,7 @@ type InfraResearch {
   updatedAt: DateTime
 }
 
-"Associations with services\/stacks and a research"
+"Associations with services/stacks and a research"
 type InfraResearchAssociation {
   id: ID!
   service: ServiceDeployment
@@ -21438,16 +21438,16 @@ type PodMetrics {
   "ephemeral storage limits in bytes, by container"
   ephemeralStorageLimits: [MetricResponse]
 
-  "filesystem read throughput in bytes\/s, by container"
+  "filesystem read throughput in bytes/s, by container"
   fsReads: [MetricResponse]
 
-  "filesystem write throughput in bytes\/s, by container"
+  "filesystem write throughput in bytes/s, by container"
   fsWrites: [MetricResponse]
 
-  "pod network receive throughput in bytes\/s"
+  "pod network receive throughput in bytes/s"
   networkReceive: [MetricResponse]
 
-  "pod network transmit throughput in bytes\/s"
+  "pod network transmit throughput in bytes/s"
   networkTransmit: [MetricResponse]
 
   "pod received packets dropped per second"

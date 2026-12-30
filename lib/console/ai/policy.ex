@@ -14,8 +14,18 @@ defmodule Console.AI.Policy do
     Cluster,
     AiPin,
     Alert,
-    Flow
+    Flow,
+    StackState,
+    ClusterInsightComponent
   }
+
+  @insight_preloads [
+    :stack, :stack_run, :service, :cluster,
+    stack_state: :stack,
+    service_component: :service,
+    cluster_insight_component: :cluster,
+    alert: [:service, :cluster, :flow, :project, :workbench]
+  ]
 
   def can?(%User{id: id}, %AiPin{user_id: id}, _), do: :pass
 
@@ -33,14 +43,11 @@ defmodule Console.AI.Policy do
   def can?(%User{} = u, %Stack{} = stack, action), do: Deployments.can?(u, stack, action)
 
   def can?(user, %AiInsight{} = insight, action) do
-    case Repo.preload(insight, [:stack, :stack_run, :service, :service_component, alert: [:service, :cluster]]) do
-      %AiInsight{alert: %Alert{service: %Service{} = svc}} -> Deployments.can?(user, svc, action)
-      %AiInsight{alert: %Alert{cluster: %Cluster{} = cluster}} -> Deployments.can?(user, cluster, action)
-      %AiInsight{stack: %Stack{} = stack} -> Deployments.can?(user, stack, action)
-      %AiInsight{stack_run: %StackRun{} = stack_run} -> Deployments.can?(user, stack_run, action)
-      %AiInsight{service: %Service{} = svc} -> Deployments.can?(user, svc, action)
-      %AiInsight{service_component: %ServiceComponent{} = comp} -> Deployments.can?(user, comp, action)
-      _ -> {:error, "forbidden"}
+    Repo.preload(insight, @insight_preloads)
+    |> insight_owner()
+    |> case do
+      nil -> {:error, "forbidden"}
+      owner -> Deployments.can?(user, owner, action)
     end
   end
 
@@ -48,4 +55,16 @@ defmodule Console.AI.Policy do
     do: can?(user, apply_changes(cs), action)
 
   def can?(_, _, _), do: {:error, :forbidden}
+
+  # an insight is as visible as whatever it was generated for
+  defp insight_owner(%AiInsight{alert: %Alert{} = alert}),
+    do: alert.service || alert.cluster || alert.flow || alert.workbench || alert.project
+  defp insight_owner(%AiInsight{stack: %Stack{} = stack}), do: stack
+  defp insight_owner(%AiInsight{stack_run: %StackRun{} = run}), do: run
+  defp insight_owner(%AiInsight{stack_state: %StackState{stack: stack}}), do: stack
+  defp insight_owner(%AiInsight{service: %Service{} = svc}), do: svc
+  defp insight_owner(%AiInsight{service_component: %ServiceComponent{service: svc}}), do: svc
+  defp insight_owner(%AiInsight{cluster: %Cluster{} = cluster}), do: cluster
+  defp insight_owner(%AiInsight{cluster_insight_component: %ClusterInsightComponent{cluster: cluster}}), do: cluster
+  defp insight_owner(_), do: nil
 end

@@ -10,6 +10,16 @@ defmodule Console.Users.AccessTokens do
     Enum.any?(scopes, &matches_api?(&1, api) && matches_id?(&1, id))
   end
 
+  @doc "The ids a token's scopes limit it to for any of the given apis, or `:all`"
+  @spec scoped_ids([Scope.t], [binary]) :: :all | [binary]
+  def scoped_ids(scopes, apis) do
+    scopes = Enum.filter(scopes, fn scope -> Enum.any?(apis, &matches_api?(scope, &1)) end)
+    case Enum.any?(scopes, &matches_id?(&1, :any)) do
+      true -> :all
+      false -> Enum.flat_map(scopes, &List.wrap(&1.ids) ++ List.wrap(&1.identifier)) |> Enum.uniq()
+    end
+  end
+
   defp matches_api?(%Scope{api: api}, api) when is_binary(api), do: true
   defp matches_api?(%Scope{apis: [_ | _] = apis}, api), do: Enum.member?(apis, api)
   defp matches_api?(%Scope{api: nil, apis: nil}, _), do: true

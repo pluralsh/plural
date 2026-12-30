@@ -48,6 +48,7 @@ defmodule ConsoleWeb.OpenAPI.AI.DevboxController do
     with {:ok, _} <- allow(%Devbox{}, user, :read) do
       Devbox.ordered()
       |> apply_filters(conn.private.oaskit.query_params)
+      |> in_scope(conn)
       |> paginate(conn, OpenAPI.AI.Devbox)
     end
   end

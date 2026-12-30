@@ -23,6 +23,7 @@ defmodule ConsoleWeb.OpenAPI.SCM.PullRequestController do
     responses: [ok: OpenAPI.SCM.PullRequest]
   def show(conn, %{"id" => id}) do
     Repo.get!(PullRequest, id)
+    |> in_scope(conn)
     |> successful(conn, OpenAPI.SCM.PullRequest)
   end
 
@@ -49,6 +50,7 @@ defmodule ConsoleWeb.OpenAPI.SCM.PullRequestController do
     PullRequest
     |> apply_filters(query_params)
     |> PullRequest.ordered()
+    |> in_scope(conn)
     |> paginate(conn, OpenAPI.SCM.PullRequest)
   end
 

@@ -1,7 +1,7 @@
 defmodule Console.ExternalGraphQl do
   use Absinthe.Schema
   use Absinthe.Relay.Schema, :modern
-  alias Console.Middleware.{SafeResolution, ErrorHandler, WorkloadGuard}
+  alias Console.Middleware.{SafeResolution, ErrorHandler, WorkloadGuard, ResetScope}
   alias Console.GraphQl.Resolvers.{Deployments, User}
 
   defmodule Plug do
@@ -96,7 +96,7 @@ defmodule Console.ExternalGraphQl do
   end
 
   def middleware(middleware, _field, %{identifier: type}) when type in [:query, :mutation] do
-    [{WorkloadGuard, scoped: WorkloadGuard.scoped?(middleware)}] ++ SafeResolution.apply(middleware) ++ [ErrorHandler]
+    [ResetScope, {WorkloadGuard, scoped: WorkloadGuard.scoped?(middleware)}] ++ SafeResolution.apply(middleware) ++ [ErrorHandler]
   end
   def middleware(middleware, %{identifier: key}, %{identifier: type} = object) when type in [:agent_run, :pull_request],
     do: [{Console.Middleware.SharedRunSummary, key} | SafeResolution.wrap(middleware, object)]

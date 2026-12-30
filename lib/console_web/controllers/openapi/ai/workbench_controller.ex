@@ -69,6 +69,7 @@ defmodule ConsoleWeb.OpenAPI.AI.WorkbenchController do
     Workbench.ordered()
     |> Workbench.for_user(user)
     |> apply_filters(query_params)
+    |> in_scope(conn)
     |> paginate(conn, OpenAPI.AI.Workbench)
   end
 

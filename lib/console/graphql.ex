@@ -2,7 +2,7 @@ defmodule Console.GraphQl do
   use Absinthe.Schema
   use Absinthe.Relay.Schema, :modern
   import Console.GraphQl.Helpers
-  alias Console.Middleware.{SafeResolution, ErrorHandler}
+  alias Console.Middleware.{SafeResolution, ErrorHandler, ResetScope}
   alias Console.GraphQl.Resolvers.{
     User,
     License,
@@ -63,7 +63,7 @@ defmodule Console.GraphQl do
   end
 
   def middleware(middleware, _field, %{identifier: type}) when type in [:query, :mutation] do
-    SafeResolution.apply(middleware) ++ [ErrorHandler]
+    [ResetScope | SafeResolution.apply(middleware)] ++ [ErrorHandler]
   end
   def middleware(middleware, %{identifier: key}, %{identifier: type} = object) when type in [:agent_run, :pull_request],
     do: [{Console.Middleware.SharedRunSummary, key} | SafeResolution.wrap(middleware, object)]

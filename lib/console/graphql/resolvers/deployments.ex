@@ -1,5 +1,6 @@
 defmodule Console.GraphQl.Resolvers.Deployments do
   use Console.GraphQl.Resolvers.Base, model: Console.Schema.Cluster
+  require Ecto.Query
   import Console.Deployments.Policies, only: [allow: 3]
   import Console.GraphQl.Resolvers.Deployments.Base
   alias Console.Deployments.{
@@ -154,6 +155,7 @@ defmodule Console.GraphQl.Resolvers.Deployments do
   def query(ClusterProvider, _), do: ClusterProvider
   def query(PolicyBinding, _), do: PolicyBinding
   def query(Policy, _), do: Policy
+  def query(Service, %{readable: true} = params), do: readable(Service, params)
   def query(Service, _), do: Service
   def query(Revision, _), do: Revision
   def query(ServiceComponent, _), do: ServiceComponent
@@ -209,6 +211,7 @@ defmodule Console.GraphQl.Resolvers.Deployments do
   def query(StackInfracostResource, _), do: StackInfracostResource
   def query(Alert, _), do: Alert
   def query(AlertResolution, _), do: AlertResolution
+  def query(Flow, %{readable: true} = params), do: readable(Flow, params)
   def query(Flow, _), do: Flow
   def query(FlowWorkbench, _), do: FlowWorkbench
   def query(McpServer, _), do: McpServer
@@ -271,6 +274,9 @@ defmodule Console.GraphQl.Resolvers.Deployments do
   def query(Console.Schema.TemporaryCredentialRequest, _), do: Console.Schema.TemporaryCredentialRequest
   def query(Console.Schema.TemporaryCredentialApproval, _), do: Console.Schema.TemporaryCredentialApproval.ordered()
   def query(_, _), do: Cluster
+
+  defp readable(schema, %{current_user: %Console.Schema.User{} = user}), do: schema.for_user(user)
+  defp readable(schema, _), do: Ecto.Query.where(schema, false)
 
   delegates Console.GraphQl.Resolvers.Deployments.Git
   delegates Console.GraphQl.Resolvers.Deployments.Cluster

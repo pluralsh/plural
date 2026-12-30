@@ -30,58 +30,61 @@ type ListBoxItemProps = {
   leftContent?: ReactNode
   rightContent?: ReactNode
   destructive?: boolean
+  size?: 'small' | 'medium'
 } & ListBoxItemBaseProps
 
-const ListBoxItemInner = styled.div<Partial<ListBoxItemProps>>(
-  ({ theme, disabled, focused, destructive }) => ({
-    display: 'flex',
-    gap: theme.spacing.small,
-    alignItems: 'center',
-    position: 'relative',
-    width: 'auto',
-    margin: `0 ${theme.spacing.xxsmall}`,
-    padding: `${theme.spacing.xsmall} ${theme.spacing.small}`,
-    borderRadius: theme.borderRadiuses.medium,
-    backgroundColor: 'none',
-    cursor: 'pointer',
-    '&:hover': {
-      backgroundColor: !disabled ? theme.colors['fill-one-hover'] : 'none',
-    },
-    '&:focus, &:focus-visible': {
-      outline: 'none',
-    },
-    '&:last-child': {
-      borderBottom: 'none',
-    },
-    '&:focus-visible::after': {
-      content: '""',
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      borderRadius: 'inherit',
-      ...theme.partials.focus.outline,
-    },
-    ...(focused ? { '&': { ...theme.partials.focus.outline } } : {}),
-    '.center-content': {
-      flexGrow: 1,
-      width: 'max-content',
-    },
-    '.label': {
-      ...theme.partials.text.body2,
-      color: disabled
-        ? theme.colors['text-primary-disabled']
-        : destructive
-          ? theme.colors['text-danger-light']
-          : theme.colors.text,
-    },
-    '.description': {
-      ...theme.partials.text.caption,
-      color: theme.colors['text-xlight'],
-    },
-  })
-)
+const ListBoxItemInner = styled.div<
+  Partial<Omit<ListBoxItemProps, 'size'>> & { $small: boolean }
+>(({ theme, disabled, focused, destructive, $small }) => ({
+  display: 'flex',
+  gap: $small ? theme.spacing.xsmall : theme.spacing.small,
+  alignItems: 'center',
+  position: 'relative',
+  width: 'auto',
+  margin: `0 ${theme.spacing.xxsmall}`,
+  padding: $small
+    ? `6px ${theme.spacing.xsmall}`
+    : `${theme.spacing.xsmall} ${theme.spacing.small}`,
+  borderRadius: theme.borderRadiuses.medium,
+  backgroundColor: 'none',
+  cursor: 'pointer',
+  '&:hover': {
+    backgroundColor: !disabled ? theme.colors['fill-one-hover'] : 'none',
+  },
+  '&:focus, &:focus-visible': {
+    outline: 'none',
+  },
+  '&:last-child': {
+    borderBottom: 'none',
+  },
+  '&:focus-visible::after': {
+    content: '""',
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 'inherit',
+    ...theme.partials.focus.outline,
+  },
+  ...(focused ? { '&': { ...theme.partials.focus.outline } } : {}),
+  '.center-content': {
+    flexGrow: 1,
+    width: 'max-content',
+  },
+  '.label': {
+    ...($small ? theme.partials.text.caption : theme.partials.text.body2),
+    color: disabled
+      ? theme.colors['text-primary-disabled']
+      : destructive
+        ? theme.colors['text-danger-light']
+        : theme.colors.text,
+  },
+  '.description': {
+    ...theme.partials.text.caption,
+    color: theme.colors['text-xlight'],
+  },
+}))
 
 function ListBoxItem({
   ref,
@@ -93,12 +96,14 @@ function ListBoxItem({
   leftContent,
   rightContent,
   selectionMode,
+  size = 'medium',
   ...props
 }: ListBoxItemProps) {
   return (
     <ListBoxItemInner
       ref={ref}
       selected={selected}
+      $small={size === 'small'}
       {...props}
     >
       {selectionMode === 'multiple' && (

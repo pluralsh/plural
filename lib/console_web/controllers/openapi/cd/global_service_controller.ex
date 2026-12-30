@@ -55,6 +55,7 @@ defmodule ConsoleWeb.OpenAPI.CD.GlobalServiceController do
     |> apply_filters(query_params)
     |> GlobalService.ordered()
     |> GlobalService.preloaded([template: :dependencies])
+    |> in_scope(conn)
     |> paginate(conn, OpenAPI.CD.GlobalService, &hide_template_values(&1, user))
   end
 

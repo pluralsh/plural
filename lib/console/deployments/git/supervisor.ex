@@ -17,6 +17,17 @@ defmodule Console.Deployments.Git.Supervisor do
     DynamicSupervisor.start_child(__MODULE__, child)
   end
 
+  @doc """
+  The agent's pid, starting it if needed.  Every digest and tarball request comes through here, so a running agent is looked
+  up in the registry's ets table instead of with a call to this supervisor, which would queue all of them in one process.
+  """
+  def ensure_child(id) when is_binary(id) do
+    case Registry.lookup(Agent.registry(), {:git, id}) do
+      [{pid, _}] -> {:ok, pid}
+      _ -> start_child(id)
+    end
+  end
+
   @impl true
   def init(_init_arg) do
     :ets.new(:git_cache, [:set, :public, :named_table, write_concurrency: true, read_concurrency: true])

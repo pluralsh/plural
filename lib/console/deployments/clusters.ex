@@ -1515,7 +1515,17 @@ defmodule Console.Deployments.Clusters do
   Upserts a list of runtime service entries for a cluster (and optionally labels their service id)
   """
   @spec create_runtime_services(%{services: [map]}, binary, Cluster.t) :: {:ok, integer} | Console.error
-  def create_runtime_services(%{services: svcs} = args, service_id, %Cluster{id: id} = cluster) do
+  def create_runtime_services(args, service_id, %Cluster{} = cluster) when is_binary(service_id) do
+    case Services.get_service(service_id) do
+      %Service{} = svc ->
+        with {:ok, _} <- allow(svc, cluster, :read),
+          do: save_runtime_services(args, service_id, cluster)
+      _ -> {:ok, 0} # it was deleted since the agent last synced
+    end
+  end
+  def create_runtime_services(args, nil, %Cluster{} = cluster), do: save_runtime_services(args, nil, cluster)
+
+  defp save_runtime_services(%{services: svcs} = args, service_id, %Cluster{id: id} = cluster) do
     replace = if is_nil(service_id),
                 do: [:name, :version],
                 else: [:name, :version, :service_id]

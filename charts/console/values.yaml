@@ -126,6 +126,25 @@ console:
     # Leave unset to use the application default (100000000). Raise this if stack state uploads return 413.
     maxRequestBodyLength: ~
 
+    # proxyHops is the number of X-Forwarded-For entries your own proxies append, which is how the console tells a client's
+    # real ip, used for rate limits and audit logs, from ones the client made up.
+    # Leave unset for an ingress controller, with or without a load balancer with private addresses, like an AWS ALB, in
+    # front of it. Otherwise set it, or clients can be mistaken for a proxy or make up their ip:
+    # - 1 for a single proxy which appends to the header, if clients also connect from private addresses
+    # - 2 for a Google Cloud application load balancer, or for a CDN in front of one other proxy
+    # - 3 or more for longer chains
+    # 0 ignores the header entirely, for when nothing proxies the console.
+    # See https://docs.plural.sh/getting-started/advanced-config/network-configuration#client-ips-behind-proxies
+    proxyHops: ~
+
+    # privateRegistries lists the only hosts with private addresses the console may call for helm and oci repositories, as
+    # exact hosts or suffixes with a leading dot, e.g. [charts.internal.example.com, .svc.cluster.local].
+    # Include every private host involved, also those a registry redirects to or gets its tokens from.
+    # Leave empty to allow any private registry, though a public one can then only point at private hosts if the console is
+    # hosted privately itself. Public hosts are always allowed, and cloud metadata addresses never are.
+    # See https://docs.plural.sh/getting-started/advanced-config/network-configuration#private-helm-and-oci-registries
+    privateRegistries: []
+
     # cacheAgentQps configures the global QPS limit for pod-local cache agents.
     cacheAgentQps: ~
 

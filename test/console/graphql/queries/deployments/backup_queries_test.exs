@@ -19,26 +19,14 @@ defmodule Console.GraphQl.Deployments.BackupQueriesTest do
   end
 
   describe "clusterRestore" do
-    test "it can fetch a restore by id" do
+    test "it always fails since restores are deprecated" do
       restore = insert(:cluster_restore)
 
-      {:ok, %{data: %{"clusterRestore" => found}}} = run_query("""
+      {:ok, %{data: %{"clusterRestore" => nil}, errors: [%{message: "clusterRestore is deprecated" <> _}]}} = run_query("""
         query Restore($id: ID!) {
           clusterRestore(id: $id) { id }
         }
       """, %{"id" => restore.id}, %{cluster: restore.backup.cluster})
-
-      assert found["id"] == restore.id
-    end
-
-    test "other clusters cannot access restore" do
-      restore = insert(:cluster_restore)
-
-      {:ok, %{errors: [_ | _]}} = run_query("""
-        query Restore($id: ID!) {
-          clusterRestore(id: $id) { id }
-        }
-      """, %{"id" => restore.id}, %{cluster: insert(:cluster)})
     end
   end
 
@@ -82,12 +70,10 @@ defmodule Console.GraphQl.Deployments.BackupQueriesTest do
   end
 
   describe "clusterRestores" do
-    test "it can fetch cluster restores for a cluster" do
-      cluster = insert(:cluster)
-      restores = insert_list(3, :cluster_restore, backup: insert(:cluster_backup, cluster: cluster))
-      insert_list(2, :cluster_restore)
+    test "it always fails since restores are deprecated" do
+      restore = insert(:cluster_restore)
 
-      {:ok, %{data: %{"clusterRestores" => found}}} = run_query("""
+      {:ok, %{data: %{"clusterRestores" => nil}, errors: [%{message: "clusterRestores is deprecated" <> _}]}} = run_query("""
         query Restore($id: ID!) {
           clusterRestores(clusterId: $id, first: 5) {
             edges {
@@ -95,10 +81,8 @@ defmodule Console.GraphQl.Deployments.BackupQueriesTest do
             }
           }
         }
-      """, %{"id" => cluster.id}, %{current_user: insert(:user)})
-
-      assert from_connection(found)
-             |> ids_equal(restores)
+      """, %{"id" => restore.backup.cluster_id}, %{current_user: admin_user()})
     end
   end
+
 end

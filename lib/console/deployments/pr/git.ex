@@ -8,6 +8,7 @@ defmodule Console.Deployments.Pr.Git do
   def setup(%ScmConnection{} = conn, identifier, branch) do
     with {:ok, dir} <- Briefly.create(directory: true),
          conn = %{conn | dir: dir},
+         :ok <- trusted_repo(conn, identifier),
          {:ok, conn} <- backfill_token(conn),
          {:ok, _} <- git(conn, "clone", branch_args(conn) ++ [url(conn, identifier), dir]),
          {:ok, b} <- branch(conn),
@@ -18,9 +19,26 @@ defmodule Console.Deployments.Pr.Git do
       do: {:ok, %{conn | branch: b}}
   end
 
+  # git answers whichever server it clones from with the connection's credentials, so a full url has to be on the
+  # connection's own scm.  Anything else is a slug, which url/2 puts under the connection's base url.
+  defp trusted_repo(%ScmConnection{} = conn, "https://" <> _ = url) do
+    case same_authority?(conn, url) or serves?(conn, url) do
+      true -> :ok
+      false -> {:error, "repository #{url} is not hosted by the scm connection #{conn.name}"}
+    end
+  end
+  defp trusted_repo(_, _), do: :ok
+
+  # the api url is sent the same credentials, and can be all that names a self hosted scm
+  defp same_authority?(%ScmConnection{api_url: api_url} = conn, url) do
+    authority = https_authority(URI.parse(url))
+    is_binary(authority) and authority in [scm_authority(conn), scm_authority(%{conn | base_url: api_url || conn.base_url})]
+  end
+
   def clone_branch(%ScmConnection{} = conn, identifier, branch) do
     with {:ok, dir} <- Briefly.create(directory: true),
          conn = %{conn | dir: dir, branch: branch},
+         :ok <- trusted_repo(conn, identifier),
          {:ok, conn} <- backfill_token(conn),
          {:ok, _} <- git(conn, "clone", branch_args(conn) ++ [url(conn, identifier), dir]),
          {:ok, _} <- git(conn, "config", ["user.email", conn.author.email]),

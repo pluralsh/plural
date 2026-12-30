@@ -1,5 +1,7 @@
 defmodule ConsoleWeb.Controllers.Base do
   alias Phoenix.Controller
+  alias Console.Schema.{AccessToken, User}
+  alias Console.Users.AccessTokens
 
   def to_attrs(struct) do
     Console.mapify(struct)
@@ -12,6 +14,28 @@ defmodule ConsoleWeb.Controllers.Base do
   def successful({:ok, result}, conn, schema),
     do: Controller.json(conn, schema.wire_format(result))
   def successful(pass, _, _), do: pass
+
+  @doc """
+  Holds a resource, or the results of a query, to the ids the caller's token is limited to.  For actions that don't go
+  through `Console.Deployments.Policies`, which does the same for a single resource.
+  """
+  def in_scope(%{__meta__: _, id: id} = resource, conn) do
+    case Console.Guardian.Plug.current_resource(conn) do
+      %User{scopes: [_ | _] = scopes, api: api} ->
+        case AccessTokens.scopes_match?(scopes, api, id) do
+          true -> {:ok, resource}
+          false -> {:error, "token scopes not satisfied"}
+        end
+      _ -> {:ok, resource}
+    end
+  end
+  def in_scope(query, conn) do
+    case Console.Guardian.Plug.current_resource(conn) do
+      %User{scopes: [_ | _] = scopes, api: api} ->
+        AccessToken.for_scoped_ids(query, AccessTokens.scoped_ids(scopes, api))
+      _ -> query
+    end
+  end
 
   def paginate(query, conn, schema, mapper \\ & &1) do
     Console.Repo.paginate(query, pagination(conn))

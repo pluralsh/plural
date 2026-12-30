@@ -39,16 +39,6 @@ fragment ClusterBackup on ClusterBackup {
   updatedAt
 }
 
-fragment ClusterRestore on ClusterRestore {
-  id
-  status
-  backup {
-    ...ClusterBackup
-  }
-  insertedAt
-  updatedAt
-}
-
 query ObjectStores(
   $after: String
   $first: Int = 100
@@ -133,31 +123,6 @@ query ClusterBackups(
   }
 }
 
-query ClusterRestores(
-  $after: String
-  $first: Int = 100
-  $before: String
-  $last: Int
-  $clusterId: ID!
-) {
-  clusterRestores(
-    last: $last
-    first: $first
-    before: $before
-    after: $after
-    clusterId: $clusterId
-  ) {
-    pageInfo {
-      ...PageInfo
-    }
-    edges {
-      node {
-        ...ClusterRestore
-      }
-    }
-  }
-}
-
 mutation CreateObjectStore($attributes: ObjectStoreAttributes!) {
   createObjectStore(attributes: $attributes) {
     ...ObjectStore
@@ -185,11 +150,5 @@ mutation ConfigureBackups($clusterId: ID!, $storeId: ID!) {
 mutation DelinkBackups($clusterId: ID!) {
   delinkBackups(clusterId: $clusterId) {
     ...ClusterTiny
-  }
-}
-
-mutation CreateClusterRestore($backupId: ID!) {
-  createClusterRestore(backupId: $backupId) {
-    ...ClusterRestore
   }
 }

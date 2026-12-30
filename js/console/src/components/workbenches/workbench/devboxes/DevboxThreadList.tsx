@@ -273,6 +273,8 @@ export function DevboxThreadList({
           actions={
             actions.length ? (
               <MoreMenu
+                // anchored to the trigger's left edge, so it opens to the right
+                placement="left"
                 triggerProps={{ size: 'small' }}
                 // ListBoxItem's disabled only greys it out; this blocks selecting it
                 disabledKeys={blocked}
@@ -286,6 +288,7 @@ export function DevboxThreadList({
                   return (
                     <ListBoxItem
                       key={action}
+                      size="small"
                       label={ACTION_LABELS[action]}
                       leftContent={ACTION_ICONS[action]}
                       destructive={action === 'delete'}

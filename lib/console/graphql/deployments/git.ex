@@ -802,11 +802,11 @@ defmodule Console.GraphQl.Deployments.Git do
     field :author,  :user, description: "the user that spawned this pr, will also be associated with notifications w/in Plural",
       resolve: dataloader(Deployments)
     field :flow,    :flow, description: "the flow this pr is meant to modify",
-      resolve: dataloader(Deployments)
+      resolve: dataloader(Deployments, &Deployments.pr_target/3)
     field :cluster, :cluster, description: "the cluster this pr is meant to modify",
-      resolve: dataloader(Deployments)
+      resolve: dataloader(Deployments, &Deployments.pr_target/3)
     field :service, :service_deployment, description: "the service this pr is meant to modify",
-      resolve: dataloader(Deployments)
+      resolve: dataloader(Deployments, &Deployments.pr_target/3)
 
     field :source,   :pull_request_source, description: "how a devbox pr was recorded: through the devbox mcp, the create pr button, or observed at egress"
     field :metadata, :map, description: "devbox attribution details, e.g. the subagent session and tool call that created it",

@@ -1,4 +1,4 @@
-import { CaretRightIcon, Flex, IconFrame, Table } from '@pluralsh/design-system'
+import { CaretRightIcon, IconFrame, Table } from '@pluralsh/design-system'
 import { createColumnHelper } from '@tanstack/react-table'
 import { FlowFavoriteButton } from 'components/flows/FlowFavoriteButton'
 import { VirtualSlice } from 'components/utils/table/useFetchPaginatedData'
@@ -11,7 +11,6 @@ import { Link } from 'react-router-dom'
 import { getWorkbenchAbsPath } from 'routes/workbenchesRoutesConsts'
 import styled from 'styled-components'
 import { fromNow } from 'utils/datetime'
-import { WorkbenchActionsMenu } from './WorkbenchActionsMenu'
 import {
   WorkbenchCodingAgent,
   WorkbenchToolIcons,
@@ -28,28 +27,17 @@ function getColumns({
 }) {
   return [
     columnHelper.accessor((workbench) => workbench, {
-      id: 'actions',
+      id: 'favorite',
       header: '',
       meta: { gridTemplate: 'min-content' },
       cell: function Cell({ getValue }) {
         const { id } = getValue()
-        const favorited = favoriteIds.includes(id)
 
         return (
-          <Flex
-            gap="xsmall"
-            align="center"
-          >
-            <WorkbenchActionsMenu
-              workbenchId={id}
-              favorited={favorited}
-              onToggleFavorite={() => onToggleFavorite(id)}
-            />
-            <FlowFavoriteButton
-              favorited={favorited}
-              onToggle={() => onToggleFavorite(id)}
-            />
-          </Flex>
+          <FlowFavoriteButton
+            favorited={favoriteIds.includes(id)}
+            onToggle={() => onToggleFavorite(id)}
+          />
         )
       },
     }),

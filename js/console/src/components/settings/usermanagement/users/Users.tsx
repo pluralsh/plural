@@ -9,7 +9,7 @@ import { UsersList } from './UsersList'
 const breadcrumbs = getUserManagementBreadcrumbs('users')
 
 export default function Users() {
-  const { configuration } = useLogin()
+  const { configuration, me } = useLogin()
 
   useSetBreadcrumbs(breadcrumbs)
 
@@ -19,11 +19,13 @@ export default function Users() {
         See users in your org. Change them to admin here.
       </SettingsDescription>
       <UsersList />
-      {!configuration?.pluralLogin && !configuration?.externalOidc && (
-        <PageToolbarPortal>
-          <UserInvite small />
-        </PageToolbarPortal>
-      )}
+      {!!me?.roles?.admin &&
+        !configuration?.pluralLogin &&
+        !configuration?.externalOidc && (
+          <PageToolbarPortal>
+            <UserInvite small />
+          </PageToolbarPortal>
+        )}
     </>
   )
 }

@@ -3,6 +3,7 @@ defmodule Console.GraphQl.Resolvers.Deployments.Flow do
   alias Console.Repo
   alias Console.Deployments.{Flows, Policies}
   alias Console.Schema.{
+    Cluster,
     Flow,
     Service,
     Pipeline,
@@ -58,6 +59,13 @@ defmodule Console.GraphQl.Resolvers.Deployments.Flow do
     |> paginate(args)
   end
 
+  # a cluster only sees its own services, whichever others a flow spans
+  def services_for_flow(%{id: id}, args, %{context: %{cluster: %Cluster{id: cluster_id}}}) do
+    Service.for_flow(id)
+    |> Service.for_cluster(cluster_id)
+    |> Service.ordered()
+    |> paginate(args)
+  end
   def services_for_flow(%{id: id}, args, _) do
     Service.for_flow(id)
     |> Service.ordered()

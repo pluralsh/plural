@@ -18,7 +18,7 @@ defmodule ConsoleWeb.Plugs.Parsers do
   @doc "Runs Plug.Parsers with the endpoint's defaults, `opts` override them"
   def parse(conn, opts \\ []) do
     [
-      parsers: [:urlencoded, :multipart, :json],
+      parsers: [:urlencoded, {:multipart, file_length: length()}, :json],
       pass: ["*/*"],
       json_decoder: Phoenix.json_library(),
       length: length()

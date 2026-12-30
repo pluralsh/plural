@@ -59,6 +59,7 @@ defmodule ConsoleWeb.OpenAPI.CD.ServiceController do
     |> apply_filters(query_params)
     |> Service.ordered()
     |> Service.preloaded([:errors])
+    |> in_scope(conn)
     |> paginate(conn, OpenAPI.CD.Service, &hide_helm_values(&1, user, :secrets))
   end
 

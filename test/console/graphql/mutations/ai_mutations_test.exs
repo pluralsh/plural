@@ -190,6 +190,7 @@ defmodule Console.GraphQl.AIMutationsTest do
     test "it can create a pin" do
       user = insert(:user)
       insight = insert(:ai_insight)
+      insert(:cluster, insight: insight, read_bindings: [%{user_id: user.id}])
 
       {:ok, %{data: %{"createPin" => pin}}} = run_query("""
         mutation Create($attributes: AiPinAttributes!) {

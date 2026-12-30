@@ -1,5 +1,6 @@
 defmodule Console.Helm.Interface.HTTP do
   alias Console.Schema.{HelmRepository, OCIAuth}
+  alias Console.Utils.RegistryGuard
 
   @type t :: %__MODULE__{client: Req.Client.t, repo: HelmRepository.t}
 
@@ -11,6 +12,7 @@ defmodule Console.Helm.Interface.HTTP do
 
   def build(%HelmRepository{url: url} = repo) do
     Req.new(base_url: url, decode_body: false)
+    |> RegistryGuard.attach(URI.parse(url).host)
     |> add_auth(repo)
   end
 
@@ -26,11 +28,19 @@ defmodule Console.Helm.Interface.HTTP do
 end
 
 defimpl Console.Helm.Interface, for: Console.Helm.Interface.HTTP do
-  import Console.Helm.Utils, only: [match_sorted: 2, has_wildcard?: 1]
+  import Console.Helm.Utils, only: [match_sorted: 2, has_wildcard?: 1, repo_url: 1]
   alias Console.Schema.HelmRepository
   alias Console.Helm.{Index, Chart}
 
-  def index(%@for{client: client, repo: %HelmRepository{url: "http" <> _}}, prev) do
+  def index(%@for{repo: %HelmRepository{url: "http" <> _ = url}} = client, prev) do
+    case repo_url(url) do
+      :ok -> fetch_index(client, prev)
+      {:error, err} -> {:error, {:invalid_url, err}}
+    end
+  end
+  def index(_, _), do: {:error, "repository url requires a valid scheme (either http, https or oci)"}
+
+  defp fetch_index(%@for{client: client}, prev) do
     case Req.get(client, url: "/index.yaml", headers: conditional_headers(prev)) do
       {:ok, %Req.Response{status: 304}} when not is_nil(prev) -> {:ok, prev}
       {:ok, %Req.Response{status: 200, body: body} = resp} when is_binary(body) ->
@@ -39,7 +49,6 @@ defimpl Console.Helm.Interface, for: Console.Helm.Interface.HTTP do
       _ -> {:error, "could not fetch helm index"}
     end
   end
-  def index(_, _), do: {:error, "repository url requires a valid scheme (either http, https or oci)"}
 
   # plenty of hosts (eg raw.githubusercontent.com) don't honor conditional requests, so an identical body is
   # also treated as unchanged
@@ -91,8 +100,8 @@ defimpl Console.Helm.Interface, for: Console.Helm.Interface.HTTP do
   end
 
   defp handle_download({:ok, %Req.Response{status: status}} = resp) when status in 200..299, do: resp
-  defp handle_download({:ok, %Req.Response{status: status, body: body}}),
-    do: {:error, "helm chart download failed status=#{status}: #{inspect(body)}"}
+  defp handle_download({:ok, %Req.Response{status: status}}),
+    do: {:error, "helm chart download failed status=#{status}"}
   defp handle_download(err), do: err
 
   defp check_url(["oci://" <> _ = url | _]), do: {:error, "invalid oci helm url: #{url}"}

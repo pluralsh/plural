@@ -4,7 +4,7 @@ defmodule Console.Repo.Migrations.AddPipelines do
   def change do
     create table(:pipelines, primary_key: false) do
       add :id,              :uuid, primary_key: true
-      add :name,            :string, nil: false
+      add :name,            :string
       add :write_policy_id, :uuid
       add :read_policy_id,  :uuid
 
@@ -13,7 +13,7 @@ defmodule Console.Repo.Migrations.AddPipelines do
 
     create table(:pipeline_stages, primary_key: false) do
       add :id,                 :uuid, primary_key: true
-      add :name,               :string, nil: false
+      add :name,               :string
       add :pipeline_id,        references(:pipelines, type: :uuid, on_delete: :delete_all)
       add :cursor,             :uuid
       add :last_deployment_at, :utc_datetime_usec

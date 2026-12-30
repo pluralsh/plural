@@ -48,7 +48,9 @@ defmodule Console.OIDC.ProviderConfiguration do
   defp normalize({:error, _} = err), do: err
   defp normalize(err), do: {:error, err}
 
-  defp key(issuer), do: {:oidc_provider_config, issuer}
+  # the cache is shared by every pod, and we store oidcc's own structs in it.  Their fields can change between
+  # releases, so pods on different versions during a rolling upgrade must not read each other's entries.
+  defp key(issuer), do: {:oidc_provider_config, Application.spec(:oidcc, :vsn), issuer}
 
   defp ttl(conf_exp, jwks_exp) do
     min(conf_exp, jwks_exp)

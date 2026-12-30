@@ -17,7 +17,7 @@ defmodule ConsoleWeb.OpenAPI.SCM.ConnectionController do
     responses: [ok: OpenAPI.SCM.Connection]
   def show(conn, %{"id" => id}) do
     Git.get_scm_connection!(id)
-    |> then(&{:ok, &1})
+    |> in_scope(conn)
     |> successful(conn, OpenAPI.SCM.Connection)
   end
 
@@ -32,6 +32,7 @@ defmodule ConsoleWeb.OpenAPI.SCM.ConnectionController do
     responses: [ok: OpenAPI.SCM.Connection.List]
   def index(conn, _params) do
     ScmConnection.ordered()
+    |> in_scope(conn)
     |> paginate(conn, OpenAPI.SCM.Connection)
   end
 

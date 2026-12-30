@@ -25,6 +25,9 @@ defmodule Console.Services.Users do
 
   @ttl :timer.minutes(30)
 
+  # what someone can set on their own account when accepting an invite, their email comes from the invite itself
+  @signup_attrs ~w(name password homepage email_settings signing_private_key)a
+
   @type error :: Console.error
   @type user_resp :: {:ok, User.t} | error
   @type group_resp :: {:ok, Group.t} | error
@@ -68,8 +71,18 @@ defmodule Console.Services.Users do
         _ -> nil
       end
     end, ttl: @ttl, negative_ttl: :timer.minutes(1))
+    |> unexpired()
   end
   def get_by_token(_), do: nil
+
+  # checked on every read rather than in the query, a cached token can expire before its cache entry does
+  defp unexpired(%User{token: %AccessToken{} = token} = user) do
+    case AccessToken.expired?(token) do
+      true -> nil
+      false -> user
+    end
+  end
+  defp unexpired(user), do: user
 
   def get_by_bootstrap_token(token) when is_binary(token) do
     Console.Cache.fetch_or_store(Console.Cache, {:bootstrap, TokenHash.cache_key(token)}, fn ->
@@ -456,11 +469,8 @@ defmodule Console.Services.Users do
     end)
     |> add_operation(:wipe, fn %{sa: sa} ->
       case refresh do
-        true ->
-          AccessToken.for_user(sa.id)
-          |> Repo.delete_all()
-          |> ok()
-        _ -> {:ok, []}
+        true -> wipe_tokens(AccessToken.for_user(sa.id))
+        _ -> {:ok, 0}
       end
     end)
     |> add_operation(:token, fn %{sa: sa} -> create_api_access_token(args, sa) end)
@@ -495,7 +505,9 @@ defmodule Console.Services.Users do
   """
   @spec introspect_access_token(binary, User.t) :: token_resp
   def introspect_access_token(token, %User{id: id} = user) do
-    Repo.one(AccessToken.by_token(token))
+    AccessToken.by_token(token)
+    |> AccessToken.unexpired()
+    |> Repo.one()
     |> Repo.preload([:user])
     |> case do
       %AccessToken{user: %User{id: ^id}} = token -> {:ok, token}
@@ -760,7 +772,7 @@ defmodule Console.Services.Users do
   @spec create_user(map, binary | Invite.t) :: user_resp
   def create_user(attrs, %Invite{email: email}) do
     with :ok <- password_login_allowed(),
-      do: Map.put(attrs, :email, email) |> create_user()
+      do: Map.take(attrs, @signup_attrs) |> Map.put(:email, email) |> create_user()
   end
   def create_user(attrs, invite_id) when is_binary(invite_id),
     do: create_user(attrs, get_invite!(invite_id))

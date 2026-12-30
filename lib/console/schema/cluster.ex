@@ -97,6 +97,8 @@ defmodule Console.Schema.Cluster do
     use Console.Schema.Base
     alias Console.Schema.{ClusterInsightComponent, User, WorkbenchJob}
 
+    # stored ones don't all have an id, which dataloader needs to load the user of anything with a primary key
+    @primary_key false
     embedded_schema do
       field :min_priority, ClusterInsightComponent.Priority, default: :high
       field :window,       :integer, default: 21_600

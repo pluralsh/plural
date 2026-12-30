@@ -17,7 +17,7 @@ defmodule ConsoleWeb.OpenAPI.CD.HelmRepositoryController do
     responses: [ok: OpenAPI.CD.HelmRepository]
   def show(conn, %{"id" => id}) do
     Git.get_helm_repository!(id)
-    |> then(&{:ok, &1})
+    |> in_scope(conn)
     |> successful(conn, OpenAPI.CD.HelmRepository)
   end
 
@@ -31,7 +31,7 @@ defmodule ConsoleWeb.OpenAPI.CD.HelmRepositoryController do
     responses: [ok: OpenAPI.CD.HelmRepository]
   def show_by_url(conn, %{"url" => url}) do
       Git.get_helm_repository_by_url!(url)
-      |> then(&{:ok, &1})
+      |> in_scope(conn)
       |> successful(conn, OpenAPI.CD.HelmRepository)
   end
 
@@ -51,6 +51,7 @@ defmodule ConsoleWeb.OpenAPI.CD.HelmRepositoryController do
 
     HelmRepository.ordered()
     |> apply_filters(query_params)
+    |> in_scope(conn)
     |> paginate(conn, OpenAPI.CD.HelmRepository)
   end
 

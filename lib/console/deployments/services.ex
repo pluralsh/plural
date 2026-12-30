@@ -598,6 +598,14 @@ defmodule Console.Deployments.Services do
   def accessible(_, _), do: {:error, "forbidden"}
 
   @doc """
+  Whether a k8s resource can be reached through a service: it's in the service's namespace, or is (or descends from)
+  one of its components
+  """
+  @spec scoped(Service.t, map) :: {:ok, map} | Console.error
+  def scoped(%Service{namespace: ns}, %{metadata: %{namespace: ns}} = resource) when is_binary(ns), do: {:ok, resource}
+  def scoped(%Service{} = svc, resource), do: accessible(svc, resource)
+
+  @doc """
   It will merge in new configuration for a service (and nothing else)
   """
   @spec merge_service(list, binary, User.t) :: service_resp

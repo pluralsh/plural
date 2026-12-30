@@ -14,6 +14,7 @@ defmodule ConsoleWeb.UserSocket do
       socket = assign(socket, :user_id, context.current_user.id)
       socket = assign(socket, :user, context.current_user)
       socket = assign(socket, :devbox_instance_id, from)
+      socket = assign(socket, :__absinthe_pipeline__, {Console.GraphQl.Limits, :pipeline})
       {:ok, Absinthe.Phoenix.Socket.put_options(socket, context: context)}
     else
       _ -> {:error, :unauthorized}

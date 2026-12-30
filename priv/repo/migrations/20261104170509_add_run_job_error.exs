@@ -3,7 +3,7 @@ defmodule Console.Repo.Migrations.AddRunJobError do
 
   def change do
     alter table(:sentinel_run_jobs) do
-      add :error, :string, limit: 2048
+      add :error, :string
     end
   end
 end

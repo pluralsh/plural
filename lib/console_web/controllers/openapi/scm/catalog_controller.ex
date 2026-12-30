@@ -53,6 +53,7 @@ defmodule ConsoleWeb.OpenAPI.SCM.CatalogController do
     Catalog.for_user(user)
     |> apply_filters(query_params)
     |> Catalog.ordered()
+    |> in_scope(conn)
     |> paginate(conn, OpenAPI.SCM.Catalog)
   end
 

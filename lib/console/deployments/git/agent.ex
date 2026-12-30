@@ -266,7 +266,10 @@ defmodule Console.Deployments.Git.Agent do
       do: git
   end
 
-  defp touch(pid, line), do: send(pid, {:touch, line})
+  # only once a line's last touch is stale, so frequent reads don't each leave a message in the agent's queue
+  defp touch(pid, line) do
+    if Cache.touch?(line), do: send(pid, {:touch, line})
+  end
 
   @doc false
   def rate_limited({_, pid} = key, fun) when is_function(fun, 0) and is_pid(pid) do

@@ -70,6 +70,7 @@ defmodule ConsoleWeb.OpenAPI.AI.SentinelController do
     Sentinel.ordered()
     |> Sentinel.for_user(user)
     |> apply_filters(query_params)
+    |> in_scope(conn)
     |> paginate(conn, OpenAPI.AI.Sentinel)
   end
 

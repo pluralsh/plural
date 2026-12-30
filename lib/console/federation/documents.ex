@@ -105,7 +105,7 @@ defmodule Console.Federation.Documents.Phase do
   @doc "The external websocket's pipeline, with this phase in it"
   def pipeline(schema, options) do
     schema
-    |> Absinthe.Pipeline.for_document(options)
+    |> Console.GraphQl.Limits.pipeline(options)
     |> Absinthe.Pipeline.insert_after(Absinthe.Phase.Init, {__MODULE__, options})
   end
 end

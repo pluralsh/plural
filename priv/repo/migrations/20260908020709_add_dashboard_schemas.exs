@@ -20,7 +20,7 @@ defmodule Console.Repo.Migrations.AddDashboardSchemas do
 
     alter table(:monitors) do
       add :modes,   :map
-      add :prompt,  :string, limit: 2048
+      add :prompt,  :string
       add :user_id, references(:watchman_users, type: :uuid)
     end
 

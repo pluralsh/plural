@@ -4,6 +4,7 @@ defmodule Console.GraphQl.Resolvers.Deployments.Cluster do
   alias Console.Cost.Pr
   alias Console.AI.Stream
   alias Console.Schema.{
+    BootstrapToken,
     User,
     Cluster,
     ClusterProvider,
@@ -83,8 +84,10 @@ defmodule Console.GraphQl.Resolvers.Deployments.Cluster do
   def token_exchange(%{token: "plrl:" <> token}, _) do
     with [id, token] <- String.split(token, ":"),
          {:ok, _} <- Uniq.UUID.parse(id),
-         %Cluster{} <- Clusters.get_cluster(id),
+         %Cluster{} = cluster <- Clusters.get_cluster(id),
          {:token, %User{} = user} <- {:token, Console.authed_user(token)},
+         {:token, :ok} <- {:token, within_scopes(user, cluster)},
+         {:token, :ok} <- {:token, not_bootstrap(user)},
          {:token, :ok} <- {:token, internal_only(user, token)} do
       {:ok, user}
     else
@@ -95,6 +98,20 @@ defmodule Console.GraphQl.Resolvers.Deployments.Cluster do
   end
 
   def token_exchange(_, _), do: {:error, "invalid token"}
+
+  # the kubernetes api knows nothing of scopes, so a scoped token needs one covering anything done to the cluster.  KAS
+  # requires the same of the jwts it validates itself.
+  defp within_scopes(%User{scopes: [_ | _] = scopes}, %Cluster{id: id}) do
+    case Console.Users.AccessTokens.scopes_match?(scopes, "cluster.write", id) do
+      true -> :ok
+      false -> :error
+    end
+  end
+  defp within_scopes(_, _), do: :ok
+
+  # bootstrap tokens only register clusters, see `Console.Deployments.BootstrapPolicies`
+  defp not_bootstrap(%User{bootstrap: %BootstrapToken{}}), do: :error
+  defp not_bootstrap(_), do: :ok
 
   # KAS asks this when it can't check a token itself.  The console's own user only gets in with a jwt the console minted
   # to reach the cluster itself, never with an access token or a federated credential's, which can't carry the claim.

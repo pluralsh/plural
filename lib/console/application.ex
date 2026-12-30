@@ -23,6 +23,7 @@ defmodule Console.Application do
       Console.MultilevelCache,
       Console.TestCache,
       Console.LocalCache,
+      Supervisor.child_spec({Task, &Console.Utils.RegistryGuard.privately_hosted?/0}, id: :hosting_lookup),
       {DNSCluster, query: Application.get_env(:console, :dns_cluster_query) || :ignore},
       {Task.Supervisor, name: Console.AI.TaskSupervisor},
       {Task.Supervisor, name: Console.Cron.TaskSupervisor},

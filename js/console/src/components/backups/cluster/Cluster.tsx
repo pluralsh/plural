@@ -7,7 +7,6 @@ import { ReactNode, Suspense, useMemo, useState } from 'react'
 import {
   CLUSTER_ABS_PATH,
   CLUSTER_BACKUPS_REL_PATH,
-  CLUSTER_RESTORES_REL_PATH,
   getBackupsClusterAbsPath,
 } from '../../../routes/backupRoutesConsts'
 import { PluralErrorBoundary } from '../../cd/PluralErrorBoundary'
@@ -40,10 +39,6 @@ export default function Cluster() {
       {
         path: `${getBackupsClusterAbsPath(clusterId)}/${CLUSTER_BACKUPS_REL_PATH}`,
         label: 'Backups',
-      },
-      {
-        path: `${getBackupsClusterAbsPath(clusterId)}/${CLUSTER_RESTORES_REL_PATH}`,
-        label: 'Restores',
       },
     ],
     [clusterId]

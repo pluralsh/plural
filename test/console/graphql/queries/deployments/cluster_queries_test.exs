@@ -141,6 +141,28 @@ defmodule Console.GraphQl.Deployments.ClusterQueriesTest do
       assert found["id"] == cluster.id
     end
 
+    test "it can list remediations and their users for the clusters page" do
+      query = File.read!("js/console/src/generated/persisted-queries/client.json")
+              |> Jason.decode!()
+              |> Map.get("operations")
+              |> Enum.find_value(fn {_, %{"body" => body}} -> if body =~ ~r/query Clusters\(/, do: body end)
+
+      provider = insert(:cluster_provider, cloud: "aws")
+      users = insert_list(2, :user)
+      clusters = for user <- [nil | users] do
+        cluster = insert(:cluster, provider: provider)
+        # without an id, as the migration which moved it off the cluster's columns stored them
+        remediation = Console.drop_nils(%{min_priority: "high", window: 21_600, max_jobs: 3, user_id: user && user.id})
+        Console.Repo.query!("UPDATE clusters SET remediation = $1 WHERE id = $2", [remediation, Ecto.UUID.dump!(cluster.id)])
+        {cluster.id, user && user.id}
+      end
+
+      {:ok, %{data: %{"clusters" => found}} = res} = run_query(query, %{"first" => 10}, %{current_user: admin_user()})
+
+      refute res[:errors]
+      assert Map.new(from_connection(found), & {&1["id"], &1["remediation"]["user"]["id"]}) == Map.new(clusters)
+    end
+
     test "it hides a remediation workbench the reader cannot access" do
       user = insert(:user)
       workbench = insert(:workbench, system_prompt: "secret prompt")
@@ -1036,6 +1058,38 @@ defmodule Console.GraphQl.Deployments.ClusterQueriesTest do
 
       for token <- [exchanged, forged, access.token] do
         assert {:ok, %{errors: [_ | _]}} = exchange(cluster, token)
+      end
+    end
+
+    test "bootstrap tokens can't be used against a cluster" do
+      token = insert(:bootstrap_token)
+      cluster = insert(:cluster, project: token.project)
+
+      assert {:ok, %{errors: [_ | _]}} = exchange(cluster, token.token)
+    end
+
+    test "scoped tokens need cluster.write on the cluster" do
+      user = insert(:user)
+      [cluster, other] = insert_list(2, :cluster)
+      jwt = fn scopes ->
+        {:ok, jwt, _} = Console.Guardian.encode_and_sign(user, %{"scopes" => scopes})
+        jwt
+      end
+
+      for token <- [
+        insert(:access_token, user: user, scopes: [%{api: "service.read"}]).token,
+        insert(:access_token, user: user, scopes: [%{api: "cluster.write", identifier: other.id}]).token,
+        jwt.(["cluster.read"])
+      ] do
+        assert {:ok, %{errors: [_ | _]}} = exchange(cluster, token)
+      end
+
+      for token <- [
+        insert(:access_token, user: user, scopes: [%{api: "cluster.write", identifier: cluster.id}]).token,
+        jwt.(["cluster.write"]),
+        jwt.([])
+      ] do
+        assert {:ok, %{data: %{"tokenExchange" => %{"id" => _}}}} = exchange(cluster, token)
       end
     end
 

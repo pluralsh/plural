@@ -5,7 +5,9 @@ defmodule Console.GraphQl.Resolvers.Deployments.Service do
   alias Console.Schema.{
     Service,
     Revision,
-    AgentSession
+    AgentSession,
+    ServiceContext,
+    ServiceImport
   }
 
   def resolve_service(%{cluster: _, name: _} = args, ctx) do
@@ -117,6 +119,31 @@ defmodule Console.GraphQl.Resolvers.Deployments.Service do
     with {:ok, _} <- allow(svc, actor(ctx), :secrets),
       do: {:ok, result}
   end
+
+  @doc """
+  Marks the contexts or imports of a service with whether their secrets can be read through it, as its configuration can.
+  Agents load these for each of their services on every poll, so it can't query anything for a cluster.
+  """
+  def mark_secrets(svc, [_ | _] = results, ctx) do
+    readable = match?({:ok, _}, allow(svc, actor(ctx), :secrets))
+    {:ok, Enum.map(results, & %{&1 | secrets_readable: readable})}
+  end
+  def mark_secrets(_, result, _), do: {:ok, result}
+
+  def context_secrets(%ServiceContext{secrets_readable: true} = context, _, _), do: {:ok, context_secrets(context)}
+  def context_secrets(%ServiceContext{} = context, _, ctx) do
+    case allow(context, actor(ctx), :write) do
+      {:ok, _} -> {:ok, context_secrets(context)}
+      _ -> {:ok, []}
+    end
+  end
+
+  defp context_secrets(%ServiceContext{secrets: secrets}),
+    do: Enum.map(secrets || [], & %{name: &1.name, value: ServiceContext.Secret.value(&1)})
+
+  def import_outputs(%ServiceImport{secrets_readable: true}, outputs, _), do: {:ok, outputs}
+  def import_outputs(_, outputs, _) when is_list(outputs), do: {:ok, Enum.reject(outputs, & &1.secret)}
+  def import_outputs(_, outputs, _), do: {:ok, outputs}
 
   def helm_values(%{parent: %Service{} = service} = helm, _, ctx) do
     case allow(service, actor(ctx), :secrets) do

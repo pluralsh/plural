@@ -94,6 +94,9 @@ defmodule Console.GraphQl.Resolvers.AI do
     {:ok, Chat.for_thread(thread.id)}
   end
 
+  # an mcp token carries no scopes, so it would be worth more than the token it's made with
+  def mcp_token(_, %{context: %{current_user: %{scopes: [_ | _]}}}),
+    do: {:error, "access tokens restricted by scopes can't create mcp tokens"}
   def mcp_token(_, %{context: %{current_user: user}}) do
     with {:ok, token, _} <- Console.Jwt.MCP.mint(user),
       do: {:ok, token}

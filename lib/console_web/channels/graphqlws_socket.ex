@@ -1,6 +1,7 @@
 defmodule ConsoleWeb.GraphqlWSSocket do
   use Absinthe.GraphqlWS.Socket,
-    schema: Console.GraphQl
+    schema: Console.GraphQl,
+    pipeline: {Console.GraphQl.Limits, :pipeline}
   alias Console.Schema.User
   alias Console.Services.Users
 

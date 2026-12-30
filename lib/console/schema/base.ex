@@ -111,12 +111,18 @@ defmodule Console.Schema.Base do
 
   def helm_url(cs, field) do
     validate_change(cs, field, fn
-      ^field, "http" <> _ -> []
+      ^field, "http" <> _ = url -> helm_repo_url(field, url)
       ^field, "oci" <> _ -> []
       _, _ -> [{field, "invalid helm url, must have a scheme of http://, https:// or oci://"}]
     end)
   end
 
+  defp helm_repo_url(field, url) do
+    case Console.Helm.Utils.repo_url(url) do
+      :ok -> []
+      {:error, err} -> [{field, err}]
+    end
+  end
 
   @doc """
   `:binary_id` casts accept any string and only fail when dumped on insert, so

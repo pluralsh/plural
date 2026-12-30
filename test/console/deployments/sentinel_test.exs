@@ -408,6 +408,17 @@ defmodule Console.Deployments.SentinelTest do
   end
 
   describe "#update_sentinel_job/3" do
+    test "it can save errors up to the maximum length" do
+      cluster = insert(:cluster)
+      job = insert(:sentinel_run_job, cluster: cluster, status: :running)
+
+      error = String.duplicate("e", 2048)
+      {:ok, updated} = Sentinels.update_sentinel_job(%{status: :failed, error: error}, job.id, cluster)
+      assert refetch(updated).error == error
+
+      {:error, _} = Sentinels.update_sentinel_job(%{error: error <> "e"}, job.id, cluster)
+    end
+
     test "clusters can update their own run jobs" do
       cluster = insert(:cluster)
       job = insert(:sentinel_run_job, cluster: cluster)

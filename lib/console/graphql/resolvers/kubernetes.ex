@@ -5,7 +5,8 @@ defmodule Console.GraphQl.Resolvers.Kubernetes do
   alias Kazan.Apis.Networking.V1, as: Networking
   alias Kazan.Apis.Batch.V1, as: BatchV1
   alias Kazan.Models.Apimachinery.Meta.V1.{LabelSelector, LabelSelectorRequirement}
-  alias Console.Deployments.Clusters
+  alias Console.Deployments.{Clusters, Services}
+  alias Console.Schema.Service
 
   def list_applications(_, _) do
     case Client.list_applications() do
@@ -139,7 +140,12 @@ defmodule Console.GraphQl.Resolvers.Kubernetes do
       do: {:ok, node}
   end
 
-  def delete_pod(%{namespace: namespace, name: name}, _) do
+  def delete_pod(%{namespace: namespace, name: name} = args, ctx) do
+    with {:ok, _} <- service_scoped(ctx, &resolve_pod(args, &1)),
+      do: do_delete_pod(namespace, name)
+  end
+
+  defp do_delete_pod(namespace, name) do
     %Kazan.Request{
       method: "delete",
       path: "/api/v1/namespaces/#{Console.namespace(namespace)}/pods/#{name}",
@@ -149,7 +155,12 @@ defmodule Console.GraphQl.Resolvers.Kubernetes do
     |> Kube.Utils.run()
   end
 
-  def delete_job(%{namespace: namespace, name: name}, _) do
+  def delete_job(%{namespace: namespace, name: name} = args, ctx) do
+    with {:ok, _} <- service_scoped(ctx, &resolve_job(args, &1)),
+      do: do_delete_job(namespace, name)
+  end
+
+  defp do_delete_job(namespace, name) do
     %Kazan.Request{
       method: "delete",
       path: "/apis/batch/v1/namespaces/#{Console.namespace(namespace)}/jobs/#{name}",
@@ -158,6 +169,13 @@ defmodule Console.GraphQl.Resolvers.Kubernetes do
     }
     |> Kube.Utils.run()
   end
+
+  # a service only reaches its own namespace and the resources it owns, so look the resource up before deleting it
+  defp service_scoped(%{context: %{service: %Service{} = svc}} = ctx, fetch) do
+    with {:ok, resource} <- fetch.(ctx),
+      do: Services.scoped(svc, resource)
+  end
+  defp service_scoped(_, _), do: {:error, "forbidden"}
 
   def delete_certificate(%{namespace: ns, name: name}, _) do
     with {:ok, _} <- Client.delete_certificate(ns, name),
@@ -251,7 +269,7 @@ defmodule Console.GraphQl.Resolvers.Kubernetes do
     end
   end
 
-  def raw_resource(%{version: v, kind: k, name: n} = args, %{context: %{service: svc, cluster: cluster}}) do
+  def raw_resource(%{version: v, kind: k, name: n} = args, %{context: %{service: svc, kube_cluster: cluster}}) do
     kind = get_kind(cluster, args[:group], v, k)
     path = Kube.Client.Base.path(args[:group], v, kind, args[:namespace], n)
     with {:ok, res} <- Kube.Client.raw(path),

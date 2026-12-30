@@ -54,6 +54,7 @@ defmodule ConsoleWeb.OpenAPI.AI.AgentRunController do
     runs = AgentRun.ordered()
            |> AgentRun.for_user(user.id)
            |> apply_filters(query_params)
+           |> in_scope(conn)
            |> Repo.paginate(pagination(conn))
            |> Repo.preload(:devbox_instance)
            |> Enum.map(&Console.Devboxes.visible_run_binding(&1, user))

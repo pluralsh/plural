@@ -126,6 +126,7 @@ export function DevboxSlideMenu({
       {actions.map((a) => (
         <ListBoxItem
           key={a.key}
+          size="small"
           role="menuitem"
           tabIndex={-1}
           aria-disabled={a.disabled || undefined}

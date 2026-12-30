@@ -9,7 +9,6 @@ export const CLUSTER_PARAM_CLUSTER = ':clusterId'
 export const CLUSTER_ABS_PATH = getBackupsClusterAbsPath(CLUSTER_PARAM_CLUSTER)
 
 export const CLUSTER_BACKUPS_REL_PATH = 'backups'
-export const CLUSTER_RESTORES_REL_PATH = 'restores'
 
 export const CLUSTER_BACKUPS_DEFAULT_REL_PATH = CLUSTER_BACKUPS_REL_PATH
 

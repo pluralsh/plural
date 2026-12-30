@@ -29,6 +29,7 @@ defmodule ConsoleWeb.OpenAPI.AI.AgentSessionController do
 
     AgentSession.for_user(user.id)
     |> Repo.get!(id)
+    |> in_scope(conn)
     |> successful(conn, OpenAPI.AI.AgentSession)
   end
 
@@ -50,6 +51,7 @@ defmodule ConsoleWeb.OpenAPI.AI.AgentSessionController do
     AgentSession.for_user(user.id)
     |> AgentSession.agent()
     |> AgentSession.ordered()
+    |> in_scope(conn)
     |> paginate(conn, OpenAPI.AI.AgentSession)
   end
 

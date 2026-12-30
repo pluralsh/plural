@@ -19,7 +19,7 @@ import UserInvite from './UserInvite'
 import { UserGroupsExpand, usersCols } from './UsersColumns'
 
 export function UsersList() {
-  const { configuration } = useLogin()
+  const { configuration, me } = useLogin()
   const [q, setQ] = useState('')
   const throttledQ = useThrottle(q, 300)
 
@@ -63,10 +63,10 @@ export function UsersList() {
             message: !throttledQ
               ? "Looks like you don't have any users yet."
               : `No users found for ${throttledQ}`,
-            // invites are only available when not using login with Plural.
-            children: configuration && !configuration?.pluralLogin && (
-              <UserInvite />
-            ),
+            // invites are only available to admins, when not using login with Plural.
+            children: !!me?.roles?.admin &&
+              configuration &&
+              !configuration?.pluralLogin && <UserInvite />,
           }}
         />
       )}

@@ -68,6 +68,9 @@ defmodule Console.GraphQl.Deployments.OAuth do
   object :oauth_mutations do
     field :create_oidc_provider, :oidc_provider do
       middleware Authenticated
+      middleware Scope,
+        resource: :settings,
+        action: :write
       middleware AdminRequired
       arg :type,       non_null(:oidc_provider_type)
       arg :attributes, non_null(:oidc_provider_attributes)
@@ -77,6 +80,9 @@ defmodule Console.GraphQl.Deployments.OAuth do
 
     field :update_oidc_provider, :oidc_provider do
       middleware Authenticated
+      middleware Scope,
+        resource: :settings,
+        action: :write
       middleware AdminRequired
       arg :type,       non_null(:oidc_provider_type)
       arg :id,         non_null(:id)
@@ -87,6 +93,9 @@ defmodule Console.GraphQl.Deployments.OAuth do
 
     field :delete_oidc_provider, :oidc_provider do
       middleware Authenticated
+      middleware Scope,
+        resource: :settings,
+        action: :write
       middleware AdminRequired
       arg :type,       non_null(:oidc_provider_type)
       arg :id,         non_null(:id)

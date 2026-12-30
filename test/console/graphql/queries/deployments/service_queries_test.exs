@@ -694,6 +694,93 @@ defmodule Console.GraphQl.Deployments.ServiceQueriesTest do
     end
   end
 
+  describe "secrets read through a service" do
+    setup do
+      user = insert(:user)
+      cluster = insert(:cluster)
+      service = insert(:service, cluster: cluster, read_bindings: [%{user_id: user.id}])
+      stack = insert(:stack)
+      Console.Repo.insert!(%Console.Schema.StackOutput{stack_id: stack.id, name: "public", value: "public-value", secret: false})
+      Console.Repo.insert!(%Console.Schema.StackOutput{stack_id: stack.id, name: "private", value: "hidden-output", secret: true})
+      context = insert(:service_context, secrets: [%{name: "key", value: "hidden-secret"}])
+      Console.Repo.insert!(%Console.Schema.ServiceContextBinding{service_id: service.id, context_id: context.id})
+      Console.Repo.insert!(%Console.Schema.ServiceImport{service_id: service.id, stack_id: stack.id})
+
+      [user: user, cluster: cluster, service: service, stack: stack]
+    end
+
+    @through_service """
+      query Service($id: ID!) {
+        serviceDeployment(id: $id) {
+          contexts { name secrets { name value } }
+          imports { outputs { name value } }
+        }
+      }
+    """
+
+    test "readers get everything but the secrets", %{user: user, service: service} do
+      {:ok, %{data: %{"serviceDeployment" => found}}} = run_query(@through_service, %{"id" => service.id}, %{current_user: user})
+
+      assert [%{"secrets" => []}] = found["contexts"]
+      assert [%{"outputs" => [%{"name" => "public", "value" => "public-value"}]}] = found["imports"]
+    end
+
+    test "writers and the service's own cluster get them", %{cluster: cluster, service: service} do
+      for ctx <- [%{current_user: admin_user()}, %{cluster: cluster}] do
+        {:ok, %{data: %{"serviceDeployment" => found}}} = run_query(@through_service, %{"id" => service.id}, ctx)
+
+        assert [%{"secrets" => [%{"name" => "key", "value" => "hidden-secret"}]}] = found["contexts"]
+        assert [%{"outputs" => outputs}] = found["imports"]
+        assert Enum.any?(outputs, & &1["value"] == "hidden-output")
+      end
+    end
+  end
+
+  describe "the agent's service queries" do
+    @agent_queries "go/client/generated/persisted-queries/queries.json"
+                   |> File.read!()
+                   |> Jason.decode!()
+                   |> Map.get("operations")
+                   |> Map.values()
+
+    test "the number of database queries doesn't grow with the services, contexts or imports of a cluster" do
+      query = Enum.find(@agent_queries, & &1 =~ "query PagedClusterServicesForAgent")
+      [few, many] = for size <- [2, 10] do
+        cluster = insert(:cluster)
+        for _ <- 1..size, do: agent_service(cluster, size)
+
+        {found, queries} = track_queries(fn ->
+          {:ok, %{data: %{"pagedClusterServices" => found}} = res} = run_query(query, %{"first" => 100}, %{cluster: cluster})
+          refute res[:errors]
+          from_connection(found)
+        end)
+
+        assert length(found) == size
+        for svc <- found do
+          assert length(svc["contexts"]) == size
+          assert length(svc["imports"]) == size
+          assert Enum.all?(svc["imports"], & [%{"value" => "hidden-output", "secret" => true}] = &1["outputs"])
+        end
+
+        length(queries)
+      end
+
+      assert few > 0
+      assert many == few
+    end
+
+    defp agent_service(cluster, size) do
+      service = insert(:service, cluster: cluster)
+      for _ <- 1..size do
+        context = insert(:service_context, secrets: [%{name: "key", value: "hidden-secret"}])
+        Console.Repo.insert!(%Console.Schema.ServiceContextBinding{service_id: service.id, context_id: context.id})
+        stack = insert(:stack)
+        Console.Repo.insert!(%Console.Schema.StackOutput{stack_id: stack.id, name: "private", value: "hidden-output", secret: true})
+        Console.Repo.insert!(%Console.Schema.ServiceImport{service_id: service.id, stack_id: stack.id})
+      end
+    end
+  end
+
   describe "requestManifests" do
     test "admins can request manifests" do
       service = insert(:service)

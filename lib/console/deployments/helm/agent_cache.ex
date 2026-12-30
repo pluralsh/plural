@@ -54,6 +54,7 @@ defmodule Console.Deployments.Helm.AgentCache do
     Tracing.span("helm.index", %{"helm.repository.url" => Tracing.sanitize_url(repo.url)}, fn ->
       case Client.index(client, prev) do
         {:ok, idx} -> {:ok, sweep(%{cache | index: idx}, changed?(prev, idx))}
+        {:error, {:invalid_url, err}} -> {:error, err}
         _ -> {:error, "could not fetch index"}
       end
     end)
@@ -100,11 +101,13 @@ defmodule Console.Deployments.Helm.AgentCache do
       "helm.chart" => chart,
       "helm.version" => vsn
     }, fn ->
-      path = Path.join(cache.dir, "#{chart}.#{vsn}.tgz")
+      # charts and versions are user input, so files are named by their hash to always stay within the dir
+      name = Console.sha("#{chart}:#{vsn}")
+      path = Path.join(cache.dir, "#{name}.tgz")
       # scratch files go in the cache's own dir, not Briefly.create!(): Briefly tracks each file until its creating
       # process exits, and this runs in the long-lived agent, so every download would leave an entry (and, when the
       # chart was already cached, the file) behind for the agent's lifetime
-      scratch = Path.join(cache.dir, "#{chart}.#{vsn}.#{System.unique_integer([:positive])}")
+      scratch = Path.join(cache.dir, "#{name}.#{System.unique_integer([:positive])}")
       tmp = scratch <> ".download"
       cleaned = scratch <> ".cleaned"
       try do

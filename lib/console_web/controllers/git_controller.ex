@@ -73,7 +73,6 @@ defmodule ConsoleWeb.GitController do
   def digest(conn, %{"id" => service_id}) do
     with %Cluster{} = cluster <- ConsoleWeb.Plugs.Token.get_cluster(conn),
          {:ok, svc} <- Services.authorized(service_id, cluster),
-         svc <- Console.Repo.preload(svc, [:revision]),
          {{:ok, sha}, _} <- {fetch_digest(svc), svc} do
       send_resp(conn, 200, sha)
     else
@@ -119,12 +118,6 @@ defmodule ConsoleWeb.GitController do
     end
   end
 
-  defp svc_tarball(%Service{} = svc) do
-    with {:ok, sha} <- Services.digest(svc),
-         {:ok, f} <- Services.tarstream(svc),
-      do: {:ok, f, sha}
-  end
-
   defp fetch_digest(%Service{name: "deploy-operator", git: %Service.Git{ref: @agent_ref}}),
     do: {:ok, agent_chart_digest()}
   defp fetch_digest(%Service{} = svc), do: Services.digest(svc)
@@ -139,7 +132,7 @@ defmodule ConsoleWeb.GitController do
     do: {:ok, Settings.agent_service_chart(), agent_chart_digest()}
   defp fetch_tarball(params, svc) do
     with {:ok, sha} <- get_digest(params, svc),
-      do: FileServer.fetch_with_sha(sha, fn -> svc_tarball(svc) end)
+      do: FileServer.fetch_with_sha(sha, fn -> Services.digest(svc) end, fn -> Services.tarstream(svc) end)
   end
 
   @decorate cacheable(

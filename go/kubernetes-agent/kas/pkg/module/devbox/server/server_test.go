@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"net/http"
 	"testing"
 	"time"
 
@@ -353,4 +354,19 @@ func TestStreamsParsePath(t *testing.T) {
 			assert.Equal(t, tc.suffix, suffix, tc.path)
 		}
 	}
+}
+
+func TestMergeStreamHeaders(t *testing.T) {
+	inbound := http.Header{}
+	mergeStreamHeaders(http.Header{
+		"Content-Type":            {"text/html"},
+		"set-cookie":              {"_console_key=stolen"},
+		"Clear-Site-Data":         {"*"},
+		"Content-Security-Policy": {"default-src 'self'"},
+	}, inbound)
+
+	assert.Equal(t, http.Header{
+		"Content-Type":            {"text/html"},
+		"Content-Security-Policy": {"default-src 'self'", streamSandboxPolicy},
+	}, inbound)
 }

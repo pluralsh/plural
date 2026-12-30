@@ -109,7 +109,7 @@ defmodule Console.Deployments.Git.Discovery do
   def start_and_run(%GitRepository{} = repo, :identity),
     do: start_and_run(repo, & {:ok, &1})
   def start_and_run(%GitRepository{id: id}, fun) when is_function(fun, 1) do
-    case Supervisor.start_child(id) do
+    case Supervisor.ensure_child(id) do
       {:ok, pid} -> fun.(pid)
       {:error, {:already_started, pid}} -> fun.(pid)
       err -> err

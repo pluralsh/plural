@@ -62,12 +62,16 @@ defmodule Console.Deployments.Local.Server do
     end
   end
 
-  @spec fetch_with_sha(binary, function) :: {:ok, SmartFile.t, binary} | error
-  def fetch_with_sha(digest, reader) when is_function(reader, 0) do
+  @doc """
+  Like `fetch/2`, for when `digest` comes from the client, so can be made up or out of date.  It's only used to find a
+  cached file: on a miss `current` answers the actual digest, which is looked up in turn and what `reader` is stored under.
+  """
+  @spec fetch_with_sha(binary, (-> {:ok, binary} | error), function) :: {:ok, SmartFile.t, binary} | error
+  def fetch_with_sha(digest, current, reader) when is_function(current, 0) and is_function(reader, 0) do
     with nil <- Cache.find(@table_name, digest),
-         {:ok, f, sha} <- reader.(),
-         {:ok, sf} <- GenServer.call(__MODULE__, {:proxy, digest, f}, @timeout) do
-      {:ok, sf, sha}
+         {:ok, sha} <- current.(),
+         {:ok, f} <- fetch(sha, reader) do
+      {:ok, f, sha}
     else
       %Cache.Line{file: fname} -> {:ok, SmartFile.new(fname), digest}
       err -> err

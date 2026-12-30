@@ -84,6 +84,12 @@ func (c *ConnectionPool) setup(connection, provider string) error {
 		-- Grant usage on the foreign data wrapper. Server and table access are
 		-- granted after the admin connection has configured the provider.
 		GRANT USAGE ON FOREIGN DATA WRAPPER %[3]s TO %[1]s;
+
+		-- Foreign server options hold the provider credentials and are readable by
+		-- every role by default. Wrappers read them without needing these grants.
+		REVOKE ALL ON pg_catalog.pg_foreign_server FROM PUBLIC;
+		REVOKE ALL ON information_schema._pg_foreign_servers FROM PUBLIC;
+		REVOKE ALL ON information_schema.foreign_server_options FROM PUBLIC;
 	`, pq.QuoteIdentifier(connection), pq.QuoteLiteral(connection), pq.QuoteIdentifier("steampipe_postgres_"+provider), pq.QuoteIdentifier(args.DatabaseName()))
 
 	_, err := c.admin.Exec(query)

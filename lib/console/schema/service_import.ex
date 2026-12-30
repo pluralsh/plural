@@ -6,6 +6,9 @@ defmodule Console.Schema.ServiceImport do
     belongs_to :service, Service
     belongs_to :stack,   Stack
 
+    # set when it's read through a service whose secrets the reader can see
+    field :secrets_readable, :boolean, virtual: true, default: false
+
     has_many :outputs, through: [:stack, :output]
 
     timestamps()

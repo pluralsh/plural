@@ -45,6 +45,7 @@ defmodule ConsoleWeb.OpenAPI.ProjectController do
     user = Console.Guardian.Plug.current_resource(conn)
     Project.for_user(user)
     |> Project.ordered()
+    |> in_scope(conn)
     |> paginate(conn, OpenAPI.Project)
   end
 end

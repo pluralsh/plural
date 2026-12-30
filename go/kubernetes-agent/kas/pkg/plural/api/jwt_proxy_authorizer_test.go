@@ -115,6 +115,24 @@ func TestJWTProxyAuthorizerTokenTypesAndJITGroups(t *testing.T) {
 			rejected:  true,
 		},
 		{
+			name:      "a jwt whose scopes don't cover writing to clusters",
+			claims:    claims(TokenTypeAccess, jwt.MapClaims{"scopes": []string{"cluster.read", "service.write"}}),
+			clusterId: testClusterID,
+			rejected:  true,
+		},
+		{
+			name:      "a jwt whose scopes cover writing to clusters",
+			claims:    claims(TokenTypeAccess, jwt.MapClaims{"scopes": []string{ClusterWriteScope}, "groups": []string{"devs"}}),
+			clusterId: testClusterID,
+			groups:    []string{"devs"},
+		},
+		{
+			name:      "a jwt with empty scopes isn't restricted",
+			claims:    claims(TokenTypeAccess, jwt.MapClaims{"scopes": []string{}, "groups": []string{"devs"}}),
+			clusterId: testClusterID,
+			groups:    []string{"devs"},
+		},
+		{
 			name:      "the type is matched exactly",
 			claims:    claims("JIT", jwt.MapClaims{ClusterClaim: testClusterID}),
 			clusterId: testClusterID,

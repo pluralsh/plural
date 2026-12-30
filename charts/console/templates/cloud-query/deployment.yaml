@@ -48,6 +48,8 @@ spec:
       - name: cloud-query-db
         image: "{{ .Values.cloudQuery.database.image.repository }}:{{ .Values.cloudQuery.database.image.tag | default (printf "v%s" .Chart.AppVersion) }}"
         imagePullPolicy: {{ .Values.cloudQuery.database.image.pullPolicy }}
+        # only the cloud-query container in this pod uses the database, so it isn't exposed on the pod's ip
+        args: ["postgres", "-c", "listen_addresses=localhost"]
         env:
         - name: POSTGRES_PASSWORD
           valueFrom:

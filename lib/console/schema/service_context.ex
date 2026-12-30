@@ -60,6 +60,8 @@ defmodule Console.Schema.ServiceContext do
   schema "service_contexts" do
     field :name,          :string
     field :configuration, :map
+    # set when it's read through a service whose secrets the reader can see
+    field :secrets_readable, :boolean, virtual: true, default: false
 
     embeds_many :secrets, Secret, on_replace: :delete
 

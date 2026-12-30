@@ -50,7 +50,6 @@ defmodule Console.OCI.Manifest do
 
   def build(%{"layers" => layers} = man) when is_list(layers), do: {:ok, __MODULE__.V1.build(man)}
   def build(%{"manifests" => [_ | _]} = man), do: {:ok, __MODULE__.List.build(man)}
-  def build(%{"mediaType" => media_type}), do: {:error, "unsupported OCI manifest type: #{media_type}"}
   def build(_), do: {:error, "unsupported OCI manifest response"}
 end
 

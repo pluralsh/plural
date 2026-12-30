@@ -1503,17 +1503,6 @@ export const ClusterBackupFragmentDoc = /*#__PURE__*/ gql`
   updatedAt
 }
     ${ClusterBasicFragmentDoc}` as unknown as DocumentNode<Types.ClusterBackupFragment, unknown>;
-export const ClusterRestoreFragmentDoc = /*#__PURE__*/ gql`
-    fragment ClusterRestore on ClusterRestore {
-  id
-  status
-  backup {
-    ...ClusterBackup
-  }
-  insertedAt
-  updatedAt
-}
-    ${ClusterBackupFragmentDoc}` as unknown as DocumentNode<Types.ClusterRestoreFragment, unknown>;
 export const CatalogFragmentDoc = /*#__PURE__*/ gql`
     fragment Catalog on Catalog {
   id
@@ -8708,27 +8697,6 @@ export const ClusterBackupsDocument = /*#__PURE__*/ gql`
 }
     ${PageInfoFragmentDoc}
 ${ClusterBackupFragmentDoc}` as unknown as DocumentNode<Types.ClusterBackupsQuery, Types.ClusterBackupsQueryVariables>;
-export const ClusterRestoresDocument = /*#__PURE__*/ gql`
-    query ClusterRestores($after: String, $first: Int = 100, $before: String, $last: Int, $clusterId: ID!) {
-  clusterRestores(
-    last: $last
-    first: $first
-    before: $before
-    after: $after
-    clusterId: $clusterId
-  ) {
-    pageInfo {
-      ...PageInfo
-    }
-    edges {
-      node {
-        ...ClusterRestore
-      }
-    }
-  }
-}
-    ${PageInfoFragmentDoc}
-${ClusterRestoreFragmentDoc}` as unknown as DocumentNode<Types.ClusterRestoresQuery, Types.ClusterRestoresQueryVariables>;
 export const CreateObjectStoreDocument = /*#__PURE__*/ gql`
     mutation CreateObjectStore($attributes: ObjectStoreAttributes!) {
   createObjectStore(attributes: $attributes) {
@@ -8764,13 +8732,6 @@ export const DelinkBackupsDocument = /*#__PURE__*/ gql`
   }
 }
     ${ClusterTinyFragmentDoc}` as unknown as DocumentNode<Types.DelinkBackupsMutation, Types.DelinkBackupsMutationVariables>;
-export const CreateClusterRestoreDocument = /*#__PURE__*/ gql`
-    mutation CreateClusterRestore($backupId: ID!) {
-  createClusterRestore(backupId: $backupId) {
-    ...ClusterRestore
-  }
-}
-    ${ClusterRestoreFragmentDoc}` as unknown as DocumentNode<Types.CreateClusterRestoreMutation, Types.CreateClusterRestoreMutationVariables>;
 export const CatalogsDocument = /*#__PURE__*/ gql`
     query Catalogs($after: String, $before: String, $first: Int, $last: Int) {
   catalogs(after: $after, before: $before, first: $first, last: $last) {
@@ -9142,32 +9103,6 @@ export const ServiceDeploymentComponentMetricsDocument = /*#__PURE__*/ gql`
   }
 }
     ${ComponentMetricsFragmentFragmentDoc}` as unknown as DocumentNode<Types.ServiceDeploymentComponentMetricsQuery, Types.ServiceDeploymentComponentMetricsQueryVariables>;
-export const UsageDocument = /*#__PURE__*/ gql`
-    query Usage($cpu: String!, $mem: String!, $podCpu: String!, $podMem: String!, $step: String!, $offset: Int!, $clusterId: ID) {
-  cpu: metric(clusterId: $clusterId, query: $cpu, offset: $offset, step: $step) {
-    ...MetricResponse
-  }
-  mem: metric(clusterId: $clusterId, query: $mem, offset: $offset, step: $step) {
-    ...MetricResponse
-  }
-  podCpu: metric(
-    clusterId: $clusterId
-    query: $podCpu
-    offset: $offset
-    step: $step
-  ) {
-    ...MetricResponse
-  }
-  podMem: metric(
-    clusterId: $clusterId
-    query: $podMem
-    offset: $offset
-    step: $step
-  ) {
-    ...MetricResponse
-  }
-}
-    ${MetricResponseFragmentDoc}` as unknown as DocumentNode<Types.UsageQuery, Types.UsageQueryVariables>;
 export const ServiceTarballDocument = /*#__PURE__*/ gql`
     query ServiceTarball($id: ID!) {
   serviceTarball(id: $id) {

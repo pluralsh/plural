@@ -39,6 +39,16 @@ defmodule Console.Deployments.Pr.GitTest do
     }
   end
 
+  describe "clone_branch/3" do
+    test "it never sends credentials to another host" do
+      for conn <- [github_conn(), gitlab_conn(base_url: "https://gitlab.example.com")],
+          url <- ["https://evil.example.com/org/repo.git", "https://github.com@evil.example.com/org/repo", "https://github.com.evil.example.com/a/b"] do
+        assert {:error, "repository" <> _} = Git.clone_branch(conn, url, "main")
+        assert {:error, "repository" <> _} = Git.setup(conn, url, "branch")
+      end
+    end
+  end
+
   describe "repository HTTPS origins" do
     test "preserves enterprise ports, IPv6 and path case across clone URL forms" do
       assert Git.repository_key("https://[::1]:8443/Org/Repo.git/") == "[::1]:8443/Org/Repo"

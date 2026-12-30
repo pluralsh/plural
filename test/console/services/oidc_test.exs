@@ -153,14 +153,14 @@ defmodule Console.Services.OIDCTest do
     test "it will accept an OIDC consent request" do
       me = self()
       user = insert(:user, roles: %{admin: true})
-      provider = insert(:oidc_provider)
+      provider = insert(:oidc_provider, bindings: [%{user_id: user.id}])
       expect(Req, :put, fn _, opts ->
         send(me, {:body, Jason.decode!(opts[:body])})
         {:ok, %{status: 200, body: Jason.encode!(%{redirect_to: "example.com"})}}
       end)
 
       expect(Req, :get, fn _, _ ->
-        {:ok, %{status: 200, body: Jason.encode!(%{client: %{client_id: provider.client_id}})}}
+        {:ok, %{status: 200, body: Jason.encode!(%{subject: user.id, client: %{client_id: provider.client_id}})}}
       end)
 
       {:ok, %{redirect_to: _}} = OIDC.consent("challenge", "profile", user)
@@ -168,6 +168,32 @@ defmodule Console.Services.OIDCTest do
       assert_receive {:body, %{
         "session" => %{"id_token" => %{"groups" => _, "name" => _, "profile" => _, "admin" => true}}
       }}
+    end
+
+    test "only the user who logged in can consent" do
+      user = insert(:user)
+      other = insert(:user)
+      provider = insert(:oidc_provider, bindings: [%{user_id: user.id}, %{user_id: other.id}])
+      expect(Req, :get, fn _, _ ->
+        {:ok, %{status: 200, body: Jason.encode!(%{subject: other.id, client: %{client_id: provider.client_id}})}}
+      end)
+      reject(&Req.put/2)
+
+      {:error, _} = OIDC.consent("challenge", ["profile"], user)
+    end
+
+    test "it rejects users the provider isn't bound to" do
+      user = insert(:user)
+      provider = insert(:oidc_provider)
+      expect(Req, :get, fn _, _ ->
+        {:ok, %{status: 200, body: Jason.encode!(%{subject: user.id, client: %{client_id: provider.client_id}})}}
+      end)
+      expect(Req, :put, fn url, _ ->
+        assert url =~ "/consent/reject?"
+        {:ok, %{status: 200, body: Jason.encode!(%{redirect_to: "example.com"})}}
+      end)
+
+      {:ok, %{redirect_to: _}} = OIDC.consent("challenge", ["profile"], user)
     end
   end
 end

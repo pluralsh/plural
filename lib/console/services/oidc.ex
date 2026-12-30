@@ -143,9 +143,19 @@ defmodule Console.Services.OIDC do
   @spec consent(binary, [binary], User.t) :: oauth_resp
   def consent(challenge, scopes \\ ["profile", "offline_access", "offline"], %User{} = user) do
     user = Console.Repo.preload(user, [:groups])
-    with {:ok, _} <- get_consent(challenge),
-      do: Hydra.accept_consent(user, challenge, scopes)
+    with {:ok, provider} <- get_consent(challenge),
+         :ok <- consent_subject(provider, user),
+         true <- eligible?(provider, user) do
+      Hydra.accept_consent(user, challenge, scopes)
+    else
+      false -> Hydra.reject_consent(challenge)
+      error -> error
+    end
   end
+
+  # the subject is whoever accepted the login, only they can consent to it
+  defp consent_subject(%OIDCProvider{consent: %{subject: id}}, %User{id: id}), do: :ok
+  defp consent_subject(_, _), do: {:error, "this consent request belongs to another user"}
 
   @doc """
   Determines if a user can use this provider to log in, based on its configured policy

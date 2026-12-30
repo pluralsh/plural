@@ -2,6 +2,9 @@ defmodule Console.GraphQl.Deployments.Backup do
   use Console.GraphQl.Schema.Base
   alias Console.GraphQl.Resolvers.{Deployments}
   alias Console.Schema.ClusterRestore
+  alias Console.Middleware.Deprecated
+
+  @restores_deprecated "cluster restores are no longer supported"
 
   ecto_enum :restore_status, ClusterRestore.Status
 
@@ -125,7 +128,8 @@ defmodule Console.GraphQl.Deployments.Backup do
   connection node_type: :cluster_restore
 
   object :public_backup_queries do
-    field :cluster_restore, :cluster_restore do
+    field :cluster_restore, :cluster_restore, deprecate: "cluster restores are no longer supported" do
+      middleware Deprecated, @restores_deprecated
       middleware Authenticated, :cluster
       arg :id, non_null(:id)
 
@@ -142,7 +146,8 @@ defmodule Console.GraphQl.Deployments.Backup do
       resolve &Deployments.create_cluster_backup/2
     end
 
-    field :update_cluster_restore, :cluster_restore do
+    field :update_cluster_restore, :cluster_restore, deprecate: "cluster restores are no longer supported" do
+      middleware Deprecated, @restores_deprecated
       middleware ClusterAuthenticated
       arg :id, non_null(:id)
       arg :attributes, non_null(:restore_attributes)
@@ -169,7 +174,8 @@ defmodule Console.GraphQl.Deployments.Backup do
       resolve &Deployments.list_cluster_backups/2
     end
 
-    connection field :cluster_restores, node_type: :cluster_restore do
+    connection field :cluster_restores, node_type: :cluster_restore, deprecate: "cluster restores are no longer supported" do
+      middleware Deprecated, @restores_deprecated
       middleware Authenticated
       arg :cluster_id, non_null(:id)
 
@@ -221,7 +227,8 @@ defmodule Console.GraphQl.Deployments.Backup do
       resolve &Deployments.delink_backups/2
     end
 
-    field :create_cluster_restore, :cluster_restore do
+    field :create_cluster_restore, :cluster_restore, deprecate: "cluster restores are no longer supported" do
+      middleware Deprecated, @restores_deprecated
       middleware Authenticated
       arg :backup_id, non_null(:id)
 

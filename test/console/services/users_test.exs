@@ -1119,6 +1119,27 @@ defmodule Console.Services.UsersTest do
     end
   end
 
+  describe "access token expiry" do
+    test "a cached token stops working once it expires" do
+      token = insert(:access_token, expires_at: Timex.now() |> Timex.shift(milliseconds: 300))
+
+      assert Users.get_by_token(token.token)
+      Process.sleep(350)
+      refute Users.get_by_token(token.token)
+      {:error, _} = Users.introspect_access_token(token.token, token.user)
+    end
+
+    test "refreshing a service account's tokens evicts the old ones" do
+      sa = insert(:user, service_account: true)
+      old = insert(:access_token, user: sa)
+      assert Users.get_by_token(old.token)
+
+      {:ok, _} = Users.create_service_account_token(%{}, true, sa.id, insert(:user, roles: %{admin: true}))
+
+      refute Users.get_by_token(old.token)
+    end
+  end
+
   describe "User.not_in_group/1" do
     test "returns each user at most once when multiple groups exist" do
       user = insert(:user)

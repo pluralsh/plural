@@ -6,7 +6,6 @@ import ObjectStores from '../components/backups/objectstores/ObjectStores'
 
 import Cluster from '../components/backups/cluster/Cluster'
 import ClusterBackups from '../components/backups/cluster/backups/Backups'
-import ClusterRestores from '../components/backups/cluster/restores/Restores'
 
 import {
   BACKUPS_ABS_PATH,
@@ -15,7 +14,6 @@ import {
   CLUSTER_ABS_PATH,
   CLUSTER_BACKUPS_DEFAULT_REL_PATH,
   CLUSTER_BACKUPS_REL_PATH,
-  CLUSTER_RESTORES_REL_PATH,
   OBJECT_STORES_REL_PATH,
 } from './backupRoutesConsts'
 
@@ -58,10 +56,6 @@ export const backupsRoutes = [
     <Route
       path={CLUSTER_BACKUPS_REL_PATH}
       element={<ClusterBackups />}
-    />
-    <Route
-      path={CLUSTER_RESTORES_REL_PATH}
-      element={<ClusterRestores />}
     />
   </Route>,
 ]

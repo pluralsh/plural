@@ -984,6 +984,55 @@ defmodule Console.GraphQl.KubernetesQueriesTest do
       assert conf["data"]["some"] == "secret"
     end
 
+    test "service readers cannot view secrets" do
+      user = insert(:user)
+      svc = insert(:service, namespace: "name", read_bindings: [%{user_id: user.id}])
+      stub(Clusters, :control_plane, fn _ -> %Kazan.Server{} end)
+      reject(&Kazan.run/2)
+
+      {:ok, %{errors: [_ | _]}} = run_query("""
+        query Secret($serviceId: ID!, $name: String!) {
+          secret(serviceId: $serviceId, namespace: $name, name: $name) { data }
+        }
+      """, %{"serviceId" => svc.id, "name" => "name"}, %{current_user: user})
+    end
+
+    test "service writers cannot view secrets or config maps of other namespaces" do
+      user = insert(:user)
+      svc = insert(:service, namespace: "name", write_bindings: [%{user_id: user.id}], read_bindings: [%{user_id: user.id}])
+      stub(Clusters, :control_plane, fn _ -> %Kazan.Server{} end)
+
+      for {field, resource} <- [{"secret", secret("other")}, {"configMap", config_map("other")}] do
+        stub(Kazan, :run, fn _, _ -> {:ok, put_in(resource.metadata.namespace, "kube-system")} end)
+
+        {:ok, %{errors: [_ | _]} = res} = run_query("""
+          query Read($serviceId: ID!, $ns: String!, $name: String!) {
+            #{field}(serviceId: $serviceId, namespace: $ns, name: $name) { data }
+          }
+        """, %{"serviceId" => svc.id, "ns" => "kube-system", "name" => "other"}, %{current_user: user})
+        refute res[:data][field]
+      end
+    end
+
+    test "a kube field doesn't make the fields after it act as its cluster" do
+      user = insert(:user)
+      svc = insert(:service, namespace: "name", read_bindings: [%{user_id: user.id}])
+      stack = insert(:stack, cluster: svc.cluster, read_bindings: [%{user_id: user.id}],
+        environment: [%{name: "KEY", value: "hidden", secret: true}])
+      stub(Clusters, :control_plane, fn _ -> %Kazan.Server{} end)
+      stub(Kazan, :run, fn _, _ -> {:ok, put_in(config_map("name").metadata.namespace, "name")} end)
+
+      {:ok, res} = run_query("""
+        query Read($serviceId: ID!, $id: ID!, $name: String!) {
+          configMap(serviceId: $serviceId, namespace: $name, name: $name) { data }
+          infrastructureStack(id: $id) { environment { name value } }
+        }
+      """, %{"serviceId" => svc.id, "id" => stack.id, "name" => "name"}, %{current_user: user})
+
+      assert res.data["configMap"]["data"]
+      refute inspect(res) =~ "hidden"
+    end
+
     test "nonadmins cannot view secrets" do
       user = insert(:user)
       svc = insert(:service, namespace: "name")

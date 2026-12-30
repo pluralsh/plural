@@ -131,55 +131,22 @@ defmodule Console.GraphQl.ObservabilityQueriesTest do
   end
 
   describe "logs" do
-    test "it can fetch logs for a loki query" do
-      expect(Req, :get, fn _, _ ->
-        {:ok, %Req.Response{status: 200, body: Poison.encode!(%{data: %{result: [
-            %{stream: %{"var" => "val"}, values: [["1", "hello"]]},
-            %{stream: %{"var" => "val2"}, values: [["1", "world"]]}
-          ]}}
-        )}}
-      end)
+    test "it always fails since raw queries are deprecated" do
+      reject(Req, :get, 2)
 
-      {:ok, %{data: %{"logs" => [first, second]}}} = run_query("""
-        query Logs($query: String!, $limit: Int!) {
-          logs(query: $query, limit: $limit) {
-            stream
-            values {
-              timestamp
-              value
-            }
-          }
-        }
-      """, %{"query" => ~s({namespace="console"}), "limit" => 100}, %{current_user: insert(:user)})
-
-      assert first["stream"]["var"] == "val"
-      assert first["values"] == [%{"timestamp" => "1", "value" => "hello"}]
-
-      assert second["stream"]["var"] == "val2"
-      assert second["values"] == [%{"timestamp" => "1", "value" => "world"}]
+      {:ok, %{errors: [%{message: "logs is deprecated" <> _}]}} = run_query("""
+        query { logs(query: "q", limit: 1) { values { value } } }
+      """, %{}, %{current_user: admin_user()})
     end
   end
 
   describe "metric" do
-    test "it can fetch metrics from prometheus" do
-      expect(Req, :post, fn _, _ ->
-        {:ok, %Req.Response{status: 200, body: Poison.encode!(%{data: %{result: [
-          %{values: [[1, "1"]]}
-        ]}})}}
-      end)
+    test "it always fails since raw queries are deprecated" do
+      reject(Req, :post, 2)
 
-      {:ok, %{data: %{"metric" => [metric]}}} = run_query("""
-        query Metric($q: String!) {
-          metric(query: $q) {
-            values {
-              timestamp
-              value
-            }
-          }
-        }
-      """, %{"q" => "something"}, %{current_user: insert(:user)})
-
-      assert metric["values"] == [%{"timestamp" => "1", "value" => "1"}]
+      {:ok, %{errors: [%{message: "metric is deprecated" <> _}]}} = run_query("""
+        query { metric(query: "q") { values { value } } }
+      """, %{}, %{current_user: admin_user()})
     end
   end
 

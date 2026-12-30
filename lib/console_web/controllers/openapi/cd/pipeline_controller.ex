@@ -84,6 +84,7 @@ defmodule ConsoleWeb.OpenAPI.CD.PipelineController do
     |> apply_filters(query_params)
     |> Pipeline.ordered()
     |> Pipeline.preloaded()
+    |> in_scope(conn)
     |> paginate(conn, OpenAPI.CD.Pipeline)
   end
 

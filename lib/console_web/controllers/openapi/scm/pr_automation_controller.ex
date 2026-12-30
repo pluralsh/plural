@@ -26,6 +26,7 @@ defmodule ConsoleWeb.OpenAPI.SCM.PrAutomationController do
     responses: [ok: OpenAPI.SCM.PrAutomation]
   def show(conn, %{"id" => id}) do
     Git.get_pr_automation!(id)
+    |> in_scope(conn)
     |> successful(conn, OpenAPI.SCM.PrAutomation)
   end
 
@@ -42,6 +43,7 @@ defmodule ConsoleWeb.OpenAPI.SCM.PrAutomationController do
     responses: [ok: OpenAPI.SCM.PrAutomation]
   def show_by_name(conn, %{"name" => name}) do
     Git.get_pr_automation_by_name!(name)
+    |> in_scope(conn)
     |> successful(conn, OpenAPI.SCM.PrAutomation)
   end
 
@@ -66,6 +68,7 @@ defmodule ConsoleWeb.OpenAPI.SCM.PrAutomationController do
     PrAutomation
     |> apply_filters(query_params)
     |> PrAutomation.ordered()
+    |> in_scope(conn)
     |> paginate(conn, OpenAPI.SCM.PrAutomation)
   end
 
@@ -89,6 +92,7 @@ defmodule ConsoleWeb.OpenAPI.SCM.PrAutomationController do
     PrAutomation.for_catalog(catalog_id)
     |> apply_filters(query_params)
     |> PrAutomation.ordered()
+    |> in_scope(conn)
     |> paginate(conn, OpenAPI.SCM.PrAutomation)
   end
 

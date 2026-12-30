@@ -2,11 +2,11 @@ apiVersion: v2
 name: console
 description: >-
   deploys the plural console and additional dependencies, for use in bring-your-own-kube setups
-appVersion: 0.12.63
-version: 0.4.62
+appVersion: 0.12.65
+version: 0.4.63
 dependencies:
   - name: controller
-    version: 0.0.230
+    version: 0.0.231
     repository: file://../controller
     condition: controller.enabled
   - name: flux2

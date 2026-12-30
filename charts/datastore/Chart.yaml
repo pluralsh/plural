@@ -1,6 +1,6 @@
 apiVersion: v2
 name: datastore
 description: deploys the datastore operator for plural cd
-appVersion: 0.12.63
-version: 0.0.106
+appVersion: 0.12.65
+version: 0.0.107
 type: application

@@ -1,23 +1,34 @@
-# Plural
+<p align="center">
+  <a href="https://www.plural.sh">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset=".github/assets/plural-full-logo-white.svg">
+      <img alt="Plural" src=".github/assets/plural-full-logo-black.svg" width="220">
+    </picture>
+  </a>
+</p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/plural-full-logo-white.svg">
-  <img alt="Plural" src=".github/assets/plural-full-logo-black.svg" width="30%">
-</picture>
+<p align="center">
+  <strong>Fleet management for Kubernetes, in your own cloud or ours.</strong>
+</p>
 
-Plural is a fleet-management platform for Kubernetes, and this repository holds its core control plane.  It has a number of key features:
+<p align="center">
+  <a href="https://docs.plural.sh">Docs</a> ·
+  <a href="https://www.plural.sh">Website</a> ·
+  <a href="https://discord.gg/pluralsh">Discord</a> ·
+  <a href="#development">Development</a>
+</p>
 
-* State management for Fleet-scale Continuous Deployment (CD), tying in with https://github.com/pluralsh/deployment-operator.  This includes a number of key concerns
-  - maintaining sharded git caches on top of erlang processes
-  - maintaining sharded helm repo caches like above
-  - driving pipeline execution
-  - driving observer execution
-* Management of terraform/pulumi/general IaC execution, tying into the git management for CD
-* Handling the Pull Request Automation APIs driving self-service workflows w/in Plural
-* Notification Routing, allowing for fine grained notification delivery to slack/teams/email targeted by event or affected resource
-* Handling core information gathering and querying for all AI-related functionality w/in Plural
+---
 
-It provides a low-maintenance, all-in-one solution for virtually any devops task that might be associated w/ managing Kubernetes infrastructure, in a package that can be hosted naturally anywhere, whether it be in your own cloud, or on our own infrastructure using Plural Cloud.
+This repository holds Plural's core control plane, its agents and its web frontend. Plural handles:
+
+* **Continuous deployment** across your whole fleet, including pipelines and observers, together with the [deployment operator](go/deployment-operator) running in each cluster
+* **Infrastructure as code**, running Terraform, Pulumi and other tools from the same git repositories
+* **Pull request automation** for self-service workflows
+* **Notifications** to Slack, Teams or email, routed by event or affected resource
+* **AI features**, built on information gathered from across your fleet
+
+You can host it anywhere, or let us run it for you with Plural Cloud.
 
 ## Contributor Program
 

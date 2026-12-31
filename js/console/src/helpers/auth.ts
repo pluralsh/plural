@@ -11,7 +11,7 @@ export const REFRESH_COOKIE_HEADERS = { 'x-plural-refresh-cookie': 'true' }
 // We can't see that HttpOnly cookie, so this records when the session moved into it. It's no secret.
 const REFRESH_COOKIE_SINCE = 'refresh-cookie-since'
 
-// The readable token the session had before it moved, which windows opened before an upgrade still use for a while. If
+// The hash of the readable token the session had before it moved, which windows opened before an upgrade still use for a while. If
 // another one shows up, such a window has refreshed or logged in since, maybe as someone else.
 const MOVED_REFRESH_TOKEN = 'refresh-cookie-moved-from'
 
@@ -55,13 +55,25 @@ export function hasRefreshCookie() {
 }
 
 // The token to refresh with, blank to have the server use its cookie
-export function currentRefreshToken() {
+export async function currentRefreshToken() {
   const readable = fetchRefreshToken()
   if (!hasRefreshCookie()) return readable
 
-  return readable && readable !== localStorage.getItem(MOVED_REFRESH_TOKEN)
+  return readable &&
+    (await fingerprint(readable)) !== localStorage.getItem(MOVED_REFRESH_TOKEN)
     ? readable
     : ''
+}
+
+async function fingerprint(token: string) {
+  const hash = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(token)
+  )
+
+  return Array.from(new Uint8Array(hash), (byte) =>
+    byte.toString(16).padStart(2, '0')
+  ).join('')
 }
 
 // whether there's a session to get a jwt for
@@ -71,7 +83,7 @@ export function hasSession() {
 
 // Records where a refresh with `usedToken` left the session's refresh token: with us if the server returned it, else in
 // its cookie.
-export function saveRefreshedToken(
+export async function saveRefreshedToken(
   token: string | null | undefined,
   usedToken?: string
 ) {
@@ -92,7 +104,8 @@ export function saveRefreshedToken(
   if (!since || usedToken) {
     // it just moved, but leave the readable tokens to older windows while they're valid
     localStorage.setItem(REFRESH_COOKIE_SINCE, `${Date.now()}`)
-    if (usedToken) localStorage.setItem(MOVED_REFRESH_TOKEN, usedToken)
+    if (usedToken)
+      localStorage.setItem(MOVED_REFRESH_TOKEN, await fingerprint(usedToken))
   } else if (Date.now() - since > REPLACED_TOKEN_GRACE_MS) wipeReadableTokens()
 }
 

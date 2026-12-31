@@ -162,6 +162,7 @@ describe('session', () => {
     cookies.set(REFRESH_TOKEN, 'user-a')
     respond()
     await getRefreshedToken()
+    expect([...storage.values()].join()).not.toContain('user-a')
 
     // the older frontend only knows about the readable token
     cookies.set(REFRESH_TOKEN, 'user-b')

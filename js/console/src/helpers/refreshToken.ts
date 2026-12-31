@@ -32,7 +32,7 @@ let refreshInFlight: Promise<string | undefined> | undefined
 const performTokenRefresh = async () => {
   if (!hasSession()) return undefined
 
-  const token = currentRefreshToken()
+  const token = await currentRefreshToken()
   const { data } = await authlessClient
     .query<RefreshQuery>({
       query: RefreshDocument,
@@ -48,7 +48,7 @@ const performTokenRefresh = async () => {
 
   const jwt = data?.refresh?.jwt
   if (!jwt) return undefined
-  saveRefreshedToken(data.refresh?.refreshToken?.token, token)
+  await saveRefreshedToken(data.refresh?.refreshToken?.token, token)
 
   const email = getImpersonatedEmail()
 

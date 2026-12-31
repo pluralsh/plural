@@ -1,0 +1,14 @@
+apiVersion: v1
+entries:
+  controller:
+  - apiVersion: v2
+    appVersion: 0.12.65
+    created: "2026-12-31T23:49:06.387373188Z"
+    description: deploys the deployment operator for plural cd
+    digest: 06a9b64222424945d25eebc1ec765d660478b1ea856442c621b9830dc12cfa8d
+    name: controller
+    type: application
+    urls:
+    - https://github.com/pluralsh/plural/releases/download/controller-chart-v0.0.231/controller-0.0.231.tgz
+    version: 0.0.231
+generated: "2026-12-31T23:49:06.38737807Z"

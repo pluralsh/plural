@@ -243,8 +243,10 @@ jobs:
           make helm-dependencies
           make helm-dependencies-rapid
       - name: Stage charts for pluralsh/console
-        # Create Pull Request below resets the working tree
-        run: cp -a charts "$RUNNER_TEMP/charts"
+        # Create Pull Request below resets the working tree. bump-rapid mirrors console-rapid.
+        run: |
+          cp -a charts "$RUNNER_TEMP/charts"
+          rm -r "$RUNNER_TEMP/charts/console-rapid"
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@v8
         with:
@@ -302,8 +304,10 @@ jobs:
       - name: helm-dependencies
         run: make helm-dependencies-rapid
       - name: Stage charts for pluralsh/console
-        # Create Pull Request below resets the working tree
-        run: cp -a charts "$RUNNER_TEMP/charts"
+        # Create Pull Request below resets the working tree. bump mirrors the other charts.
+        run: |
+          mkdir "$RUNNER_TEMP/charts"
+          cp -a charts/console-rapid charts/controller "$RUNNER_TEMP/charts/"
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@v8
         with:

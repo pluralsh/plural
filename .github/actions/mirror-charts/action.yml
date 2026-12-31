@@ -4,7 +4,9 @@ description: >-
   (https://pluralsh.github.io/console) and its git tree (charts/console on master), so both have to keep being updated.
 inputs:
   charts:
-    description: Directory with the charts to copy, outside of the workspace
+    description: >-
+      Directory with the charts to copy, outside of the workspace. Charts it doesn't have are left as they are in
+      pluralsh/console, so leave out those another job releases: a copy from here would undo its bump.
     required: true
   token:
     description: Token that can push branches and open pull requests in pluralsh/console
@@ -43,8 +45,12 @@ runs:
       env:
         CHARTS: ${{ inputs.charts }}
       run: |
-        test -f "$CHARTS/console/Chart.yaml"
-        rsync -a --delete "$CHARTS/" console-mirror/charts/
+        for chart in "$CHARTS"/*/; do
+          test -f "$chart/Chart.yaml"
+          target="console-mirror/charts/$(basename "$chart")"
+          rm -rf "$target"
+          cp -a "$chart" "$target"
+        done
     - name: Create pull request
       uses: peter-evans/create-pull-request@v8
       with:

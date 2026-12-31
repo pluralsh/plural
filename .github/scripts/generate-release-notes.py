@@ -31,6 +31,9 @@ REPO = os.environ.get("GITHUB_REPOSITORY", "pluralsh/plural")
 # Commit pluralsh/console released as v0.12.65, its last release before the code moved here. The v* tags
 # from before the move belong to the old app, whose history is unrelated.
 PRE_MOVE_RELEASE = "d70201f39bdd1c73a6946eba3876582b8c7d4393"
+# The last commit made in pluralsh/console. PR numbers in it and its ancestors are that repository's.
+PRE_MOVE_REPO = "pluralsh/console"
+PRE_MOVE_HEAD = "a81119854"
 DOCS_REPO = "pluralsh/documentation"
 
 DIFF_CHAR_LIMIT = 12_000
@@ -100,31 +103,40 @@ def get_previous_tag(current_tag):
 # PR collection
 # ---------------------------------------------------------------------------
 
-def collect_pr_numbers(base_tag, head_tag):
-    pr_nums: set[str] = set()
+def collect_prs(base_tag, head_tag):
+    """Return the (repository, number) of each PR merged between two tags."""
+    pre_move = set(run(["git", "rev-list", f"{base_tag}..{PRE_MOVE_HEAD}"]).splitlines())
+    refs: set[tuple[str, int]] = set()
     log = run([
         "git", "log", f"{base_tag}..{head_tag}",
-        "--first-parent", "--format=%s",
+        "--first-parent", "--format=%H %s",
     ])
     for line in log.splitlines():
+        repo = PRE_MOVE_REPO if line.split(" ", 1)[0] in pre_move else REPO
         m = re.search(r"Merge pull request #(\d+)", line)
         if m:
-            pr_nums.add(m.group(1))
+            refs.add((repo, int(m.group(1))))
         m = re.search(r"\(#(\d+)\)\s*$", line)
         if m:
-            pr_nums.add(m.group(1))
-    return pr_nums
+            refs.add((repo, int(m.group(1))))
+    return refs
 
 
-def fetch_pr_details(pr_numbers):
+def pr_order(ref):
+    """Sort key, oldest first: numbers only compare within a repository."""
+    repo, number = ref
+    return repo != PRE_MOVE_REPO, number
+
+
+def fetch_pr_details(refs):
     prs = []
-    for num in sorted(pr_numbers, key=int):
+    for repo, num in sorted(refs, key=pr_order):
         raw = run([
-            "gh", "pr", "view", num,
+            "gh", "pr", "view", str(num), "--repo", repo,
             "--json", "number,title,body,labels,author,url",
         ])
         if raw:
-            prs.append(json.loads(raw))
+            prs.append({**json.loads(raw), "repo": repo})
     return prs
 
 
@@ -154,10 +166,10 @@ def filter_diff(diff_text):
     return "".join(filtered_hunks)
 
 
-def fetch_pr_diff(pr_number):
+def fetch_pr_diff(repo, pr_number):
     """Return a filtered, truncated diff and a file list for a PR."""
-    file_list = run(["gh", "pr", "diff", str(pr_number), "--name-only"])
-    raw_diff = run(["gh", "pr", "diff", str(pr_number)])
+    file_list = run(["gh", "pr", "diff", str(pr_number), "--repo", repo, "--name-only"])
+    raw_diff = run(["gh", "pr", "diff", str(pr_number), "--repo", repo])
 
     diff = filter_diff(raw_diff) if raw_diff else ""
 
@@ -238,23 +250,23 @@ def llm_summarize(title, file_list, diff, api_key, model, docs_context=""):
 
 
 def _summarize_one(pr, api_key, model, docs_context):
-    """Fetch diff and call LLM for a single PR. Returns (number, summary)."""
+    """Fetch diff and call LLM for a single PR. Returns (url, summary)."""
     number = pr["number"]
     title = pr.get("title", "")
     print(f"  #{number}: fetching diff …", file=sys.stderr)
 
-    file_list, diff = fetch_pr_diff(number)
+    file_list, diff = fetch_pr_diff(pr["repo"], number)
     if not diff:
         print(f"  #{number}: empty diff, skipping", file=sys.stderr)
-        return number, None
+        return pr["url"], None
 
     try:
         summary = llm_summarize(title, file_list, diff, api_key, model, docs_context)
         print(f"  #{number}: ✓ summarized", file=sys.stderr)
-        return number, summary
+        return pr["url"], summary
     except Exception as exc:
         print(f"  #{number}: ⚠ LLM failed: {exc}", file=sys.stderr)
-        return number, None
+        return pr["url"], None
 
 
 def summarize_prs(prs, api_key, model):
@@ -264,7 +276,7 @@ def summarize_prs(prs, api_key, model):
     if docs_context:
         print(f"  ✓ loaded {len(docs_context)} chars of docs context", file=sys.stderr)
 
-    summaries: dict[int, str] = {}
+    summaries: dict[str, str] = {}
     workers = min(len(prs), 4)
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
@@ -273,9 +285,9 @@ def summarize_prs(prs, api_key, model):
             for pr in prs
         }
         for future in as_completed(futures):
-            number, summary = future.result()
+            url, summary = future.result()
             if summary:
-                summaries[number] = summary
+                summaries[url] = summary
 
     return summaries
 
@@ -340,15 +352,15 @@ def generate(current_tag, limit=None):
 
     print(f"Generating notes: {prev_tag} → {current_tag}", file=sys.stderr)
 
-    pr_nums = collect_pr_numbers(prev_tag, current_tag)
-    if not pr_nums:
+    refs = collect_prs(prev_tag, current_tag)
+    if not refs:
         return f"# {current_tag}\n\nNo pull requests found in this release.\n"
 
     if limit:
-        pr_nums = set(sorted(pr_nums, key=int, reverse=True)[:limit])
+        refs = set(sorted(refs, key=pr_order, reverse=True)[:limit])
 
-    print(f"Found {len(pr_nums)} PR(s)", file=sys.stderr)
-    prs = fetch_pr_details(pr_nums)
+    print(f"Found {len(refs)} PR(s)", file=sys.stderr)
+    prs = fetch_pr_details(refs)
 
     api_key = os.environ.get("OPENAI_API_KEY")
     model = os.environ.get("OPENAI_MODEL", "gpt-4o-mini")
@@ -369,14 +381,14 @@ def generate(current_tag, limit=None):
             continue
         lines.append(f"## {cat_name}\n")
         for pr in entries:
-            lines.append(format_entry(pr, llm.get(pr["number"])))
+            lines.append(format_entry(pr, llm.get(pr["url"])))
         lines.append("")
 
     other = buckets.get("Other Changes", [])
     if other:
         lines.append("## Other Changes\n")
         for pr in other:
-            lines.append(format_entry(pr, llm.get(pr["number"])))
+            lines.append(format_entry(pr, llm.get(pr["url"])))
         lines.append("")
 
     compare = f"https://github.com/{REPO}/compare/{prev_tag}...{current_tag}"

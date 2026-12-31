@@ -513,11 +513,11 @@
   },
   "/plural-features/continuous-deployment/service-templating": {
     "relPath": "/plural-features/continuous-deployment/service-templating/index.md",
-    "lastmod": "2026-12-31T20:31:27.573Z"
+    "lastmod": "2026-12-31T20:35:55.050Z"
   },
   "/plural-features/continuous-deployment/service-templating/supporting-liquid-filters": {
     "relPath": "/plural-features/continuous-deployment/service-templating/supporting-liquid-filters.md",
-    "lastmod": "2026-12-31T20:31:27.641Z"
+    "lastmod": "2026-12-31T20:35:55.115Z"
   },
   "/plural-features/continuous-deployment/lua": {
     "relPath": "/plural-features/continuous-deployment/lua.md",
@@ -541,7 +541,7 @@
   },
   "/plural-features/continuous-deployment/github-actions-ci": {
     "relPath": "/plural-features/continuous-deployment/github-actions-ci.md",
-    "lastmod": "2026-12-31T20:14:07.000Z"
+    "lastmod": "2026-12-31T20:33:35.000Z"
   },
   "/plural-features/continuous-deployment/management-controllers-reconciliation-logic": {
     "relPath": "/plural-features/continuous-deployment/management-controllers-reconciliation-logic.md",
@@ -617,23 +617,27 @@
   },
   "/plural-features/security": {
     "relPath": "/plural-features/security/index.md",
-    "lastmod": "2026-12-31T20:31:28.136Z"
+    "lastmod": "2026-12-31T20:33:35.000Z"
   },
   "/plural-features/security/credentials-model": {
     "relPath": "/plural-features/security/credentials-model.md",
-    "lastmod": "2026-12-31T20:31:28.205Z"
+    "lastmod": "2026-12-31T20:33:35.000Z"
   },
   "/plural-features/security/federated-credentials": {
     "relPath": "/plural-features/security/federated-credentials.md",
-    "lastmod": "2026-12-31T20:31:28.273Z"
+    "lastmod": "2026-12-31T20:33:35.000Z"
+  },
+  "/plural-features/security/devbox-credentials": {
+    "relPath": "/plural-features/security/devbox-credentials.md",
+    "lastmod": "2026-12-31T20:35:55.633Z"
   },
   "/plural-features/security/temporary-credentials": {
     "relPath": "/plural-features/security/temporary-credentials.md",
-    "lastmod": "2026-12-31T20:31:28.340Z"
+    "lastmod": "2026-12-31T20:33:35.000Z"
   },
   "/plural-features/security/network-security": {
     "relPath": "/plural-features/security/network-security.md",
-    "lastmod": "2026-12-31T20:31:28.406Z"
+    "lastmod": "2026-12-31T20:33:35.000Z"
   },
   "/plural-features/policy-management": {
     "relPath": "/plural-features/policy-management/index.md",
@@ -1045,7 +1049,7 @@
   },
   "/deployments/templating": {
     "relPath": "/plural-features/continuous-deployment/service-templating/index.md",
-    "lastmod": "2026-12-31T20:31:30.312Z"
+    "lastmod": "2026-12-31T20:35:57.513Z"
   },
   "/deployments/multi-tenancy": {
     "relPath": "/plural-features/projects-and-multi-tenancy/index.md",

@@ -58,6 +58,7 @@ Consider these before you choose it:
 - **Every cluster needs a route in**, by peering, a transit gateway or a VPN.
 - **CI should run on self-hosted runners inside your network.** They authenticate with [federated credentials](/plural-features/security/federated-credentials) just as hosted runners do, so you still don't need to store a token.
 - **Webhooks from hosted services won't arrive**, including those from a SaaS source control provider.
+- **Cloud identities for devboxes need one public path.** To verify their tokens, your cloud has to [reach `/oidc/`](/plural-features/security/devbox-credentials#private-and-split-horizon-hosting) on the Plural host.
 - **Plural still makes outbound requests,** for example to your Git provider and to the issuers of your federated credentials. To restrict those as well, see [Sandboxing your cluster](/getting-started/advanced-config/sandboxing).
 
 ## Public network
@@ -135,6 +136,10 @@ The [token exchange](/plural-features/security/federated-credentials#the-token-e
 - run those jobs on self-hosted runners inside your network, or
 - join the job to your VPN before it authenticates, for example with Tailscale's GitHub Action.
 
+### Devbox cloud identities
+
+If your devboxes use [cloud identities](/plural-features/security/devbox-credentials#cloud-access-with-oidc-federation), your cloud has to fetch Plural's public keys from `/oidc/` on the main host. The agent host doesn't serve it, so [publish that path](/plural-features/security/devbox-credentials#private-and-split-horizon-hosting) separately.
+
 ### Narrowing it further
 
 - **Allowlist your clusters' NAT gateways** on the agent host, and on the KAS host if it's public. Include your source control provider's webhook ranges on the agent host.
@@ -149,6 +154,7 @@ The [token exchange](/plural-features/security/federated-credentials#the-token-e
 | People | Main host | 443, with WebSockets | UI and API |
 | People | KAS host | 443 | `kubectl` through Plural |
 | Source control provider | Agent host, or the main host if you don't split them | 443 | Webhooks |
+| Your cloud provider | Main host, `/oidc/` only | 443 | Devbox cloud identities, if you use them |
 | Plural | Git, Helm and OCI registries, and OIDC issuers | 443 | Fetching sources and verifying tokens |
 
 No rule allows traffic into a workload cluster, because none is needed.

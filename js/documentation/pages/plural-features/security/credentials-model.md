@@ -12,6 +12,7 @@ Plural is designed to work with ephemeral credentials end to end. Each component
 | Management cluster controller | Its projected service account token | A token for the Plural user it acts as | 1 hour |
 | Deployment operator, on every cluster | Its projected service account token | A token for its own cluster | 15 minutes |
 | Stack, sentinel and agent runs | The run pod's projected service account token | A token limited to that run | 15 minutes, and only while the run is live |
+| Devboxes | The sandbox's identity, checked by the egress gateway | [Credentials for that instance](/plural-features/security/devbox-credentials), mostly kept outside the box | 1 hour or less for tokens Plural issues |
 | CI and your own automation | Any OIDC token | A token limited to the scopes you choose | 1 hour |
 | People who need more access | A login and an approval | [Temporary elevation](/plural-features/security/temporary-credentials) | At most 1 hour by default |
 
@@ -113,6 +114,8 @@ The token stops working once the run finishes, even if it hasn't expired.
 ## Credentials for your cloud
 
 Plural doesn't need your cloud keys either. Terraform and other cloud operations run on your own clusters, so give those pods an identity from your cloud: IAM roles for service accounts or Pod Identity on EKS, Workload Identity on GKE, or Workload Identity on AKS. See [Customize stack runners](/plural-features/stacks-iac-management/customize-runners).
+
+Devboxes can get cloud access without a stored key too. Plural acts as their OIDC identity provider, and your cloud trusts it directly. See [Cloud access with OIDC federation](/plural-features/security/devbox-credentials#cloud-access-with-oidc-federation).
 
 ## What is still long-lived
 

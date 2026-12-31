@@ -18,6 +18,7 @@ Plural manages your whole fleet, so how it's authenticated and who can reach it 
 | --- | --- |
 | [Credentials model](/plural-features/security/credentials-model) | Understand how the management cluster and workload clusters authenticate to Plural |
 | [Federated credentials](/plural-features/security/federated-credentials) | Give CI and your own workloads access to the Plural API without storing a token |
+| [Devbox credentials](/plural-features/security/devbox-credentials) | Understand how coding agents use Git, Plural and your cloud without holding long-lived secrets |
 | [Temporary credentials](/plural-features/security/temporary-credentials) | Set up approved, time-limited access for people |
 | [Network security](/plural-features/security/network-security) | Choose how to host Plural, and what to expose |
 

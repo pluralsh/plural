@@ -129,7 +129,10 @@ The KAS host can be on either load balancer. KAS carries the Kubernetes dashboar
 
 To make it private, set `kas.ingress.ingressClass` to your internal class. Anyone using `kubectl` through Plural then has to be on your network too.
 
-This makes the KAS host private, including its Kubernetes proxy. The agent host still routes two paths to KAS, which only accept tunnels from agents and devbox gateways: `/ext/kas` and `/ext/devbox`. The chart has no setting to remove them, so to keep every KAS endpoint private, block those paths at your public load balancer or WAF. Leave `/ext/devbox` open if devbox gateways outside your network connect through it.
+This makes the KAS host private, including its Kubernetes proxy. The public agent host still routes two paths to KAS:
+
+- `/ext/kas`, for agent tunnels. The chart always adds it, so to close it, block the path at your public load balancer or WAF.
+- `/ext/devbox`, for devbox gateway tunnels and browser streams. If you don't use devboxes, set `kas.devbox.enabled` to `false` to remove it. If you do, only block it when every devbox gateway can reach Plural privately.
 
 ### CI in a split-horizon setup
 

@@ -118,6 +118,16 @@ export const docsStructure: DocSection[] = [
     ],
   },
   {
+    path: 'security',
+    title: 'Security',
+    sections: [
+      { path: 'credentials-model', title: 'Credentials model' },
+      { path: 'federated-credentials', title: 'Federated credentials' },
+      { path: 'temporary-credentials', title: 'Temporary credentials' },
+      { path: 'network-security', title: 'Network security' },
+    ],
+  },
+  {
     path: 'plural-features',
     title: 'Plural Features',
     sections: [

@@ -53,6 +53,13 @@ Groups named `plrl:jit:*` are bound by operators in kubernetes RBAC on the promi
 * Workbench jobs run elevated only via `workbench_jobs.elevation_id`, set when the elevated user opts in at creation and dropped when someone else follows up; `Clusters.control_plane/3` mints a jit jwt only for the elevation's own cluster.
 * `jit` and `sudo` jwts are never console logins (`Console.Guardian.resource_from_claims/1`). New mutations that should need a fresh re-login use the `SudoRequired` middleware (`Console.Sudo`).
 
+## Group names in kubernetes
+
+KAS impersonates a user's group names as is, so one a cluster already binds grants that binding's permissions:
+
+* Names under a prefix kubernetes or a distribution reserves (`system:`, `kubeadm:`, `eks:`...) can't be created, see `Console.Schema.Group.reserved_name?/1`. Login sync skips them instead of failing.
+* Names a distribution binds which are too common to refuse (openshift's `cluster-admins` and `dedicated-admins`) are dropped by KAS on that distribution's clusters only, see `WithoutDistroGroups`. It asks the console for the distro, and drops them if that can't be told.
+
 ## Pull requests
 
 When opening a pull request (or merge request) with the devbox `create_pull_request` tool, always follow the repo's template. The tool doesn't apply it for you, so read it first and write the body into the template's own sections (headings, test plan, checklist, any trailing metadata lines) rather than a free-form body. Tick only the checklist items that are true, and say what wasn't run. This holds in every repo that has a template, and for each PR when you open several.

@@ -439,6 +439,29 @@ defmodule Console.Services.UsersTest do
       end
     end
 
+    test "it skips groups imitating kubernetes built-ins without failing the login" do
+      {:ok, user} = Users.bootstrap_user(%{
+        "email" => "someone@example.com",
+        "name" => "Some User",
+        "groups" => ["general", "system:masters", " system:masters"],
+      })
+
+      assert Users.get_group_member(Users.get_group_by_name("general").id, user.id)
+      refute Users.get_group_by_name("system:masters")
+      refute Users.get_group_by_name(" system:masters")
+    end
+
+    test "it doesn't add members to a reserved group which already exists" do
+      group = insert(:group, name: "system:masters")
+      {:ok, user} = Users.bootstrap_user(%{
+        "email" => "someone@example.com",
+        "name" => "Some User",
+        "groups" => ["system:masters"],
+      })
+
+      refute Users.get_group_member(group.id, user.id)
+    end
+
     test "does not sync groups when the groups claim is empty" do
       {:ok, user} = Users.bootstrap_user(%{
         "email" => "someone@example.com",
@@ -569,6 +592,60 @@ defmodule Console.Services.UsersTest do
       assert group.global
       for user <- users,
         do: assert Users.get_group_member(group.id, user.id)
+    end
+  end
+
+  describe "reserved group names" do
+    @reserved [
+      "system:masters",
+      "system:nodes",
+      "system:monitoring",
+      "system:authenticated",
+      "system:unauthenticated",
+      "system:serviceaccounts",
+      "system:serviceaccounts:kube-system",
+      "system:bootstrappers:kubeadm:default-node-token",
+      "system:cluster-admins",
+      "kubeadm:cluster-admins",
+      "eks:kube-proxy-windows",
+      "aws:admin",
+      "amazon:admin",
+      "iam:admin",
+      "SYSTEM:masters",
+      " system:masters",
+      "\t\r\nsystem:masters ",
+      " plrl:jit:admin"
+    ]
+
+    for name <- @reserved do
+      test "it cannot create, upsert or rename a group to #{inspect(name)}" do
+        name  = unquote(name)
+        group = insert(:group)
+
+        {:error, %Ecto.Changeset{errors: [name: _]}} = Users.create_group(%{name: name})
+        {:error, _} = Users.upsert_group(name)
+        {:error, %Ecto.Changeset{errors: [name: _]}} = Users.update_group(%{name: name}, group.id)
+
+        refute Users.get_group_by_name(name)
+        assert refetch(group).name == group.name
+      end
+    end
+
+    test "it allows names which only resemble reserved ones" do
+      for name <- ["system", "systems:masters", "my-system:masters", "org:team", "awsadmins", "cluster-admins", "dedicated-admins"] do
+        {:ok, group} = Users.create_group(%{name: name})
+        assert group.name == name
+      end
+    end
+
+    test "a reserved group which already exists can still be edited and renamed" do
+      group = insert(:group, name: "system:masters")
+
+      {:ok, updated} = Users.update_group(%{name: "system:masters", description: "legacy"}, group.id)
+      assert updated.description == "legacy"
+
+      {:ok, renamed} = Users.update_group(%{name: "admins"}, group.id)
+      assert renamed.name == "admins"
     end
   end
 

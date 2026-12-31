@@ -231,6 +231,30 @@ defmodule Console.GRPC.ServerTest do
     end
   end
 
+  describe "get_cluster_distro/2" do
+    test "it returns the distro a cluster reported" do
+      cluster = insert(:cluster, distro: :eks, pinged_at: Timex.now())
+      assert Server.get_cluster_distro(%Plrl.ClusterDistroRequest{id: cluster.id}, nil).distro == "eks"
+    end
+
+    test "a cluster with an openshift version is openshift, whatever its distro was guessed to be" do
+      cluster = insert(:cluster, distro: :rke, openshift_version: "4.19.1", pinged_at: Timex.now())
+      assert Server.get_cluster_distro(%Plrl.ClusterDistroRequest{id: cluster.id}, nil).distro == "openshift"
+    end
+
+    test "it's unset for a cluster which never reported one" do
+      cluster = insert(:cluster, pinged_at: nil)
+      refute Server.get_cluster_distro(%Plrl.ClusterDistroRequest{id: cluster.id}, nil).distro
+    end
+
+    test "it refuses unknown clusters" do
+      for id <- [Ecto.UUID.generate(), "not-an-id"] do
+        error = assert_raise GRPC.RPCError, fn -> Server.get_cluster_distro(%Plrl.ClusterDistroRequest{id: id}, nil) end
+        assert error.status == GRPC.Status.not_found()
+      end
+    end
+  end
+
   describe "get_jwt_salt/2" do
     test "it returns the jwt salt" do
       %Plrl.JwtSaltResponse{salt: salt} = Server.get_jwt_salt(%Plrl.JwtSaltRequest{}, nil)

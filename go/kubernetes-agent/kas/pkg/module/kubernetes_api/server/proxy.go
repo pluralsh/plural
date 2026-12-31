@@ -82,6 +82,7 @@ type kubernetesApiProxy struct {
 	pluralUrl                   string
 	pluralInsecureSkipTLSVerify bool
 	jwtTokenAuthorizer          *pluralapi.JWTProxyAuthorizer
+	distroSource                pluralapi.DistroSource
 	auditLogger                 *pluralapi.AuditLogBatcher
 	allowedOriginUrls           []string
 	allowedAgentsCache          *cache.CacheWithErr[string, *pluralapi.AllowedAgentsForJob]
@@ -249,6 +250,7 @@ func (p *kubernetesApiProxy) authenticateAndImpersonateRequest(ctx context.Conte
 		if eResp != nil {
 			return log, agentId, nil, eResp
 		}
+		auth = pluralapi.WithoutDistroGroups(ctx, log, p.distroSource, auth, c.clusterId)
 		impConfig, err = constructUserImpersonationConfig(auth)
 		if err != nil {
 			msg := "Failed to construct user impersonation config"

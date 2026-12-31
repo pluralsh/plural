@@ -90,6 +90,22 @@ defmodule Console.GRPC.Server do
 
   def get_jwks(_req, _), do: %Plrl.JwksResponse{jwks: Jason.encode!(Console.JWT.Keys.jwks())}
 
+  # lets KAS drop the groups a distribution binds itself from the users it impersonates there
+  def get_cluster_distro(%Plrl.ClusterDistroRequest{id: id}, _) do
+    with {:ok, _} <- Uniq.UUID.parse(id),
+         %Cluster{} = cluster <- Clusters.get_cluster(id) do
+      %Plrl.ClusterDistroResponse{distro: distro(cluster)}
+    else
+      _ -> raise GRPC.RPCError, status: :not_found, message: "cluster does not exist"
+    end
+  end
+
+  # operators used to report a guessed distro if they couldn't read openshift's version, one read before still means openshift
+  defp distro(%Cluster{openshift_version: vsn}) when is_binary(vsn), do: "openshift"
+  defp distro(%Cluster{pinged_at: nil}), do: nil
+  defp distro(%Cluster{distro: distro}) when not is_nil(distro), do: to_string(distro)
+  defp distro(_), do: nil
+
   defp add_prometheus_configs(%Plrl.ObservabilityConfig{} = pb, inst) when is_binary(inst),
     do: add_prometheus_configs(pb, inst, Console.plural_o11y?())
   defp add_prometheus_configs(%Plrl.ObservabilityConfig{} = pb, _), do: pb

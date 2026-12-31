@@ -213,6 +213,16 @@ message JwksResponse {
   string jwks = 1;
 }
 
+message ClusterDistroRequest {
+  string id = 1;
+}
+
+// The kubernetes distribution a cluster runs, as console's distro names (eks, openshift, ...).  Unset until the cluster
+// first reports it, so verifiers can tell not knowing it from it being generic.
+message ClusterDistroResponse {
+  optional string distro = 1;
+}
+
 // The AI configuration service definition.
 service PluralServer {
   rpc MeterMetrics (MeterMetricsRequest) returns (MeterMetricsResponse);
@@ -223,4 +233,5 @@ service PluralServer {
   rpc VerifyCluster (VerifyClusterRequest) returns (VerifyClusterResponse);
   rpc GetJwtSalt (JwtSaltRequest) returns (JwtSaltResponse);
   rpc GetJwks (JwksRequest) returns (JwksResponse);
+  rpc GetClusterDistro (ClusterDistroRequest) returns (ClusterDistroResponse);
 }

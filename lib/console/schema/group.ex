@@ -54,6 +54,27 @@ defmodule Console.Schema.Group do
   def jit_name?(@jit_prefix <> _), do: true
   def jit_name?(_), do: false
 
+  # Group names are impersonated as is in kubernetes by KAS, so one a cluster already binds would grant its permissions:
+  # - `system:` is reserved by kubernetes itself (system:masters, system:nodes, system:serviceaccounts:*,
+  #   system:bootstrappers:*...), and used by distributions too (openshift's system:cluster-admins)
+  # - `kubeadm:` has kubeadm:cluster-admins, which kubeadm binds to cluster-admin
+  # - the rest are the prefixes EKS refuses in access entries, since it reserves them for itself
+  @reserved_prefixes ~w(system: kubeadm: eks: aws: amazon: iam:)
+  # Managed openshift also binds cluster-admins and dedicated-admins, which are too common to refuse, so KAS drops those when
+  # impersonating a user on an openshift cluster instead, see `WithoutDistroGroups` there
+
+  @doc """
+  Whether a group name imitates a kubernetes built-in one, or a temporary credential's without being one.  Surrounding
+  whitespace is ignored since it's trimmed from the impersonation headers names are sent to kubernetes in, and so is
+  case, to refuse lookalikes.
+  """
+  @spec reserved_name?(any) :: boolean
+  def reserved_name?(name) when is_binary(name) do
+    trimmed = String.trim(name)
+    String.starts_with?(String.downcase(trimmed), @reserved_prefixes) or (jit_name?(trimmed) and not jit_name?(name))
+  end
+  def reserved_name?(_), do: false
+
   def jit_in(query \\ __MODULE__, ids) do
     from(g in query, where: g.jit and g.id in ^ids)
   end
@@ -77,11 +98,20 @@ defmodule Console.Schema.Group do
     |> cast(attrs, @valid)
     |> unique_constraint(:name)
     |> validate_required([:name])
+    |> validate_change(:name, &validate_reserved/2)
     |> put_jit()
     |> check_constraint(:global, name: :groups_jit_not_global, message: "temporary credential groups cannot be global")
     |> foreign_key_constraint(:name, name: :group_members_group_jit_fkey, message: "a group with members cannot become a temporary credential group")
     |> foreign_key_constraint(:name, name: :role_bindings_group_jit_fkey, message: "a group bound to roles cannot become a temporary credential group")
     |> change_markers(global: :global_changed)
+  end
+
+  # only checked when the name changes, so groups made before this was enforced can still be edited or renamed
+  defp validate_reserved(:name, name) do
+    case reserved_name?(name) do
+      true -> [name: "is reserved, groups can't imitate kubernetes built-in (#{Enum.join(@reserved_prefixes, ", ")}) or temporary credential ones"]
+      false -> []
+    end
   end
 
   # the flag always follows the name, so the db's own check that they agree never fires on an ordinary write

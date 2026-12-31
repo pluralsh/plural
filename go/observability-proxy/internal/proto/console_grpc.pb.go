@@ -27,6 +27,7 @@ const (
 	PluralServer_VerifyCluster_FullMethodName          = "/plrl.PluralServer/VerifyCluster"
 	PluralServer_GetJwtSalt_FullMethodName             = "/plrl.PluralServer/GetJwtSalt"
 	PluralServer_GetJwks_FullMethodName                = "/plrl.PluralServer/GetJwks"
+	PluralServer_GetClusterDistro_FullMethodName       = "/plrl.PluralServer/GetClusterDistro"
 )
 
 // PluralServerClient is the client API for PluralServer service.
@@ -43,6 +44,7 @@ type PluralServerClient interface {
 	VerifyCluster(ctx context.Context, in *VerifyClusterRequest, opts ...grpc.CallOption) (*VerifyClusterResponse, error)
 	GetJwtSalt(ctx context.Context, in *JwtSaltRequest, opts ...grpc.CallOption) (*JwtSaltResponse, error)
 	GetJwks(ctx context.Context, in *JwksRequest, opts ...grpc.CallOption) (*JwksResponse, error)
+	GetClusterDistro(ctx context.Context, in *ClusterDistroRequest, opts ...grpc.CallOption) (*ClusterDistroResponse, error)
 }
 
 type pluralServerClient struct {
@@ -133,6 +135,16 @@ func (c *pluralServerClient) GetJwks(ctx context.Context, in *JwksRequest, opts 
 	return out, nil
 }
 
+func (c *pluralServerClient) GetClusterDistro(ctx context.Context, in *ClusterDistroRequest, opts ...grpc.CallOption) (*ClusterDistroResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ClusterDistroResponse)
+	err := c.cc.Invoke(ctx, PluralServer_GetClusterDistro_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PluralServerServer is the server API for PluralServer service.
 // All implementations must embed UnimplementedPluralServerServer
 // for forward compatibility.
@@ -147,6 +159,7 @@ type PluralServerServer interface {
 	VerifyCluster(context.Context, *VerifyClusterRequest) (*VerifyClusterResponse, error)
 	GetJwtSalt(context.Context, *JwtSaltRequest) (*JwtSaltResponse, error)
 	GetJwks(context.Context, *JwksRequest) (*JwksResponse, error)
+	GetClusterDistro(context.Context, *ClusterDistroRequest) (*ClusterDistroResponse, error)
 	mustEmbedUnimplementedPluralServerServer()
 }
 
@@ -180,6 +193,9 @@ func (UnimplementedPluralServerServer) GetJwtSalt(context.Context, *JwtSaltReque
 }
 func (UnimplementedPluralServerServer) GetJwks(context.Context, *JwksRequest) (*JwksResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetJwks not implemented")
+}
+func (UnimplementedPluralServerServer) GetClusterDistro(context.Context, *ClusterDistroRequest) (*ClusterDistroResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetClusterDistro not implemented")
 }
 func (UnimplementedPluralServerServer) mustEmbedUnimplementedPluralServerServer() {}
 func (UnimplementedPluralServerServer) testEmbeddedByValue()                      {}
@@ -346,6 +362,24 @@ func _PluralServer_GetJwks_Handler(srv interface{}, ctx context.Context, dec fun
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PluralServer_GetClusterDistro_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ClusterDistroRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PluralServerServer).GetClusterDistro(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PluralServer_GetClusterDistro_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PluralServerServer).GetClusterDistro(ctx, req.(*ClusterDistroRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // PluralServer_ServiceDesc is the grpc.ServiceDesc for PluralServer service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -384,6 +418,10 @@ var PluralServer_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetJwks",
 			Handler:    _PluralServer_GetJwks_Handler,
+		},
+		{
+			MethodName: "GetClusterDistro",
+			Handler:    _PluralServer_GetClusterDistro_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

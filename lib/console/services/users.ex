@@ -568,8 +568,8 @@ defmodule Console.Services.Users do
     end)
     |> Enum.filter(& &1)
     |> Enum.uniq()
-    # temporary credential groups never have members, and an idp naming one mustn't fail the login either
-    |> Enum.reject(&Group.jit_name?/1)
+    # temporary credential groups never have members and reserved ones can't be made, an idp naming one mustn't fail the login
+    |> Enum.reject(& Group.jit_name?(&1) or Group.reserved_name?(&1))
     |> maybe_whitelist(Console.conf(:groups_whitelist))
     |> Enum.reduce(transaction, fn group, xaction ->
       xaction

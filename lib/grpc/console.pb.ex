@@ -391,6 +391,28 @@ defmodule Plrl.JwksResponse do
   field :jwks, 1, type: :string
 end
 
+defmodule Plrl.ClusterDistroRequest do
+  @moduledoc false
+
+  use Protobuf,
+    full_name: "plrl.ClusterDistroRequest",
+    protoc_gen_elixir_version: "0.16.0",
+    syntax: :proto3
+
+  field :id, 1, type: :string
+end
+
+defmodule Plrl.ClusterDistroResponse do
+  @moduledoc false
+
+  use Protobuf,
+    full_name: "plrl.ClusterDistroResponse",
+    protoc_gen_elixir_version: "0.16.0",
+    syntax: :proto3
+
+  field :distro, 1, proto3_optional: true, type: :string
+end
+
 defmodule Plrl.PluralServer.Service do
   @moduledoc false
 
@@ -411,6 +433,8 @@ defmodule Plrl.PluralServer.Service do
   rpc :GetJwtSalt, Plrl.JwtSaltRequest, Plrl.JwtSaltResponse
 
   rpc :GetJwks, Plrl.JwksRequest, Plrl.JwksResponse
+
+  rpc :GetClusterDistro, Plrl.ClusterDistroRequest, Plrl.ClusterDistroResponse
 end
 
 defmodule Plrl.PluralServer.Stub do

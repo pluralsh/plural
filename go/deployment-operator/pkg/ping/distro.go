@@ -18,6 +18,15 @@ var (
 	}
 )
 
+// clusterDistro is openshift whenever its api was discovered, even if its version couldn't be read, and otherwise guessed
+// from the names. KAS drops the admin groups openshift binds itself by it, so a guess must never replace openshift.
+func clusterDistro(openShift bool, names []string) console.ClusterDistro {
+	if openShift {
+		return console.ClusterDistroOpenshift
+	}
+	return findDistro(names)
+}
+
 func findDistro(vals []string) console.ClusterDistro {
 	currentDistro := console.ClusterDistroGeneric
 	for _, v := range vals {

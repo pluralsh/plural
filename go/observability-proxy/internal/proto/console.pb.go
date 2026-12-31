@@ -1836,6 +1836,96 @@ func (x *JwksResponse) GetJwks() string {
 	return ""
 }
 
+type ClusterDistroRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClusterDistroRequest) Reset() {
+	*x = ClusterDistroRequest{}
+	mi := &file_console_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClusterDistroRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClusterDistroRequest) ProtoMessage() {}
+
+func (x *ClusterDistroRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_console_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClusterDistroRequest.ProtoReflect.Descriptor instead.
+func (*ClusterDistroRequest) Descriptor() ([]byte, []int) {
+	return file_console_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *ClusterDistroRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+// The kubernetes distribution a cluster runs, as console's distro names (eks, openshift, ...).  Unset until the cluster
+// first reports it, so verifiers can tell not knowing it from it being generic.
+type ClusterDistroResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Distro        *string                `protobuf:"bytes,1,opt,name=distro,proto3,oneof" json:"distro,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClusterDistroResponse) Reset() {
+	*x = ClusterDistroResponse{}
+	mi := &file_console_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClusterDistroResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClusterDistroResponse) ProtoMessage() {}
+
+func (x *ClusterDistroResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_console_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClusterDistroResponse.ProtoReflect.Descriptor instead.
+func (*ClusterDistroResponse) Descriptor() ([]byte, []int) {
+	return file_console_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *ClusterDistroResponse) GetDistro() string {
+	if x != nil && x.Distro != nil {
+		return *x.Distro
+	}
+	return ""
+}
+
 var File_console_proto protoreflect.FileDescriptor
 
 const file_console_proto_rawDesc = "" +
@@ -2049,7 +2139,12 @@ const file_console_proto_rawDesc = "" +
 	"\x04salt\x18\x01 \x01(\tR\x04salt\"\r\n" +
 	"\vJwksRequest\"\"\n" +
 	"\fJwksResponse\x12\x12\n" +
-	"\x04jwks\x18\x01 \x01(\tR\x04jwks*Q\n" +
+	"\x04jwks\x18\x01 \x01(\tR\x04jwks\"&\n" +
+	"\x14ClusterDistroRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"?\n" +
+	"\x15ClusterDistroResponse\x12\x1b\n" +
+	"\x06distro\x18\x01 \x01(\tH\x00R\x06distro\x88\x01\x01B\t\n" +
+	"\a_distro*Q\n" +
 	"\fOpenAiMethod\x12\x1e\n" +
 	"\x1aOPEN_AI_METHOD_UNSPECIFIED\x10\x00\x12\b\n" +
 	"\x04CHAT\x10\x01\x12\r\n" +
@@ -2058,7 +2153,7 @@ const file_console_proto_rawDesc = "" +
 	"\x0fBedrockEndpoint\x12\v\n" +
 	"\aRUNTIME\x10\x00\x12\n" +
 	"\n" +
-	"\x06MANTLE\x10\x012\xbc\x04\n" +
+	"\x06MANTLE\x10\x012\x89\x05\n" +
 	"\fPluralServer\x12E\n" +
 	"\fMeterMetrics\x12\x19.plrl.MeterMetricsRequest\x1a\x1a.plrl.MeterMetricsResponse\x12E\n" +
 	"\fMeterAiUsage\x12\x19.plrl.MeterAiUsageRequest\x1a\x1a.plrl.MeterAiUsageResponse\x124\n" +
@@ -2068,7 +2163,8 @@ const file_console_proto_rawDesc = "" +
 	"\rVerifyCluster\x12\x1a.plrl.VerifyClusterRequest\x1a\x1b.plrl.VerifyClusterResponse\x129\n" +
 	"\n" +
 	"GetJwtSalt\x12\x14.plrl.JwtSaltRequest\x1a\x15.plrl.JwtSaltResponse\x120\n" +
-	"\aGetJwks\x12\x11.plrl.JwksRequest\x1a\x12.plrl.JwksResponseB\x10Z\x0einternal/protob\x06proto3"
+	"\aGetJwks\x12\x11.plrl.JwksRequest\x1a\x12.plrl.JwksResponse\x12K\n" +
+	"\x10GetClusterDistro\x12\x1a.plrl.ClusterDistroRequest\x1a\x1b.plrl.ClusterDistroResponseB\x10Z\x0einternal/protob\x06proto3"
 
 var (
 	file_console_proto_rawDescOnce sync.Once
@@ -2083,7 +2179,7 @@ func file_console_proto_rawDescGZIP() []byte {
 }
 
 var file_console_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_console_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
+var file_console_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
 var file_console_proto_goTypes = []any{
 	(OpenAiMethod)(0),                   // 0: plrl.OpenAiMethod
 	(BedrockEndpoint)(0),                // 1: plrl.BedrockEndpoint
@@ -2112,8 +2208,10 @@ var file_console_proto_goTypes = []any{
 	(*JwtSaltResponse)(nil),             // 24: plrl.JwtSaltResponse
 	(*JwksRequest)(nil),                 // 25: plrl.JwksRequest
 	(*JwksResponse)(nil),                // 26: plrl.JwksResponse
-	nil,                                 // 27: plrl.BedrockConfig.DeploymentsEntry
-	nil,                                 // 28: plrl.AzureOpenAiConfig.DeploymentsEntry
+	(*ClusterDistroRequest)(nil),        // 27: plrl.ClusterDistroRequest
+	(*ClusterDistroResponse)(nil),       // 28: plrl.ClusterDistroResponse
+	nil,                                 // 29: plrl.BedrockConfig.DeploymentsEntry
+	nil,                                 // 30: plrl.AzureOpenAiConfig.DeploymentsEntry
 }
 var file_console_proto_depIdxs = []int32{
 	6,  // 0: plrl.AiConfig.openai:type_name -> plrl.OpenAiConfig
@@ -2128,11 +2226,11 @@ var file_console_proto_depIdxs = []int32{
 	4,  // 9: plrl.OpenAiConfig.proxy:type_name -> plrl.HttpProxyConfig
 	4,  // 10: plrl.AnthropicConfig.proxy:type_name -> plrl.HttpProxyConfig
 	4,  // 11: plrl.VertexAiConfig.proxy:type_name -> plrl.HttpProxyConfig
-	27, // 12: plrl.BedrockConfig.deployments:type_name -> plrl.BedrockConfig.DeploymentsEntry
+	29, // 12: plrl.BedrockConfig.deployments:type_name -> plrl.BedrockConfig.DeploymentsEntry
 	1,  // 13: plrl.BedrockConfig.endpoint:type_name -> plrl.BedrockEndpoint
 	9,  // 14: plrl.BedrockConfig.modelSettings:type_name -> plrl.BedrockModelSettings
 	4,  // 15: plrl.BedrockConfig.proxy:type_name -> plrl.HttpProxyConfig
-	28, // 16: plrl.AzureOpenAiConfig.deployments:type_name -> plrl.AzureOpenAiConfig.DeploymentsEntry
+	30, // 16: plrl.AzureOpenAiConfig.deployments:type_name -> plrl.AzureOpenAiConfig.DeploymentsEntry
 	4,  // 17: plrl.AzureOpenAiConfig.proxy:type_name -> plrl.HttpProxyConfig
 	20, // 18: plrl.MeterAiUsageRequest.usages:type_name -> plrl.AiUsage
 	17, // 19: plrl.PluralServer.MeterMetrics:input_type -> plrl.MeterMetricsRequest
@@ -2143,16 +2241,18 @@ var file_console_proto_depIdxs = []int32{
 	14, // 24: plrl.PluralServer.VerifyCluster:input_type -> plrl.VerifyClusterRequest
 	23, // 25: plrl.PluralServer.GetJwtSalt:input_type -> plrl.JwtSaltRequest
 	25, // 26: plrl.PluralServer.GetJwks:input_type -> plrl.JwksRequest
-	18, // 27: plrl.PluralServer.MeterMetrics:output_type -> plrl.MeterMetricsResponse
-	22, // 28: plrl.PluralServer.MeterAiUsage:output_type -> plrl.MeterAiUsageResponse
-	3,  // 29: plrl.PluralServer.GetAiConfig:output_type -> plrl.AiConfig
-	16, // 30: plrl.PluralServer.GetObservabilityConfig:output_type -> plrl.ObservabilityConfig
-	13, // 31: plrl.PluralServer.ProxyAuthentication:output_type -> plrl.ProxyAuthenticationResponse
-	15, // 32: plrl.PluralServer.VerifyCluster:output_type -> plrl.VerifyClusterResponse
-	24, // 33: plrl.PluralServer.GetJwtSalt:output_type -> plrl.JwtSaltResponse
-	26, // 34: plrl.PluralServer.GetJwks:output_type -> plrl.JwksResponse
-	27, // [27:35] is the sub-list for method output_type
-	19, // [19:27] is the sub-list for method input_type
+	27, // 27: plrl.PluralServer.GetClusterDistro:input_type -> plrl.ClusterDistroRequest
+	18, // 28: plrl.PluralServer.MeterMetrics:output_type -> plrl.MeterMetricsResponse
+	22, // 29: plrl.PluralServer.MeterAiUsage:output_type -> plrl.MeterAiUsageResponse
+	3,  // 30: plrl.PluralServer.GetAiConfig:output_type -> plrl.AiConfig
+	16, // 31: plrl.PluralServer.GetObservabilityConfig:output_type -> plrl.ObservabilityConfig
+	13, // 32: plrl.PluralServer.ProxyAuthentication:output_type -> plrl.ProxyAuthenticationResponse
+	15, // 33: plrl.PluralServer.VerifyCluster:output_type -> plrl.VerifyClusterResponse
+	24, // 34: plrl.PluralServer.GetJwtSalt:output_type -> plrl.JwtSaltResponse
+	26, // 35: plrl.PluralServer.GetJwks:output_type -> plrl.JwksResponse
+	28, // 36: plrl.PluralServer.GetClusterDistro:output_type -> plrl.ClusterDistroResponse
+	28, // [28:37] is the sub-list for method output_type
+	19, // [19:28] is the sub-list for method input_type
 	19, // [19:19] is the sub-list for extension type_name
 	19, // [19:19] is the sub-list for extension extendee
 	0,  // [0:19] is the sub-list for field type_name
@@ -2173,13 +2273,14 @@ func file_console_proto_init() {
 	file_console_proto_msgTypes[9].OneofWrappers = []any{}
 	file_console_proto_msgTypes[11].OneofWrappers = []any{}
 	file_console_proto_msgTypes[14].OneofWrappers = []any{}
+	file_console_proto_msgTypes[26].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_console_proto_rawDesc), len(file_console_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   27,
+			NumMessages:   29,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

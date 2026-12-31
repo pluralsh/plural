@@ -16,7 +16,7 @@ import (
 	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/insights"
 )
 
-func (p *Pinger) pingAttributes(info *version.Info, pods []string, minKubeletVersion, openShiftVersion *string, podCount *int64) (console.ClusterPing, error) {
+func (p *Pinger) pingAttributes(info *version.Info, distro console.ClusterDistro, minKubeletVersion, openShiftVersion *string, podCount *int64) (console.ClusterPing, error) {
 	nodCount, namespaceCount, err := p.store.GetComponentCounts()
 	if err != nil {
 		klog.ErrorS(err, "failed to get cluster component counts")
@@ -44,10 +44,6 @@ func (p *Pinger) pingAttributes(info *version.Info, pods []string, minKubeletVer
 	vs := strings.Split(info.GitVersion, "-")
 
 	metrics := scraper.GetMetrics().Get()
-	distro := findDistro(append(pods, info.GitVersion))
-	if openShiftVersion != nil {
-		distro = console.ClusterDistroOpenshift
-	}
 
 	cp := console.ClusterPing{
 		CurrentVersion:   strings.TrimPrefix(vs[0], "v"),

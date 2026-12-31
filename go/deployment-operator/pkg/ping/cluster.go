@@ -75,15 +75,17 @@ func (p *Pinger) PingCluster() error {
 	minKubeletVersion, azs := p.kubeNodeData()
 
 	var openShiftVersion *string
-	apiGroups := p.discoveryCache.GroupVersion().List()
-	if common.IsRunningOnOpenShift(apiGroups) {
+	openShift := common.IsRunningOnOpenShift(p.discoveryCache.GroupVersion().List())
+	if openShift {
 		version, err := common.GetOpenShiftVersion(p.k8sClient)
-		if err == nil {
+		if err != nil {
+			klog.ErrorS(err, "failed to get openshift version")
+		} else {
 			openShiftVersion = lo.ToPtr(version)
 		}
 	}
 
-	attrs, err := p.pingAttributes(info, podNames, minKubeletVersion, openShiftVersion, podCount)
+	attrs, err := p.pingAttributes(info, clusterDistro(openShift, append(podNames, info.GitVersion)), minKubeletVersion, openShiftVersion, podCount)
 	if err != nil {
 		return err
 	}

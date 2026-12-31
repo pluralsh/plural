@@ -346,8 +346,8 @@ defmodule Console.Services.Users do
   def authorize_refresh(_), do: {:error, "no refresh token provided"}
 
   @doc """
-  Like `authorize_refresh/1`, but keeps using the token while it's fresh, so the user then comes back without a new one.
-  Browsers do this on every page load, which shouldn't each create a token.
+  Like `authorize_refresh/1`, but uses a token that was only just created again, and the user then comes back without a
+  new one.  Browsers do this on every page load, which shouldn't each create a token.
   """
   @spec renew_session(binary) :: user_resp
   def renew_session(token) when is_binary(token) do

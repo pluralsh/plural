@@ -64,6 +64,8 @@ defmodule ConsoleWeb.Plugs.RefreshCookieTest do
     end
 
     test "page loads reuse the token in the cookie rather than each creating one", %{conn: conn, user: user, token: token} do
+      age(token, minutes: -15)
+
       for _ <- 1..3 do
         resp = conn |> opt_in() |> put_req_cookie(@cookie, token) |> gql(@refresh, %{token: ""})
 
@@ -76,8 +78,8 @@ defmodule ConsoleWeb.Plugs.RefreshCookieTest do
       assert [%{expires_at: nil}] = tokens(user)
     end
 
-    test "an older token is replaced", %{conn: conn, user: user, token: token} do
-      age(token, days: -2)
+    test "renewing the jwt replaces the token and expires the old one", %{conn: conn, user: user, token: token} do
+      age(token, minutes: -25)
       resp = conn |> opt_in() |> put_req_cookie(@cookie, token) |> gql(@refresh, %{token: ""})
 
       assert %{"id" => id, "refreshToken" => nil, "jwt" => _} = data(resp, "refresh")
@@ -89,7 +91,7 @@ defmodule ConsoleWeb.Plugs.RefreshCookieTest do
     end
 
     test "windows racing to replace the same cookie can all refresh", %{conn: conn, token: token} do
-      age(token, days: -2)
+      age(token, minutes: -25)
       rotated = for _ <- 1..3 do
         resp = conn |> opt_in() |> put_req_cookie(@cookie, token) |> gql(@refresh, %{token: ""})
         assert %{"jwt" => _} = data(resp, "refresh")

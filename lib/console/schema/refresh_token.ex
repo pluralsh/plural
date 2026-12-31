@@ -22,9 +22,15 @@ defmodule Console.Schema.RefreshToken do
   def expired?(%__MODULE__{expires_at: %DateTime{} = at}), do: Timex.before?(at, Timex.now())
   def expired?(_), do: false
 
-  @doc "Whether a token is new enough to keep using as is: not yet replaced, and with most of its lifetime left"
+  # under the 25 minutes after which the frontend renews its 30 minute jwt, so each of those renewals replaces the token
+  @fresh_minutes 20
+
+  @doc """
+  Whether a token was only just created, and not replaced since.  Only then can it be used again as is, so page loads
+  don't each create one, while a stolen token still expires soon after its session is next renewed.
+  """
   def fresh?(%__MODULE__{expires_at: nil, inserted_at: at}),
-    do: Timex.after?(at, Timex.shift(Timex.now(), seconds: -div(max_age(), 7)))
+    do: Timex.after?(at, Timex.shift(Timex.now(), minutes: -@fresh_minutes))
   def fresh?(_), do: false
 
   def replacement_expiry(), do: Timex.now() |> Timex.shift(hours: 2)

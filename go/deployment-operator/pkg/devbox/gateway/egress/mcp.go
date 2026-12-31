@@ -147,7 +147,7 @@ func (m *mcpServer) installPullRequestTools(s *server.MCPServer) {
 			mcp.Description("The repository: its remote URL, or the workspace path or directory name of its checkout")),
 		mcp.WithString("title", mcp.Required(), mcp.Description("The title of the pull request")),
 		mcp.WithString("body", mcp.Required(), mcp.Description("The body/description of the pull request")),
-		mcp.WithString("head", mcp.Required(), mcp.Description("The pushed branch with the changes")),
+		mcp.WithString("head", mcp.Required(), mcp.Description(headDescription)),
 		changeTypeArg(),
 		mcp.WithString("base", mcp.Description("The branch to merge into. Defaults to the checkout's default branch.")),
 		mcp.WithBoolean("draft", mcp.Description("Open the pull request as a draft")),
@@ -165,7 +165,7 @@ func (m *mcpServer) installPullRequestTools(s *server.MCPServer) {
 				"repository": map[string]any{"type": "string", "description": "Remote URL, workspace path or checkout directory name"},
 				"title":      map[string]any{"type": "string"},
 				"body":       map[string]any{"type": "string"},
-				"head":       map[string]any{"type": "string"},
+				"head":       map[string]any{"type": "string", "description": headDescription},
 				"changeType": map[string]any{"type": "string", "enum": changeTypes, "description": changeTypeDescription},
 				"base":       map[string]any{"type": "string"},
 				"draft":      map[string]any{"type": "boolean"},
@@ -177,6 +177,9 @@ func (m *mcpServer) installPullRequestTools(s *server.MCPServer) {
 		mcp.WithDescription("List the pull requests opened from this devbox instance, across repositories: by these tools, the Create PR button, or observed when you opened them directly."),
 	), m.listPullRequests)
 }
+
+const headDescription = "The pushed branch with the changes, named devbox/<short-description> after what it changes. " +
+	"A thread's placeholder branch, devbox/<thread-id>, is refused: rename it before pushing."
 
 var changeTypes = []string{
 	string(client.PrChangeTypeGitops),
@@ -248,6 +251,15 @@ func (m *mcpServer) createLinkedPullRequests(ctx context.Context, req mcp.CallTo
 			ChangeType: str("changeType"), Base: str("base"), Draft: draft})
 	}
 
+	// Refuse a placeholder head before opening any, so the retry doesn't repeat the ones that would have opened.
+	if caller, ok := CallerFromContext(ctx); ok {
+		for _, in := range inputs {
+			if err := validateHead(caller.Instance, in.Head); err != nil {
+				return mcp.NewToolResultError(fmt.Sprintf("no pull requests were opened: %s: %s", in.Repository, err)), nil
+			}
+		}
+	}
+
 	// Each PR links to the ones opened before it; console fills in the reverse links from related_urls.
 	results := make([]prOutput, 0, len(inputs))
 	var urls []string
@@ -285,6 +297,9 @@ func (m *mcpServer) openPullRequest(ctx context.Context, in prInput, toolCall st
 	}
 	if !slices.Contains(changeTypes, in.ChangeType) {
 		return nil, fmt.Errorf("changeType must be one of %s", strings.Join(changeTypes, ", "))
+	}
+	if err := validateHead(caller.Instance, in.Head); err != nil {
+		return nil, err
 	}
 	remote, checkout := resolveRepository(caller.Instance, in.Repository)
 	repo, err := authorizeRepository(caller.Instance, remote)
@@ -329,6 +344,16 @@ func (m *mcpServer) openPullRequest(ctx context.Context, in prInput, toolCall st
 		PullRequestURL: resp.GetUrl(),
 		Number:         resp.GetNumber(),
 	}, nil
+}
+
+// validateHead refuses a thread's placeholder branch, whose name says nothing about the change. Only the agent can
+// rename it, since it's checked out in its worktree. An agent run's branch is console's choice, not the agent's.
+func validateHead(info *InstanceInfo, head string) error {
+	if info.AgentRun || !devboxv1.IsWorktreeBranch(head) {
+		return nil
+	}
+	return fmt.Errorf("%[1]s is this thread's placeholder branch: give it a name that describes the change, then call this tool again with it as head. "+
+		"In the checkout, run `git branch -m %[1]s %[2]s<short-description>` and `git push -u origin HEAD`", head, devboxv1.BranchPrefix)
 }
 
 // sizePullRequest counts the branch's changed lines in the instance's checkout, as agent runs do. A failure only

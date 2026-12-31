@@ -392,6 +392,31 @@ func TestMCPCreatePullRequestRejections(t *testing.T) {
 	}
 }
 
+func TestMCPRefusesPlaceholderBranches(t *testing.T) {
+	const placeholder = "devbox/fa7ce1ec-15c6-4844-b3ec-14af870f3e95"
+	f := newMCPFixture(t, nil)
+	pr := func(repo, head string) map[string]any {
+		return map[string]any{"repository": repo, "title": "t", "body": "b", "head": head, "changeType": "APPLICATION"}
+	}
+	res := f.call(t, f.box1Token(t), "thread-1", CreatePullRequestTool, pr("console", placeholder), nil)
+	if !res.IsError || !strings.Contains(res.text(), "git branch -m "+placeholder+" devbox/<short-description>") {
+		t.Fatalf("want an error saying how to rename the branch, got %v %s", res.IsError, res.text())
+	}
+	// one placeholder refuses the whole set, before the good one opens
+	res = f.call(t, f.box1Token(t), "thread-1", CreateLinkedPullRequestTool, map[string]any{"pullRequests": []map[string]any{
+		pr("console", "devbox/fix-login"), pr("https://github.com/pluralsh/deployment-operator", placeholder),
+	}}, nil)
+	if !res.IsError || len(f.ingest.prs) != 0 {
+		t.Fatalf("want no pull requests opened, got %d: %s", len(f.ingest.prs), res.text())
+	}
+	if res = f.call(t, f.box1Token(t), "thread-1", CreatePullRequestTool, pr("console", "devbox/fix-login"), nil); res.IsError {
+		t.Fatalf("a described branch should open: %s", res.text())
+	}
+	if err := validateHead(&InstanceInfo{AgentRun: true}, placeholder); err != nil {
+		t.Fatalf("an agent run's assigned branch must be accepted: %v", err)
+	}
+}
+
 func TestMCPLinkedPullRequests(t *testing.T) {
 	f := newMCPFixture(t, nil)
 	res := f.call(t, f.box1Token(t), "thread-1", CreateLinkedPullRequestTool, map[string]any{

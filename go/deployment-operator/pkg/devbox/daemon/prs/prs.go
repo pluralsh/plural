@@ -26,7 +26,6 @@ import (
 	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/gitutil"
 	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/harness"
 	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/proc"
-	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/workspace"
 	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gitremote"
 )
 
@@ -132,7 +131,7 @@ func (p *Preparer) Prepare(ctx context.Context, req *devboxv1.PreparePullRequest
 	branch := co.GetBranch()
 	switch {
 	case req.GetHeadBranch() != "" && branch != req.GetHeadBranch():
-		if branch != base && branch != workspace.WorktreeBranch(owner) {
+		if branch != base && branch != devboxv1.WorktreeBranch(owner) {
 			return nil, precondition("checkout branch does not match the agent run head branch")
 		}
 		branch = req.GetHeadBranch()
@@ -144,7 +143,7 @@ func (p *Preparer) Prepare(ctx context.Context, req *devboxv1.PreparePullRequest
 		if _, err := gitutil.RunEnv(ctx, dir, env, "checkout", "-b", branch); err != nil {
 			return nil, err
 		}
-	case owner != "" && branch == workspace.WorktreeBranch(owner):
+	case owner != "" && branch == devboxv1.WorktreeBranch(owner):
 		// the worktree's placeholder branch gets a name that says what the pull request is
 		named := p.freeBranch(ctx, dir, slugBranch(text.Branch, text.Title))
 		if _, err := gitutil.RunEnv(ctx, dir, env, "branch", "-m", named); err != nil {
@@ -475,7 +474,7 @@ func slugBranch(branch, title string) string {
 	if s == "" {
 		s = strings.ToLower(title)
 	}
-	s = strings.TrimPrefix(s, "devbox/")
+	s = strings.TrimPrefix(s, devboxv1.BranchPrefix)
 	s = dashes.ReplaceAllString(nonBranch.ReplaceAllString(s, "-"), "-")
 	s = strings.Trim(strings.ReplaceAll(s, "..", "."), "-./")
 	if len(s) > 48 {
@@ -484,7 +483,7 @@ func slugBranch(branch, title string) string {
 	if s == "" {
 		s = "changes"
 	}
-	return "devbox/" + s
+	return devboxv1.BranchPrefix + s
 }
 
 // freeBranch suffixes name until neither a local branch nor origin has it.

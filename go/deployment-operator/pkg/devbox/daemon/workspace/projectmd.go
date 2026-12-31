@@ -182,6 +182,11 @@ sibling checkouts.
 Network access goes through an egress gateway that injects credentials: don't configure tokens or API keys
 yourself. Cloning a repository that isn't allowlisted fails with HTTP 403; report it instead of working around it.
 
+Name branches ` + "`devbox/<short-description>`" + `, a few kebab-case words for the change (` + "`devbox/fix-login-redirect`" + `). A
+thread's worktrees start on a placeholder branch, ` + "`devbox/<thread-id>`" + `: before your first push, rename it with
+` + "`git branch -m devbox/<short-description>`" + `. Pull requests from a placeholder branch are refused. If you were given a
+branch name to use, or the branch already has a pull request, keep that name.
+
 Open pull requests with the devbox MCP server's create_pull_request tool, or create_linked_pull_requests for changes
 that span repositories: push your branch with git first, then call the tool. Never open them through the SCM's API
 or CLI (` + "`gh pr create`, `glab mr create`" + `, curl): the egress gateway refuses those, and Plural only tracks pull

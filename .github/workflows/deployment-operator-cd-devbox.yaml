@@ -391,71 +391,6 @@ jobs:
           digest: ${{ steps.build.outputs.digest }}
           images: ghcr.io/pluralsh/devbox-gateway
 
-  publish-juicefs:
-    name: Build, test and publish devbox-juicefs
-    needs: [version]
-    permissions:
-      contents: read
-      id-token: write
-      packages: write
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-      - name: Docker meta
-        id: meta
-        uses: docker/metadata-action@v6
-        with:
-          images: ghcr.io/pluralsh/devbox-juicefs
-          tags: ${{ env.IMAGE_TAGS }}
-      - name: Login to Docker Hub
-        # before anything pulls from Docker Hub, so the runner's built-in Docker Hub login isn't used
-        continue-on-error: true
-        uses: docker/login-action@v4
-        with:
-          username: mjgpluralsh
-          password: ${{ secrets.DOCKER_ACCESS_TOKEN }}
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-      - name: Login to GHCR
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.repository_owner }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Login to Docker Hardened Images
-        uses: docker/login-action@v4
-        with:
-          registry: dhi.io
-          username: mjgpluralsh
-          password: ${{ secrets.DOCKER_ACCESS_TOKEN }}
-      # The Go build cross-compiles and the juicefs client is a downloaded release, so no QEMU is needed.
-      - name: Build and push
-        id: build
-        uses: docker/build-push-action@v7
-        with:
-          context: "./go"
-          file: "./go/deployment-operator/dockerfiles/devbox/juicefs.Dockerfile"
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          platforms: linux/amd64,linux/arm64
-          cache-from: type=registry,ref=${{ env.CACHE }}:devbox-juicefs
-          cache-to: type=registry,ref=${{ env.CACHE }}:devbox-juicefs,mode=max,ignore-error=true
-          build-args: |
-            VERSION=${{ needs.version.outputs.version }}
-      - name: Test
-        run: |
-          docker run --rm --platform linux/amd64 "${JUICEFS_IMAGE}" -version
-          docker run --rm --platform linux/amd64 --entrypoint /usr/local/bin/juicefs "${JUICEFS_IMAGE}" version
-        env:
-          JUICEFS_IMAGE: ghcr.io/pluralsh/devbox-juicefs@${{ steps.build.outputs.digest }}
-      - name: Cosign sign
-        uses: ./.github/actions/cosign-sign
-        with:
-          digest: ${{ steps.build.outputs.digest }}
-          images: ghcr.io/pluralsh/devbox-juicefs
-
   publish-block:
     name: Build, test and publish devbox-block
     needs: [version]
@@ -519,83 +454,12 @@ jobs:
           digest: ${{ steps.build.outputs.digest }}
           images: ghcr.io/pluralsh/devbox-block
 
-  publish-zerofs:
-    name: Build, test and publish devbox-zerofs
-    needs: [version]
-    permissions:
-      contents: read
-      id-token: write
-      packages: write
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-      - name: Docker meta
-        id: meta
-        uses: docker/metadata-action@v6
-        with:
-          images: ghcr.io/pluralsh/devbox-zerofs
-          tags: ${{ env.IMAGE_TAGS }}
-      # The runtime stage installs its block tooling with apk for each platform.
-      - name: Login to Docker Hub
-        # before anything pulls from Docker Hub, so the runner's built-in Docker Hub login isn't used
-        continue-on-error: true
-        uses: docker/login-action@v4
-        with:
-          username: mjgpluralsh
-          password: ${{ secrets.DOCKER_ACCESS_TOKEN }}
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v4
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-      - name: Login to GHCR
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.repository_owner }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Login to Docker Hardened Images
-        uses: docker/login-action@v4
-        with:
-          registry: dhi.io
-          username: mjgpluralsh
-          password: ${{ secrets.DOCKER_ACCESS_TOKEN }}
-      - name: Build and push
-        id: build
-        uses: docker/build-push-action@v7
-        with:
-          context: "./go"
-          file: "./go/deployment-operator/dockerfiles/devbox/zerofs.Dockerfile"
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          platforms: linux/amd64,linux/arm64
-          cache-from: type=registry,ref=${{ env.CACHE }}:devbox-zerofs
-          cache-to: type=registry,ref=${{ env.CACHE }}:devbox-zerofs,mode=max,ignore-error=true
-          build-args: |
-            VERSION=${{ needs.version.outputs.version }}
-      - name: Test
-        run: |
-          for platform in linux/amd64 linux/arm64; do
-            docker run --rm --platform "${platform}" "${ZEROFS_IMAGE}" -version
-            docker run --rm --platform "${platform}" --entrypoint /usr/local/bin/zerofs "${ZEROFS_IMAGE}" --version
-            docker run --rm --platform "${platform}" --entrypoint sh "${ZEROFS_IMAGE}" -c \
-              'command -v nbd-client mkfs.ext4 resize2fs blkid modprobe'
-          done
-        env:
-          ZEROFS_IMAGE: ghcr.io/pluralsh/devbox-zerofs@${{ steps.build.outputs.digest }}
-      - name: Cosign sign
-        uses: ./.github/actions/cosign-sign
-        with:
-          digest: ${{ steps.build.outputs.digest }}
-          images: ghcr.io/pluralsh/devbox-zerofs
-
   # Opens a PR pinning agent-substrate's images to the release; merging it publishes the chart. Only release tags
   # run it, since a manual run doesn't build the deployment-operator image assetStaging uses, and never for a
   # release candidate.
   bump-agent-substrate:
     name: Bump agent-substrate chart
-    needs: [version, publish-juicefs, publish-zerofs, publish-block]
+    needs: [version, publish-block]
     if: startsWith(github.ref, 'refs/tags/go/deployment-operator/v') && !contains(needs.version.outputs.version, '-')
     permissions:
       contents: write
@@ -614,7 +478,7 @@ jobs:
         with:
           title: "agent-substrate: images at deployment-operator ${{ needs.version.outputs.version }}"
           body: |
-            Automated PR pinning `devbox-zerofs`, `devbox-juicefs`, `devbox-block` and the asset-staging `deployment-operator` image in `charts/agent-substrate` to ${{ needs.version.outputs.version }}, and bumping the chart's patch version.
+            Automated PR pinning `devbox-block` and the asset-staging `deployment-operator` image in `charts/agent-substrate` to ${{ needs.version.outputs.version }}, and bumping the chart's patch version.
           commit-message: "agent-substrate: images at deployment-operator ${{ needs.version.outputs.version }}"
           branch: agent-substrate-${{ needs.version.outputs.version }}
           labels: release
@@ -624,7 +488,7 @@ jobs:
   # requests stay on GHCR.
   mirror:
     name: Mirror ${{ matrix.image }} to ${{ matrix.registry }}
-    needs: [version, publish, publish-gateway, publish-juicefs, publish-zerofs, publish-block, tag-runtime]
+    needs: [version, publish, publish-gateway, publish-block, tag-runtime]
     if: github.event_name != 'pull_request'
     permissions:
       contents: read
@@ -633,7 +497,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [devbox-minimal, devbox-fat, devbox-gateway, devbox-juicefs, devbox-zerofs, devbox-block, devbox-runtime-core]
+        image: [devbox-minimal, devbox-fat, devbox-gateway, devbox-block, devbox-runtime-core]
         registry: [gcr.io, docker.io]
     runs-on: ubuntu-latest
     steps:

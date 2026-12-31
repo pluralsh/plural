@@ -381,3 +381,9 @@ func (r *DevboxRunnerReconciler) markForDeletion(ctx context.Context, pods []dev
 	}
 	return nil
 }
+
+func podReady(pod corev1.Pod) bool {
+	return lo.SomeBy(pod.Status.Conditions, func(c corev1.PodCondition) bool {
+		return c.Type == corev1.PodReady && c.Status == corev1.ConditionTrue
+	})
+}

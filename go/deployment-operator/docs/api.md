@@ -1006,8 +1006,7 @@ _Appears in:_
 
 _Underlying type:_ _string_
 
-DevboxHomeStorage is where an instance's /home/dev lives. The API accepts Block and Snapshot; the operator keeps
-serving JuiceFS and ZeroFS homes so they can come back.
+DevboxHomeStorage is where an instance's /home/dev lives.
 
 _Validation:_
 - Enum: [Block Snapshot]
@@ -1019,8 +1018,6 @@ _Appears in:_
 | Field | Description |
 | --- | --- |
 | `Snapshot` | DevboxHomeSnapshot keeps the home on the instance's node and carries it in every snapshot.<br /> |
-| `JuiceFS` | DevboxHomeJuiceFS keeps the home in the agent-substrate chart's JuiceFS filesystem (juicefs.enabled), mounted<br />wherever the instance runs, so snapshots carry only memory and moving node doesn't copy the home.<br /> |
-| `ZeroFS` | DevboxHomeZeroFS keeps each home in its own ZeroFS filesystem in object storage, from the agent-substrate<br />chart's ZeroFS driver (zerofs.enabled): an ext4 block device that follows the instance from node to node, with<br />no metadata database. Snapshots carry only memory.<br /> |
 | `Block` | DevboxHomeBlock keeps each home on its own cloud disk, from the agent-substrate chart's block driver<br />(block.enabled), formatted ext4 and mounted by the node's kernel. A disk lives in one zone, so each instance<br />stays in its home's zone, and the runner runs a WorkerPool per zone (see spec.workerPool.zones). Snapshots<br />carry only memory.<br /> |
 
 

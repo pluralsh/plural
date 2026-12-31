@@ -1,26 +1,9 @@
 name: Design system / Chromatic
 
+# Disabled: this repository has no CHROMATIC_PROJECT_TOKEN. Once it does, restore the push and pull_request triggers
+# on js/design-system/**, js/package.json, js/yarn.lock, js/.yarnrc.yml, js/.tool-versions and this file.
 on:
-  push:
-    branches:
-      - master
-    paths:
-      - ".github/workflows/chromatic.yml"
-      - "js/.yarnrc.yml"
-      - "js/.tool-versions"
-      - "js/design-system/**"
-      - "js/package.json"
-      - "js/yarn.lock"
-  pull_request:
-    branches:
-      - "**"
-    paths:
-      - ".github/workflows/chromatic.yml"
-      - "js/.yarnrc.yml"
-      - "js/.tool-versions"
-      - "js/design-system/**"
-      - "js/package.json"
-      - "js/yarn.lock"
+  workflow_dispatch: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}

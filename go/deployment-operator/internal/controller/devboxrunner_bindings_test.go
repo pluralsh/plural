@@ -48,7 +48,7 @@ func TestDevboxAttributesReportTheHomeAsDisk(t *testing.T) {
 	g.Expect(err).NotTo(HaveOccurred())
 	g.Expect(*attrs.Resources).To(MatchJSON(`{"cpu": "4", "disk": "20Gi"}`))
 
-	runner.Spec.Home = &v1alpha1.DevboxHome{Storage: lo.ToPtr(v1alpha1.DevboxHomeZeroFS), Size: lo.ToPtr(resource.MustParse("50Gi"))}
+	runner.Spec.Home = &v1alpha1.DevboxHome{Storage: lo.ToPtr(v1alpha1.DevboxHomeBlock), Size: lo.ToPtr(resource.MustParse("50Gi"))}
 	attrs, err = r.devboxAttributes(runner, nil)
 	g.Expect(err).NotTo(HaveOccurred())
 	g.Expect(*attrs.Resources).To(MatchJSON(`{"cpu": "4", "disk": "50Gi"}`))

@@ -27,7 +27,6 @@ chmod +x "$TMP/bin/kubectl"
 PATH="$TMP/bin:$PATH"
 export FAKE_STATE="$TMP/state" NAMESPACE=ate-system PODCERT_NAMESPACE=podcertificate-controller-system \
   PG_READ_WRITE_SECRET=ate-postgres-readwrite PG_READ_WRITE_USER=substrate_readwrite_user \
-  PG_JUICEFS_SECRET=ate-postgres-juicefs PG_JUICEFS_USER=juicefs ZEROFS_SECRET=devbox-zerofs-encryption \
   RUSTFS_SECRET=rustfs-generated-credentials
 mkdir -p "$FAKE_STATE"
 
@@ -37,8 +36,8 @@ pass() { echo "ok: $*"; }
 
 secrets="ate-system/actor-id-jwt-pool ate-system/actor-id-ca-pool ate-system/egress-mitm-ca-pool
 podcertificate-controller-system/service-dns-ca-pool podcertificate-controller-system/pod-identity-ca-pool
-podcertificate-controller-system/postgres-ca-pool ate-system/ate-postgres-readwrite ate-system/ate-postgres-juicefs
-ate-system/devbox-zerofs-encryption ate-system/rustfs-generated-credentials"
+podcertificate-controller-system/postgres-ca-pool ate-system/ate-postgres-readwrite
+ate-system/rustfs-generated-credentials"
 
 run_hook() {
   rm -rf "$TMP/work" && mkdir -p "$TMP/work"
@@ -91,10 +90,6 @@ cmp -s "$FAKE_STATE/secret/ate-system/actor-id-ca-certs/ca.crt" "$pool/tls.crt" 
   fail "actor-id-ca-certs isn't actor-id-ca-pool's root"
 [ "$(cat "$FAKE_STATE/secret/ate-system/ate-postgres-readwrite/username")" = substrate_readwrite_user ] ||
   fail "read-write username"
-[ "$(cat "$FAKE_STATE/secret/ate-system/ate-postgres-juicefs/username")" = juicefs ] ||
-  fail "juicefs username"
-grep -Eq '^[0-9a-f]{64}$' "$FAKE_STATE/secret/ate-system/devbox-zerofs-encryption/password" ||
-  fail "zerofs encryption password isn't 32 random bytes in hex"
 grep -Eq '^ate-[0-9a-f]{16}$' "$FAKE_STATE/secret/ate-system/rustfs-generated-credentials/AWS_ACCESS_KEY_ID" ||
   fail "rustfs access key isn't ate-<16 hex>"
 grep -Eq '^[0-9a-f]{64}$' "$FAKE_STATE/secret/ate-system/rustfs-generated-credentials/AWS_SECRET_ACCESS_KEY" ||
@@ -105,7 +100,7 @@ pass "pools are well formed"
 before="$(fingerprint)"
 run_hook || fail "second run failed"
 [ "$(fingerprint)" = "$before" ] || fail "second run changed existing secrets"
-[ "$(grep -c 'exists; keeping it' "$TMP/apply.log")" -eq 10 ] || fail "second run didn't keep all 10 secrets"
+[ "$(grep -c 'exists; keeping it' "$TMP/apply.log")" -eq 8 ] || fail "second run didn't keep all 8 secrets"
 pass "upgrade keeps existing secrets"
 
 # 4. A deleted secret is recreated; the others stay.

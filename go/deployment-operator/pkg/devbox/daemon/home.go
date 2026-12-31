@@ -12,15 +12,15 @@ import (
 
 const (
 	homeCheckInterval = 30 * time.Second
-	// homeCheckStuck is how long a probe may run before the home counts as hung: NBD holds I/O to a dead ZeroFS
-	// writer for its timeout rather than failing it, while a busy volume can take seconds to sync.
+	// homeCheckStuck is how long a probe may run before the home counts as hung: a disk that stopped
+	// answering may hold I/O rather than fail it, while a busy volume can take seconds to sync.
 	homeCheckStuck = 2 * time.Minute
 	// homeCheckFailures is how many probes in a row must fail before the home counts as failed.
 	homeCheckFailures = 2
 	homeProbeFile     = ".home-probe"
 )
 
-// homeCheck tracks whether the workspace volume takes writes. A ZeroFS home whose writer died fails (or hangs)
+// homeCheck tracks whether the workspace volume takes writes. A home whose disk is gone fails (or hangs)
 // every write until the instance is suspended and resumed, which remounts it; heartbeats tell the gateway.
 type homeCheck struct {
 	mu       sync.Mutex

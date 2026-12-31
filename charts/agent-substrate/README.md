@@ -171,10 +171,10 @@ already have the roles and schema `ate-setup`'s bootstrap creates.
   credentials, with `snapshotLocation` defaulting to `s3://<bucket>/`. The secrets hook generates the
   `rustfs-generated-credentials` Secret on first install and never replaces it; set both `rustfs.accessKey`
   and `rustfs.secretKey` to render fixed ones as `rustfs-credentials` instead. Clients read the credentials
-  when they start, and the JuiceFS and ZeroFS node pods update `OnDelete`. To change them, including
+  when they start. To change them, including
   upgrading from 0.1.1 or earlier (fixed `rustfsadmin`/`rustfsadmin` unless you set others) to generated
-  ones: suspend active devboxes first, upgrade, then replace the JuiceFS and ZeroFS node pods; the upgrade
-  restarts the rest. A changed key with the same Secret name (say, after deleting `rustfs-generated-credentials` to rotate it) restarts nothing: also `kubectl rollout restart` the `rustfs` and Substrate Deployments. To upgrade without that, set both keys to the ones the install already uses. RustFS has one replica, so snapshots share the node's disk.
+  ones: suspend active devboxes first, then upgrade, which
+  restarts them. A changed key with the same Secret name (say, after deleting `rustfs-generated-credentials` to rotate it) restarts nothing: also `kubectl rollout restart` the `rustfs` and Substrate Deployments. To upgrade without that, set both keys to the ones the install already uses. RustFS has one replica, so snapshots share the node's disk.
 
 ## Devbox settings
 
@@ -281,82 +281,10 @@ it builds a new template revision for every runner.
 `hack/test.sh` runs the same three checks as the operator against every `ci/` file with
 `devboxes.enabled: true`.
 
-### JuiceFS homes
-
-`juicefs.enabled: true` (opt-in; `juicefs.image.tag` is pinned to the chart's deployment-operator release) adds a JuiceFS filesystem a
-DevboxRunner could keep `/home/dev` in instead of in its snapshots (`spec.home.storage: JuiceFS`, which DevboxRunners no longer accept: homes are [Block](#block-homes) or Snapshot;
-capped at `spec.home.size`, default `spec.resources.disk`). It reuses the chart's Postgres and
-bucket:
-
-- **Metadata** lives in its own database and login role (`juicefs.postgres.{database,user}`) on the
-  CNPG cluster, or in a database you created with `postgres.mode: external`
-  (`juicefs.postgres.external`).
-- **Data** goes under `<juicefs.name>/` in the snapshot bucket (or `juicefs.bucket`) on every
-  `objectStore.backend`. It authenticates as ServiceAccount `devbox-juicefs` (annotate
-  `juicefs.serviceAccount.annotations`; `juicefs.azureClientId` for Azure) or with the static S3
-  keys.
-- **`devbox-juicefs`** is a CSI driver (`juicefs.devbox.plural.sh`) that holds those credentials
-  itself, so its StorageClass `juicefs.storageClassName` carries no secrets. A controller Deployment
-  creates, clones and deletes homes over one root mount. A node DaemonSet (`updateStrategy:
-  OnDelete`, because restarting it unmounts every home on the node) gives each home its own
-  `juicefs mount` with its cache under `juicefs.node.cacheDir`. The chart turns on Substrate's
-  `ExternalVolumes` preview gate.
-
-Every template revision of a runner names this StorageClass (or the runner's
-`spec.home.storageClassName`), so an instance's home volume stays the same when it moves to a newer
-revision. While a revision's golden boot runs, the devbox-gateway claims the golden actor's home
-for the revision's seed (`golden.<template uid>`, a CreateVolume with the `claimSeed` parameter).
-When Substrate deletes the golden actor after tagging it, the driver clones that home into the seed.
-The gateway creates every later instance's home as a clone of it (a CreateVolume whose content
-source is the seed) before the instance's first resume, with the bootstrap script's clones and
-builds already there. Snapshots also save the home as a seed, but starting from a snapshot fails
-with `UNSUPPORTED` until Substrate can restore tags of templates with external volumes. Revisions
-from older operators have a StorageClass of their own, `devbox-home.<atespace>.<template>`, with a
-`seed` parameter, which the operator deletes with the revision.
-
-The operator needs `get` and `delete` on `storageclasses.storage.k8s.io`, and `list`, `create` and `patch` for Block homes.
-
-### ZeroFS homes
-
-`zerofs.enabled: true` (opt-in; `zerofs.image.tag` is pinned to the chart's deployment-operator release) adds a second home driver,
-`zerofs.devbox.plural.sh` (StorageClass `zerofs.storageClassName`), with no metadata database. Each
-home is its own [ZeroFS](https://www.zerofs.net) filesystem under
-`<zerofs.prefix>/homes/<volume>/` in the snapshot bucket (or `zerofs.storageUrl`), encrypted with
-the password in `devbox-zerofs-encryption`. The secrets hook generates that secret once, or you can
-supply your own with `zerofs.encryption.existingSecret`. Losing the password loses every home.
-Both pods reach the bucket as ServiceAccount `devbox-zerofs`. Give it its own workload identity
-with list, get, put and delete on the bucket: an EKS Pod Identity association, or
-`zerofs.serviceAccount.annotations` for IRSA or Workload Identity (`zerofs.azureClientId` for Azure).
-Without one, the pods fall back to the node's credentials, and CreateVolume fails with `AccessDenied`.
-
-- **The controller** (`devbox-zerofs-controller`, unprivileged) passes a home's size and owner to
-  the node and deletes the home's objects when Substrate deletes the volume. Only ate-api-server and,
-  with `devboxes.enabled`, the devbox-gateway can call it.
-- **The node plugin** (`devbox-zerofs-node`) is a privileged DaemonSet that runs only where atelet
-  runs: it defaults to atelet's `nodeSelector`, `tolerations` and `affinity`, so nodes without
-  devboxes pay nothing for it. Atelet reaches it through the plugin socket on its own node. Staging a
-  home starts a `zerofs run` writer for it, with its own cache under `zerofs.node.stateDir`. The
-  plugin attaches the home's block device to a free `/dev/nbdN`, formats it as ext4 the first time,
-  and mounts it at atelet's staging path. Publishing bind-mounts that into the actor. Unstaging
-  unmounts the home, disconnects the device and stops the writer, which flushes to the bucket, so
-  the home can be staged on any other node. `updateStrategy` is `OnDelete`, because restarting the
-  plugin ends every home on the node. While a ZeroFS DevboxRunner exists, the deployment-operator
-  rolls outdated plugin pods one node at a time, idlest first: it drains the node's ZeroFS workers,
-  waits for their devboxes to suspend (at most its drain timeout, 30 minutes by default), deletes the
-  plugin pod, and replaces the drained workers once the new plugin is ready.
-
-A DevboxRunner used it with `spec.home.storage: ZeroFS`, which DevboxRunners no longer accept (homes are
-Block or Snapshot). Its revisions share the runner's StorageClass and the gateway claims and seeds homes
-as with [JuiceFS](#juicefs-homes). When Substrate deletes the golden actor, the controller copies its
-objects to `<zerofs.prefix>/seeds/<seed>/`, and every later home of the revision starts from a
-server-side copy of that prefix. Snapshots don't save the home, and starting from a snapshot fails with
-`UNSUPPORTED`. Homes still count against `spec.resources.disk`, because each writer's cache sits on
-node disk.
-
 ### Block homes
 
 `block.enabled: true` (opt-in; `block.image.tag` is pinned to the chart's deployment-operator release)
-adds a third home driver, `block.devbox.plural.sh` (StorageClass `block.storageClassName`): one disk
+adds a home driver, `block.devbox.plural.sh` (StorageClass `block.storageClassName`): one disk
 per home, formatted ext4 and mounted by the node's kernel, with no userspace server or object store in
 the data path. The disks come from the CSI driver for disks the cluster already runs, the provider:
 `block.provider` (e.g. `ebs.csi.aws.com` or `pd.csi.storage.gke.io`), or by default the provisioner of
@@ -386,6 +314,8 @@ snapshot controller). `block.parameters` go to the provider for every disk, e.g.
   owner. It's privileged, to mount, and needs no Kubernetes API access. Restarting it doesn't end any
   home, since the kernel owns the mounts, so it rolls normally.
 
+The operator needs `get`, `list`, `create`, `patch` and `delete` on `storageclasses.storage.k8s.io`.
+
 A new box takes a disk already attached to its node: the controller keeps `block.spareDisks` (1 by default) per
 DevboxRunner on each devbox node, made from the current revision's golden home, and replaces each one taken. Without a
 spare, the box waits for its disk to be created and attached (about 10s on EBS). Each spare is a full home-sized
@@ -400,7 +330,7 @@ capabilities or host namespaces, their own token-less ServiceAccount). `block.an
 merges any other part of the pod; the controller reads them from the `devbox-block-anchor-template`
 ConfigMap and restarts when they change. The controller and node pods take `podLabels`,
 `podAnnotations` and `resources` too, and have probes and CPU and memory limits; the node plugin is
-privileged, so admission policies need an exception for it as for ZeroFS's and JuiceFS's. DevboxRunners keep their homes on block disks by default (`spec.home.storage: Block`; `Snapshot` keeps them on the node instead), so turn on `block.enabled` with `devboxes.enabled`,
+privileged, so admission policies need an exception for it. DevboxRunners keep their homes on block disks by default (`spec.home.storage: Block`; `Snapshot` keeps them on the node instead), so turn on `block.enabled` with `devboxes.enabled`,
 and the operator runs one WorkerPool per zone, in the zones of the nodes its workers select (or
 `spec.workerPool.zones`, to choose them); the gateway keeps each box in its home's zone, moving a box whose
 zone was dropped.
@@ -436,10 +366,9 @@ instance starts that stall. The defaults come from a production install's measur
 | k8s-credential-provider, pod-certificate controller | 10m, 25m | 32Mi, 64Mi | `k8sCredentialProvider.resources`, `podCertificateController.resources` |
 | Postgres (CNPG) | 200m | 512Mi | the size10 preset's if selected; else the chart's baseline; `postgres.cnpg.resources` overrides both |
 | CNPG operator | 50m | 128Mi | `cloudnative-pg.resources` |
-| ZeroFS and JuiceFS controllers | 25m, 100m | 64Mi, 256Mi | `zerofs.controller.resources`, `juicefs.controller.resources` |
 | secrets hook, bootstrap Job, asset staging, RustFS | 50m, 50m, 100m, 100m | 64Mi, 64Mi, 256Mi, 256Mi | `secretsHook`, `bootstrapJob`, `assetStaging`, `rustfs` `.resources` |
 
-atelet, the block, ZeroFS and JuiceFS node plugins and `sdsmint` already had requests. They're requests only: CPU
+atelet, the block node plugin and `sdsmint` already had requests. They're requests only: CPU
 limits throttle latency-sensitive control paths, and a memory limit turns a spike into an OOM kill. Overrides merge
 into the defaults, so add `limits` without restating `requests` (`apiServer.resources.limits.memory: 1Gi`), raise a
 request by setting just that field, or drop them with `requests: null`. Size a larger install up from these; the
@@ -492,8 +421,6 @@ Every value is documented in [`values.yaml`](values.yaml) and typed in
 | `objectStore.backend`, `objectStore.snapshotLocation` | `s3`, `""` | snapshot storage |
 | `objectStore.s3.*`, `objectStore.azureBlob.*` | | backend settings |
 | `rustfs.*` | disabled, generated credentials | embedded RustFS: `image`, `resources`, `bucket`, `accessKey`/`secretKey` (both or neither), `persistence.{size,storageClass}` |
-| `juicefs.*` | disabled | [JuiceFS homes](#juicefs-homes): image, `name`, `storageClassName`, `bucket`, `postgres`, `home.{uid,gid,mode}`, controller and node `mountFlags`/`resources` |
-| `zerofs.*` | disabled | [ZeroFS homes](#zerofs-homes): image, `storageClassName`, `storageUrl`/`prefix`, `encryption.existingSecret`, `home.{uid,gid,mode}`, node cache sizes, `nbdClientFlags`, `objectStoreOptions` and scheduling |
 | `secretsHook.{opensslImage,kubectlImage,caValidityDays}` | `alpine/openssl:3.5.9`, `alpine/kubectl:1.37.2`, 365 | secrets hook |
 | `bootstrapJob.{image,resources}` | `alpine/kubectl:1.37.2` | first-install bootstrap Job |
 | `cloudnative-pg.{enabled,resources}` | `true` | bundle the CNPG operator |

@@ -70,10 +70,10 @@ require (
 	github.com/orcaman/concurrent-map/v2 v2.0.1
 	github.com/pelletier/go-toml/v2 v2.3.0
 	github.com/pkg/errors v0.9.1
-	github.com/pluralsh/plural/go/client v1.74.1
-	github.com/pluralsh/plural/go/polly v1.0.0
 	github.com/pluralsh/controller-reconcile-helper v0.1.0
 	github.com/pluralsh/gomonty v0.1.0
+	github.com/pluralsh/plural/go/client v1.74.1
+	github.com/pluralsh/plural/go/polly v1.0.0
 	github.com/prometheus/client_golang v1.23.2
 	github.com/robfig/cron/v3 v3.0.1
 	github.com/samber/lo v1.53.0

@@ -18,7 +18,7 @@
 //     that snapshot.
 //   - Size. Substrate creates a volume once and never expands it. The controller grows a disk at attach to the
 //     largest size the StorageClasses of its group (the runner) ask for.
-//   - The home's owner. The node plugin hands a freshly formatted home to the dev user, as the ZeroFS driver does.
+//   - The home's owner. The node plugin hands a freshly formatted home to the dev user.
 //   - Block volumes. When Substrate asks for a block device (a microVM template's BLOCK volume mode), the disk's
 //     claim is in Block mode, and the node plugin maps it onto a device-mapper slot the worker may open instead of
 //     mounting it, formatting a blank disk first (see RawDevices).
@@ -47,15 +47,14 @@ const (
 	ParamUID  = "uid"
 	ParamGID  = "gid"
 	ParamMode = "mode"
-	// ParamSeed names the seed a StorageClass's volumes start from, as the ZeroFS driver's does.
+	// ParamSeed names the seed a StorageClass's volumes start from.
 	ParamSeed = "seed"
 	// ParamGroup and ParamSize let volumes grow: a disk grows at attach to the largest size any StorageClass of
 	// its group asks for. The operator sets them on each revision's class, with the runner's atespace as group.
 	ParamGroup = "group"
 	ParamSize  = "size"
-	// ParamClaimSeed claims a seed for an existing volume instead of creating one, as the JuiceFS and ZeroFS drivers'
-	// does: the devbox-gateway passes it for the golden actor's home it found through Substrate, whose disk becomes the
-	// seed when Substrate deletes it. It's never a StorageClass parameter.
+	// ParamClaimSeed claims a seed for an existing volume instead of creating one: the devbox-gateway passes it for
+	// the golden actor's home it found through Substrate, whose disk becomes the seed when Substrate deletes it. It's never a StorageClass parameter.
 	ParamClaimSeed = "claimSeed"
 )
 

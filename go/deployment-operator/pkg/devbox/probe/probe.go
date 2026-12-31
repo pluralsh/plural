@@ -71,9 +71,9 @@ type Request struct {
 	ActorTemplate string `json:"actorTemplate"`
 	Revision      int64  `json:"revision"`
 	GoldenTag     string `json:"goldenTag"`
-	// ExternalHome means the template's home is a JuiceFS or ZeroFS volume, which Substrate won't seed from an
+	// ExternalHome means the template's home is a Block volume, which Substrate won't seed from an
 	// explicit tag: the probe actor starts from the template's golden tag by default instead. The JSON name
-	// predates ZeroFS; it stays so operators and gateways of either version read each other's requests.
+	// predates Block homes; it stays so operators and gateways of either version read each other's requests.
 	ExternalHome bool `json:"juiceFSHome,omitempty"`
 	// HomeSeed is the seed of the revision's golden home, which the probe actor's home is copied from before its
 	// first resume, by the driver of HomeStorage; HomeBytes is the home's capacity. Empty for homes the golden tag

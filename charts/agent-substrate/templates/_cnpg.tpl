@@ -122,13 +122,6 @@ azureCredentials:
   "inherit" false
   "inRoles" (list $pg.readWriteRole)
   "passwordSecret" (dict "name" (include "substrate.cnpg.readWriteSecret" .))) -}}
-{{- if .Values.juicefs.enabled -}}
-{{- $roles = append $roles (dict
-  "name" .Values.juicefs.postgres.user
-  "ensure" "present"
-  "login" true
-  "passwordSecret" (dict "name" (include "substrate.juicefs.passwordSecret" .))) -}}
-{{- end -}}
 {{- $spec := dict
   "instances" (int $c.instances)
   "enableSuperuserAccess" false
@@ -168,13 +161,6 @@ azureCredentials:
   "kind" "ScheduledBackup"
   "metadata" (dict "name" $c.clusterName "namespace" $ns "labels" (include "substrate.labels" . | fromYaml))
   "spec" (dict "schedule" $c.backup.schedule "backupOwnerReference" "self" "cluster" (dict "name" $c.clusterName))) -}}
-{{- end -}}
-{{- if .Values.juicefs.enabled -}}
-{{- $out = append $out (dict
-  "apiVersion" "postgresql.cnpg.io/v1"
-  "kind" "Database"
-  "metadata" (dict "name" (printf "%s-%s" $c.clusterName .Values.juicefs.postgres.database) "namespace" $ns "labels" (include "substrate.labels" . | fromYaml) "annotations" $annotations)
-  "spec" (dict "name" .Values.juicefs.postgres.database "owner" .Values.juicefs.postgres.user "cluster" (dict "name" $c.clusterName) "ensure" "present" "databaseReclaimPolicy" "retain")) -}}
 {{- end -}}
 {{- toYaml $out -}}
 {{- end -}}

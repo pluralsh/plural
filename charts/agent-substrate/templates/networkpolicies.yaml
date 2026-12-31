@@ -164,68 +164,6 @@ spec:
           port: stats
         - protocol: TCP
           port: readiness
-{{- if .Values.juicefs.enabled }}
----
-# The JuiceFS controller: ate-api-server provisions homes, the devbox-gateway
-# seeds them. Both are also checked by their SPIFFE ID.
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: devbox-juicefs-controller
-  namespace: {{ $ns }}
-  labels:
-    {{- include "substrate.labels" . | nindent 4 }}
-spec:
-  podSelector:
-    matchLabels:
-      app: devbox-juicefs-controller
-  policyTypes:
-    - Ingress
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app: ate-api-server
-        {{- if .Values.devboxes.enabled }}
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: {{ .Values.devboxes.gatewayNamespace }}
-        {{- end }}
-      ports:
-        - protocol: TCP
-          port: grpc
-{{- end }}
-{{- if .Values.zerofs.enabled }}
----
-# The ZeroFS controller: ate-api-server creates and deletes homes, the
-# devbox-gateway seeds them. Both are also checked by their SPIFFE ID.
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: devbox-zerofs-controller
-  namespace: {{ $ns }}
-  labels:
-    {{- include "substrate.labels" . | nindent 4 }}
-spec:
-  podSelector:
-    matchLabels:
-      app: devbox-zerofs-controller
-  policyTypes:
-    - Ingress
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app: ate-api-server
-        {{- if .Values.devboxes.enabled }}
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: {{ .Values.devboxes.gatewayNamespace }}
-        {{- end }}
-      ports:
-        - protocol: TCP
-          port: grpc
-{{- end }}
 {{- if .Values.block.enabled }}
 ---
 # The block controller: ate-api-server creates, attaches and deletes homes, the
@@ -282,13 +220,6 @@ spec:
         - podSelector:
             matchLabels:
               cnpg.io/cluster: {{ .Values.postgres.cnpg.clusterName }}
-        {{- if .Values.juicefs.enabled }}
-        - podSelector:
-            matchExpressions:
-              - key: app
-                operator: In
-                values: [devbox-juicefs-controller, devbox-juicefs-node]
-        {{- end }}
       ports:
         - protocol: TCP
           port: 5432
@@ -350,7 +281,7 @@ spec:
             matchExpressions:
               - key: app
                 operator: In
-                values: [ate-api-server, atelet, agent-substrate-microvm-assets{{ if .Values.juicefs.enabled }}, devbox-juicefs-controller, devbox-juicefs-node{{ end }}{{ if .Values.zerofs.enabled }}, devbox-zerofs-controller, devbox-zerofs-node{{ end }}]
+                values: [ate-api-server, atelet, agent-substrate-microvm-assets]
         - podSelector:
             matchLabels:
               app: rustfs-bucket-init

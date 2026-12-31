@@ -555,7 +555,7 @@ var (
 )
 
 // remountHome suspends and resumes an instance whose daemon reports that its home stopped taking writes, once.
-// Suspending unmounts the workspace volume (restarting a dead ZeroFS writer to flush and release it) and resuming
+// Suspending unmounts the workspace volume and resuming
 // mounts it afresh. What the box wrote after the failure is lost either way.
 func (g *Gateway) remountHome(inst *Instance, why string) {
 	now := g.now()

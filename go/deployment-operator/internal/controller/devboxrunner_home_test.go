@@ -15,6 +15,8 @@ import (
 	storagev1 "k8s.io/api/storage/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
 	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/block"
@@ -39,41 +41,28 @@ func TestDevboxHomeVolumeSource(t *testing.T) {
 		g.Expect(vol.External).To(BeNil())
 	})
 
-	t.Run("a JuiceFS home is an external volume sized by spec.home.size", func(t *testing.T) {
+	t.Run("a Block home is an external volume sized by spec.home.size", func(t *testing.T) {
 		g := NewWithT(t)
 		runner := &v1alpha1.DevboxRunner{Spec: v1alpha1.DevboxRunnerSpec{Home: &v1alpha1.DevboxHome{
-			Storage: lo.ToPtr(v1alpha1.DevboxHomeJuiceFS),
+			Storage: lo.ToPtr(v1alpha1.DevboxHomeBlock),
 			Size:    lo.ToPtr(resource.MustParse("100Gi")),
 		}}}
 		vol := devboxHomeVolumeSource(runner)
 		g.Expect(vol.DurableDir).To(BeNil())
 		g.Expect(vol.External.GetTemplate().GetCapacityBytes()).To(Equal(100 * gib))
-		g.Expect(vol.External.GetTemplate().GetStorageClassName()).To(Equal(v1alpha1.DevboxDefaultJuiceFSStorageClass))
+		g.Expect(vol.External.GetTemplate().GetStorageClassName()).To(Equal(v1alpha1.DevboxDefaultBlockStorageClass))
 		g.Expect(devboxTemplateNeedsPreview(&ateapi.ActorTemplate{Volumes: []*ateapi.Volume{vol}})).To(BeTrue())
 	})
 
 	t.Run("its size defaults to spec.resources.disk", func(t *testing.T) {
 		g := NewWithT(t)
 		runner := &v1alpha1.DevboxRunner{Spec: v1alpha1.DevboxRunnerSpec{
-			Home:      &v1alpha1.DevboxHome{Storage: lo.ToPtr(v1alpha1.DevboxHomeJuiceFS), StorageClassName: lo.ToPtr("fast-homes")},
+			Home:      &v1alpha1.DevboxHome{Storage: lo.ToPtr(v1alpha1.DevboxHomeBlock), StorageClassName: lo.ToPtr("fast-homes")},
 			Resources: &v1alpha1.DevboxResources{Disk: lo.ToPtr(resource.MustParse("50Gi"))},
 		}}
 		vol := devboxHomeVolumeSource(runner)
 		g.Expect(vol.External.GetTemplate().GetCapacityBytes()).To(Equal(50 * gib))
 		g.Expect(vol.External.GetTemplate().GetStorageClassName()).To(Equal("fast-homes"))
-	})
-
-	t.Run("a ZeroFS home is an external volume on the devbox-zerofs class", func(t *testing.T) {
-		g := NewWithT(t)
-		runner := &v1alpha1.DevboxRunner{Spec: v1alpha1.DevboxRunnerSpec{Home: &v1alpha1.DevboxHome{
-			Storage: lo.ToPtr(v1alpha1.DevboxHomeZeroFS),
-			Size:    lo.ToPtr(resource.MustParse("20Gi")),
-		}}}
-		vol := devboxHomeVolumeSource(runner)
-		g.Expect(vol.DurableDir).To(BeNil())
-		g.Expect(vol.External.GetTemplate().GetCapacityBytes()).To(Equal(20 * gib))
-		g.Expect(vol.External.GetTemplate().GetStorageClassName()).To(Equal(v1alpha1.DevboxDefaultZeroFSStorageClass))
-		g.Expect(devboxTemplateNeedsPreview(&ateapi.ActorTemplate{Volumes: []*ateapi.Volume{vol}})).To(BeTrue())
 	})
 
 	t.Run("a Block home attaches as a block device by default, on the default microvm pool", func(t *testing.T) {
@@ -109,12 +98,10 @@ func TestDevboxHomeVolumeSource(t *testing.T) {
 
 	t.Run("volumeMode Block is ignored on other storage", func(t *testing.T) {
 		g := NewWithT(t)
-		runner := &v1alpha1.DevboxRunner{Spec: v1alpha1.DevboxRunnerSpec{Home: &v1alpha1.DevboxHome{
-			Storage:    lo.ToPtr(v1alpha1.DevboxHomeZeroFS),
-			VolumeMode: lo.ToPtr(v1alpha1.DevboxHomeVolumeBlock),
-		}}}
-		vol := devboxHomeVolumeSource(runner)
-		g.Expect(vol.External.GetTemplate().GetVolumeMode()).To(Equal(ateapi.ExternalVolumeMode_EXTERNAL_VOLUME_MODE_UNSPECIFIED))
+		runner := snapshotHomeRunner()
+		runner.Spec.Home.VolumeMode = lo.ToPtr(v1alpha1.DevboxHomeVolumeBlock)
+		g.Expect(runner.Spec.HomeBlockDevice()).To(BeFalse())
+		g.Expect(devboxHomeVolumeSource(runner).DurableDir).NotTo(BeNil())
 	})
 
 	t.Run("a durable dir home needs no preview", func(t *testing.T) {
@@ -152,8 +139,6 @@ func TestDevboxSystemEnv(t *testing.T) {
 	dockerDisk := &ateapi.EnvVar{Name: devboxDockerDiskEnv, Value: devboxHomeDockerDisk}
 	for storage, onHome := range map[v1alpha1.DevboxHomeStorage]bool{
 		v1alpha1.DevboxHomeSnapshot: false,
-		v1alpha1.DevboxHomeJuiceFS:  false,
-		v1alpha1.DevboxHomeZeroFS:   false,
 		v1alpha1.DevboxHomeBlock:    true,
 	} {
 		t.Run(string(storage), func(t *testing.T) {
@@ -237,29 +222,15 @@ func TestDevboxSystemEnv(t *testing.T) {
 	})
 }
 
-func TestDevboxInstanceCapacityWithJuiceFSHomes(t *testing.T) {
+func TestDevboxInstanceCapacityWithBlockHomes(t *testing.T) {
 	g := NewWithT(t)
 	runner := capacityRunner("16", "64Gi", lo.ToPtr("200Gi"))
-	runner.Spec.Home = &v1alpha1.DevboxHome{Storage: lo.ToPtr(v1alpha1.DevboxHomeJuiceFS)}
+	runner.Spec.Home = &v1alpha1.DevboxHome{Storage: lo.ToPtr(v1alpha1.DevboxHomeBlock)}
 	c, err := devboxInstanceCapacity(runner, v1alpha1.DevboxSandboxGVisor)
 	g.Expect(err).NotTo(HaveOccurred())
 	// The disk only holds snapshots, 160Gi over 8Gi, so CPU binds first instead of disk at 5.
 	g.Expect(c.PerWorker).To(Equal(int64(8)))
 	g.Expect(c.LimitedBy).To(Equal(devboxLimitedByCPU))
-}
-
-func TestDevboxInstanceCapacityWithZeroFSHomes(t *testing.T) {
-	g := NewWithT(t)
-	durable := capacityRunner("16", "64Gi", lo.ToPtr("200Gi"))
-	want, err := devboxInstanceCapacity(durable, v1alpha1.DevboxSandboxGVisor)
-	g.Expect(err).NotTo(HaveOccurred())
-
-	runner := capacityRunner("16", "64Gi", lo.ToPtr("200Gi"))
-	runner.Spec.Home = &v1alpha1.DevboxHome{Storage: lo.ToPtr(v1alpha1.DevboxHomeZeroFS)}
-	c, err := devboxInstanceCapacity(runner, v1alpha1.DevboxSandboxGVisor)
-	g.Expect(err).NotTo(HaveOccurred())
-	// The ZeroFS writer caches each home on node disk, so homes still count against it.
-	g.Expect(c).To(Equal(want))
 }
 
 func TestBlockPreflight(t *testing.T) {
@@ -321,10 +292,15 @@ func TestAGoldenBootFinishedBeforeItsSeedIsRebuilt(t *testing.T) {
 		t.Fatal(err)
 	}
 	sub.finishGoldenBoot("ates", "r1")
-	storage := v1alpha1.DevboxHomeJuiceFS
+	storage := v1alpha1.DevboxHomeBlock
 	rev := &v1alpha1.DevboxRevision{Revision: 1, Name: "r1", Phase: v1alpha1.DevboxRevisionBuilding,
-		HomeStorage: &storage, HomeStorageClass: lo.ToPtr("devbox-juicefs")}
-	r := &DevboxRunnerReconciler{}
+		HomeStorage: &storage, HomeStorageClass: lo.ToPtr("devbox-block")}
+	scheme := runtime.NewScheme()
+	if err := storagev1.AddToScheme(scheme); err != nil {
+		t.Fatal(err)
+	}
+	c := fake.NewClientBuilder().WithScheme(scheme).Build()
+	r := &DevboxRunnerReconciler{Client: c, APIReader: c}
 	if err := r.advanceBuilding(ctx, sub, &v1alpha1.DevboxRunner{}, "ates", rev); err != nil {
 		t.Fatal(err)
 	}

@@ -617,28 +617,24 @@ func TestAdoptReconcilesAPendingRebaseWithTheActor(t *testing.T) {
 }
 
 func TestHomeVolumesMoveOnlyWhenTheyMatch(t *testing.T) {
-	legacy := Home{Storage: v1alpha1.DevboxHomeJuiceFS, Seed: "old"}
-	bigger := juiceFSHome
+	legacy := Home{Storage: v1alpha1.DevboxHomeBlock, Seed: "old"}
+	bigger := blockHome
 	bigger.Bytes *= 2
-	other := juiceFSHome
+	other := blockHome
 	other.Class = "fast-homes"
-	nextSeed := juiceFSHome
+	nextSeed := blockHome
 	nextSeed.Seed = "golden.next"
-	blockHome := Home{Storage: v1alpha1.DevboxHomeBlock, Class: "devbox-home.ates.21474836480", Bytes: 20 << 30, Seed: "golden.one"}
-	nextBlockSeed := blockHome
-	nextBlockSeed.Seed = "golden.two"
 	for _, tc := range []struct {
 		name     string
 		from, to Home
 		movable  bool
 	}{
 		{"snapshot homes", Home{}, Home{Storage: v1alpha1.DevboxHomeSnapshot}, true},
-		{"one StorageClass, another seed", juiceFSHome, nextSeed, true},
-		{"from a revision with a class of its own", legacy, juiceFSHome, false},
-		{"another size", juiceFSHome, bigger, false},
-		{"another class", juiceFSHome, other, false},
-		{"another storage", Home{}, juiceFSHome, false},
-		{"Block homes on the runner's class", blockHome, nextBlockSeed, true},
+		{"one StorageClass, another seed", blockHome, nextSeed, true},
+		{"from a revision with a class of its own", legacy, blockHome, false},
+		{"another size", blockHome, bigger, false},
+		{"another class", blockHome, other, false},
+		{"another storage", Home{}, blockHome, false},
 		{"from a Block revision with a class of its own", Home{Storage: v1alpha1.DevboxHomeBlock}, blockHome, false},
 	} {
 		r := &Runner{Revisions: map[int64]RunnerRevision{1: {Home: tc.from}}}
@@ -675,10 +671,10 @@ func TestRebaseRefusesHomesOfAnotherVolume(t *testing.T) {
 	h.release(true)
 	runners := h.g.deps.Runners.(StaticRunners)
 	next := *runners[testRunner]
-	next.Home = juiceFSHome
+	next.Home = blockHome
 	next.Revisions = map[int64]RunnerRevision{
 		2: {Template: "tmpl-r2", GoldenTag: "golden-r2"},
-		3: {Template: "tmpl-r3", GoldenTag: "golden-r3", Home: juiceFSHome},
+		3: {Template: "tmpl-r3", GoldenTag: "golden-r3", Home: blockHome},
 	}
 	runners[testRunner] = &next
 

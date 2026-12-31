@@ -282,9 +282,8 @@ RUN set -eux; \
 # containerd's sockets live on tmpfs, since the root filesystem's snapshots drop
 # sockets (/usr/local/libexec/devbox/dockerd). dockerd keeps its data on an ext4 image
 # over a loop device, since overlayfs can't use the guest's virtio-fs
-# filesystems. The image lives on the root filesystem, not the home, since a
-# ZeroFS home turns every fsync into an object-storage flush. Every snapshot
-# carries the root filesystem, so with a Block home the operator points
+# filesystems. The image lives on the root filesystem, by
+# default. Every snapshot carries the root filesystem, so with a Block home the operator points
 # DEVBOX_DOCKER_DISK at the home's cloud disk instead. /usr/local/bin/kind
 # mounts the box's CA bundle into kind's nodes so their containerd trusts the
 # egress proxy.

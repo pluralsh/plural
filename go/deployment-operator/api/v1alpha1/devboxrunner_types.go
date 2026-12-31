@@ -513,31 +513,19 @@ func allowedRepositoryURL(entry string) string {
 	return "https://" + host + "/" + path
 }
 
-// DevboxHomeStorage is where an instance's /home/dev lives. The API accepts Block and Snapshot; the operator keeps
-// serving JuiceFS and ZeroFS homes so they can come back.
+// DevboxHomeStorage is where an instance's /home/dev lives.
 // +kubebuilder:validation:Enum=Block;Snapshot
 type DevboxHomeStorage string
 
 const (
 	// DevboxHomeSnapshot keeps the home on the instance's node and carries it in every snapshot.
 	DevboxHomeSnapshot DevboxHomeStorage = "Snapshot"
-	// DevboxHomeJuiceFS keeps the home in the agent-substrate chart's JuiceFS filesystem (juicefs.enabled), mounted
-	// wherever the instance runs, so snapshots carry only memory and moving node doesn't copy the home.
-	DevboxHomeJuiceFS DevboxHomeStorage = "JuiceFS"
-	// DevboxHomeZeroFS keeps each home in its own ZeroFS filesystem in object storage, from the agent-substrate
-	// chart's ZeroFS driver (zerofs.enabled): an ext4 block device that follows the instance from node to node, with
-	// no metadata database. Snapshots carry only memory.
-	DevboxHomeZeroFS DevboxHomeStorage = "ZeroFS"
 	// DevboxHomeBlock keeps each home on its own cloud disk, from the agent-substrate chart's block driver
 	// (block.enabled), formatted ext4 and mounted by the node's kernel. A disk lives in one zone, so each instance
 	// stays in its home's zone, and the runner runs a WorkerPool per zone (see spec.workerPool.zones). Snapshots
 	// carry only memory.
 	DevboxHomeBlock DevboxHomeStorage = "Block"
 
-	// DevboxDefaultJuiceFSStorageClass is the agent-substrate chart's juicefs.storageClassName default.
-	DevboxDefaultJuiceFSStorageClass = "devbox-juicefs"
-	// DevboxDefaultZeroFSStorageClass is the agent-substrate chart's zerofs.storageClassName default.
-	DevboxDefaultZeroFSStorageClass = "devbox-zerofs"
 	// DevboxDefaultBlockStorageClass is the agent-substrate chart's block.storageClassName default.
 	DevboxDefaultBlockStorageClass = "devbox-block"
 )
@@ -614,7 +602,7 @@ func (s *DevboxRunnerSpec) HomeStorage() DevboxHomeStorage {
 
 // External reports whether homes are volumes outside the instance's snapshots, served by a CSI driver.
 func (s DevboxHomeStorage) External() bool {
-	return s == DevboxHomeJuiceFS || s == DevboxHomeZeroFS || s == DevboxHomeBlock
+	return s == DevboxHomeBlock
 }
 
 // Zonal reports whether homes live in one zone, so each instance must stay in its home's zone.
@@ -633,18 +621,12 @@ func (s *DevboxRunnerSpec) HomeSize() resource.Quantity {
 	return resource.MustParse("20Gi")
 }
 
-// HomeStorageClass is the StorageClass of a JuiceFS, ZeroFS or Block home.
+// HomeStorageClass is the StorageClass of a Block home.
 func (s *DevboxRunnerSpec) HomeStorageClass() string {
 	if s.Home != nil && s.Home.StorageClassName != nil && *s.Home.StorageClassName != "" {
 		return *s.Home.StorageClassName
 	}
-	switch s.HomeStorage() {
-	case DevboxHomeZeroFS:
-		return DevboxDefaultZeroFSStorageClass
-	case DevboxHomeBlock:
-		return DevboxDefaultBlockStorageClass
-	}
-	return DevboxDefaultJuiceFSStorageClass
+	return DevboxDefaultBlockStorageClass
 }
 
 // WorkerZones are the zones spec.workerPool.zones lists.

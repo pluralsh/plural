@@ -119,7 +119,7 @@ func TestDevboxWorkerZones(t *testing.T) {
 		To(Equal([]string{"us-east-2a", "us-east-2b", "us-east-2c"}), "every node's zones before the pool has a node")
 	g.Expect(zonesOf(runner(v1alpha1.DevboxHomeBlock), node("kind", "", devbox))).To(BeEmpty(), "no zones runs a single pool")
 	g.Expect(zonesOf(runner(v1alpha1.DevboxHomeBlock, "us-east-2c"), system...)).To(Equal([]string{"us-east-2c"}), "spec zones win")
-	g.Expect(zonesOf(runner(v1alpha1.DevboxHomeZeroFS), system...)).To(BeEmpty(), "only zonal homes find zones")
+	g.Expect(zonesOf(runner(v1alpha1.DevboxHomeSnapshot), system...)).To(BeEmpty(), "only zonal homes find zones")
 
 	// Zone b's nodes scaled away, but a box's home is still there: b stays, so the box resumes there instead of
 	// having its home moved. Zone c held no home and goes.
@@ -163,7 +163,7 @@ func TestZoneChangedRunners(t *testing.T) {
 		runner("gained", v1alpha1.DevboxHomeBlock, []string{"us-east-2a"}),
 		runner("current", v1alpha1.DevboxHomeBlock, []string{"us-east-2a", "us-east-2b"}),
 		runner("listed", v1alpha1.DevboxHomeBlock, []string{"us-east-2c"}, "us-east-2c"),
-		runner("zerofs", v1alpha1.DevboxHomeZeroFS, nil),
+		runner("snapshot", v1alpha1.DevboxHomeSnapshot, nil),
 	).WithStatusSubresource(&v1alpha1.DevboxRunner{}).Build()
 	reqs := (&DevboxRunnerReconciler{Client: c}).zoneChangedRunners(context.Background(), node("box-2", "us-east-2b"))
 	g.Expect(lo.Map(reqs, func(r reconcile.Request, _ int) string { return r.Name })).To(Equal([]string{"gained"}),

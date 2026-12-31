@@ -13,21 +13,10 @@
 {{- $deferred = append $deferred . -}}
 {{- end -}}
 {{- $crds = concat $crds (list "clusters.postgresql.cnpg.io" "scheduledbackups.postgresql.cnpg.io") -}}
-{{- if .Values.juicefs.enabled -}}
-{{- $crds = append $crds "databases.postgresql.cnpg.io" -}}
-{{- end -}}
 {{- end -}}
 {{- if not (include "substrate.csiDriverConfigCRDServed" .) -}}
-{{- if .Values.juicefs.enabled -}}
-{{- $deferred = append $deferred (include "substrate.juicefs.csiDriverConfig" . | fromYaml) -}}
-{{- end -}}
-{{- if .Values.zerofs.enabled -}}
-{{- $deferred = append $deferred (include "substrate.zerofs.csiDriverConfig" . | fromYaml) -}}
-{{- end -}}
 {{- if .Values.block.enabled -}}
 {{- $deferred = append $deferred (include "substrate.block.csiDriverConfig" . | fromYaml) -}}
-{{- end -}}
-{{- if or .Values.juicefs.enabled .Values.zerofs.enabled .Values.block.enabled -}}
 {{- $crds = append $crds "csidriverconfigs.ate.dev" -}}
 {{- end -}}
 {{- end -}}

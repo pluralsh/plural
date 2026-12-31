@@ -83,12 +83,6 @@ ca_pool postgres-ca-pool ed25519
 if [ -n "${PG_READ_WRITE_SECRET:-}" ]; then
   password "$PG_READ_WRITE_SECRET" "$PG_READ_WRITE_USER"
 fi
-if [ -n "${PG_JUICEFS_SECRET:-}" ]; then
-  password "$PG_JUICEFS_SECRET" "$PG_JUICEFS_USER"
-fi
-if [ -n "${ZEROFS_SECRET:-}" ]; then
-  password "$ZEROFS_SECRET" zerofs
-fi
 # RustFS root credentials, under the S3 env names everything reading the Secret uses.
 if [ -n "${RUSTFS_SECRET:-}" ]; then
   dir="$WORK/$RUSTFS_SECRET"

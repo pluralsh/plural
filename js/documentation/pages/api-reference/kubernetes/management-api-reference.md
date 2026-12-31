@@ -5206,7 +5206,7 @@ _Appears in:_
 
 #### SentinelCheckIntegrationTestCaseRaw
 
-_Underlying type:_ _[struct{Yaml k8s.io/apimachinery/pkg/runtime.RawExtension "json:\"yaml\""; ExpectedResult *github.com/pluralsh/plural/go/client.SentinelRawResult "json:\"expectedResult,omitempty\""}](#struct{yaml-k8sioapimachinerypkgruntimerawextension-"json:\"yaml\"";-expectedresult-*githubcompluralshconsolegoclientsentinelrawresult-"json:\"expectedresult,omitempty\""})_
+_Underlying type:_ _[struct{Yaml k8s.io/apimachinery/pkg/runtime.RawExtension "json:\"yaml\""; ExpectedResult *github.com/pluralsh/plural/go/client.SentinelRawResult "json:\"expectedResult,omitempty\""}](#struct{yaml-k8sioapimachinerypkgruntimerawextension-"json:\"yaml\"";-expectedresult-*githubcompluralshpluralgoclientsentinelrawresult-"json:\"expectedresult,omitempty\""})_
 
 
 

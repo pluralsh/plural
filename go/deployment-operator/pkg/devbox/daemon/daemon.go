@@ -284,7 +284,7 @@ func (d *Daemon) Serve(ctx context.Context, ln net.Listener) error {
 	if err := d.agents.Start(); err != nil {
 		d.log.Error("agents start", "err", err)
 	}
-	// Matches ext4's journal commit interval; each sync of the home is a ZeroFS flush.
+	// Matches ext4's journal commit interval.
 	d.bg.Go(func() { d.events.SyncEvery(d.ctx, 5*time.Second) })
 	d.bg.Go(func() { d.ws.Watch(d.ctx) })
 	d.bg.Go(func() { d.files.ChangesCache.Run(d.ctx) })

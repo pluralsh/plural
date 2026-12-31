@@ -682,9 +682,9 @@ const (
 // devboxSystemEnv is the env the operator sets on a box. Substrate passes duplicate names through and processes
 // take the first, so names spec.env sets are left out. The devbox images' docker wrapper only runs Docker on a
 // privileged microVM box, which DEVBOX_SANDBOX_CLASS and DEVBOX_PRIVILEGED tell it. Only a Block home takes Docker's
-// data: ZeroFS and JuiceFS make fsyncs object-storage round trips, and a Snapshot home is snapshotted with the root
-// filesystem anyway. On a microVM box's root filesystem, Docker's image is capped at the runner's disk: the guest's root reports
-// the node's whole disk, and a microVM snapshot restore writes the sparse image back in full.
+// data: a Snapshot home is snapshotted with the root filesystem anyway. On a microVM box's root filesystem, Docker's
+// image is capped at the runner's disk: the guest's root reports the node's whole disk, and a microVM snapshot
+// restore writes the sparse image back in full.
 func devboxSystemEnv(runner *v1alpha1.DevboxRunner, guestJSON string, features substrateFeatures) []*ateapi.EnvVar {
 	env := []*ateapi.EnvVar{{Name: guest.EnvVar, Value: guestJSON}}
 	userSet := func(name string) bool {
@@ -723,7 +723,7 @@ func devboxDockerDiskGB(runner *v1alpha1.DevboxRunner) int64 {
 	return max(1, gb)
 }
 
-// devboxHomeVolumeSource is /home/dev: a durable dir carried in the instance's snapshots, or a JuiceFS or ZeroFS
+// devboxHomeVolumeSource is /home/dev: a durable dir carried in the instance's snapshots, or a Block
 // volume of the home's size, of the runner's StorageClass in every revision (see devboxGoldenHomeSeed). A Block
 // revision's own class replaces it once the template is named (checkHomeStorageClass), after it keyed the hash.
 func devboxHomeVolumeSource(runner *v1alpha1.DevboxRunner) *ateapi.Volume {

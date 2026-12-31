@@ -21,8 +21,6 @@ edit() {
 }
 
 edit "$chart/values.yaml" "
-  .zerofs.image.tag = \"$version\" |
-  .juicefs.image.tag = \"$version\" |
   .block.image.tag = \"$version\" |
   .assetStaging.image = \"ghcr.io/pluralsh/deployment-operator:$version\"
 "
@@ -32,8 +30,6 @@ IFS=. read -r major minor patch <<<"$current"
 sed -i.bak "s/^version: .*/version: $major.$minor.$((patch + 1))/" "$chart/Chart.yaml" && rm "$chart/Chart.yaml.bak"
 
 for check in \
-  "$(yq '.zerofs.image.tag' "$chart/values.yaml")" \
-  "$(yq '.juicefs.image.tag' "$chart/values.yaml")" \
   "$(yq '.block.image.tag' "$chart/values.yaml")" \
   "$(yq '.assetStaging.image' "$chart/values.yaml" | sed 's/.*://')"; do
   if [[ $check != "$version" ]]; then

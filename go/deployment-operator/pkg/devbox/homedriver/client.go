@@ -1,5 +1,5 @@
-// Package homedriver is the client of the devbox home drivers' CSI controllers (pkg/devbox/juicefs, pkg/devbox/zerofs
-// and pkg/devbox/block) that the gateway seeds homes through.
+// Package homedriver is the client of the devbox home driver's CSI controller (pkg/devbox/block) that the gateway seeds homes
+// through.
 package homedriver
 
 import (
@@ -9,11 +9,11 @@ import (
 	"google.golang.org/grpc"
 )
 
-// claimSeedParam is the home drivers' CreateVolume parameter that claims a seed for an existing volume
-// (juicefs.ParamClaimSeed, zerofs.ParamClaimSeed, block.ParamClaimSeed).
+// claimSeedParam is the home driver's CreateVolume parameter that claims a seed for an existing volume
+// (block.ParamClaimSeed).
 const claimSeedParam = "claimSeed"
 
-// Client is a home driver's CSI controller. It speaks only the standard CSI calls, with seeds as CSI snapshots,
+// Client is the home driver's CSI controller. It speaks only the standard CSI calls, with seeds as CSI snapshots,
 // besides the claimSeed parameter.
 type Client struct {
 	controller csi.ControllerClient
@@ -25,8 +25,7 @@ func NewClient(conn grpc.ClientConnInterface) *Client {
 
 // ClaimSeed makes an existing volume, a golden actor's home, the source of seedID: the driver captures the volume
 // into the seed when Substrate deletes it. A seed or volume taken by another claim is AlreadyExists, and claiming
-// again is a no-op. The JuiceFS driver answers NotFound for a missing volume; the ZeroFS driver can't tell one,
-// so the volume must be one Substrate created.
+// again is a no-op. A missing volume is NotFound.
 func (c *Client) ClaimSeed(ctx context.Context, volumeID, seedID string) error {
 	_, err := c.controller.CreateVolume(ctx, &csi.CreateVolumeRequest{
 		Name:               volumeID,
@@ -48,18 +47,6 @@ func (c *Client) SeedVolume(ctx context.Context, volumeID, seedID string, capaci
 			Snapshot: &csi.VolumeContentSource_SnapshotSource{SnapshotId: seedID},
 		}},
 	})
-	return err
-}
-
-// SaveSeed clones a suspended actor's home into the seed seedID (the JuiceFS driver's CSI snapshot). Taking a seed
-// that exists again is a no-op.
-func (c *Client) SaveSeed(ctx context.Context, seedID, volumeID string) error {
-	_, err := c.controller.CreateSnapshot(ctx, &csi.CreateSnapshotRequest{Name: seedID, SourceVolumeId: volumeID})
-	return err
-}
-
-func (c *Client) DeleteSeed(ctx context.Context, seedID string) error {
-	_, err := c.controller.DeleteSnapshot(ctx, &csi.DeleteSnapshotRequest{SnapshotId: seedID})
 	return err
 }
 

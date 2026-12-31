@@ -71,14 +71,6 @@ create_secret "$PODCERT_NS" postgres-ca-pool kubernetes.io/tls pool tls.crt tls.
 if [ -n "${PG_READ_WRITE_SECRET:-}" ]; then
   create_secret "$NS" "$PG_READ_WRITE_SECRET" kubernetes.io/basic-auth username password
 fi
-if [ -n "${PG_JUICEFS_SECRET:-}" ]; then
-  create_secret "$NS" "$PG_JUICEFS_SECRET" kubernetes.io/basic-auth username password
-fi
-# Every ZeroFS home is encrypted with this password; create_secret never
-# replaces it, and uninstalling the chart leaves it.
-if [ -n "${ZEROFS_SECRET:-}" ]; then
-  create_secret "$NS" "$ZEROFS_SECRET" kubernetes.io/basic-auth username password
-fi
 # RustFS starts with these as its root credentials; replacing them would lock everything out of the bucket.
 if [ -n "${RUSTFS_SECRET:-}" ]; then
   create_secret "$NS" "$RUSTFS_SECRET" Opaque AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY

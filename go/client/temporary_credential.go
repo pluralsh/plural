@@ -112,6 +112,8 @@ func RequestTemporaryCredential(ctx context.Context, console ConsoleClient, name
 	// never retried: a request is only activated once, even if its response is lost
 	resp, err := console.FetchTemporaryCredential(ctx, request.ID)
 	if err != nil {
+		// don't leave an approval nobody is waiting on open to be activated
+		cancelTemporaryCredentialRequest(ctx, console, request.ID)
 		return nil, fmt.Errorf("could not activate temporary credential %q: %w", name, err)
 	}
 	return toActivatedTemporaryCredential(name, resp.GetFetchTemporaryCredential())

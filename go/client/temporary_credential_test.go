@@ -20,6 +20,7 @@ const testPollInterval = 5 * time.Millisecond
 type fakeCredentials struct {
 	mu        sync.Mutex
 	sudo      bool
+	failFetch bool
 	polls     []string
 	polled    int
 	calls     []string
@@ -69,6 +70,9 @@ func (f *fakeCredentials) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "CancelTemporaryCredentialRequest":
 		res = `{"data":{"cancelTemporaryCredentialRequest":` + testRequest("CANCELLED", false) + `}}`
 	case "FetchTemporaryCredential":
+		if f.failFetch {
+			break
+		}
 		res = `{"data":{"fetchTemporaryCredential":{"token":"jit-token","expiresAt":"` + testExpiry + `","request":` + testRequest("FULFILLED", false) + `}}}`
 	case "GetTemporaryCredentialRequest":
 		res = f.polls[min(f.polled, len(f.polls)-1)]
@@ -168,6 +172,14 @@ func TestRequestTemporaryCredentialCancelsWhenItStopsWaiting(t *testing.T) {
 		_, err := RequestTemporaryCredential(t.Context(), fake.client(t), "ci", "prod", WithPollInterval(testPollInterval))
 		if err == nil || fake.polled != maxTemporaryCredentialPollFailures || !fake.called("CancelTemporaryCredentialRequest") {
 			t.Fatalf("err = %v after %d polls, calls = %v", err, fake.polled, fake.calls)
+		}
+	})
+
+	t.Run("activating fails", func(t *testing.T) {
+		fake := &fakeCredentials{polls: []string{pollStatus("APPROVED")}, failFetch: true}
+		_, err := RequestTemporaryCredential(t.Context(), fake.client(t), "ci", "prod", WithPollInterval(testPollInterval))
+		if err == nil || !fake.called("CancelTemporaryCredentialRequest") {
+			t.Fatalf("err = %v, calls = %v", err, fake.calls)
 		}
 	})
 

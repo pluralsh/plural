@@ -158,6 +158,21 @@ describe('session', () => {
     expect(hasRefreshCookie()).toBe(true)
   })
 
+  it('follows a login in an older window rather than its own cookie', async () => {
+    cookies.set(REFRESH_TOKEN, 'user-a')
+    respond()
+    await getRefreshedToken()
+
+    // the older frontend only knows about the readable token
+    cookies.set(REFRESH_TOKEN, 'user-b')
+    await getRefreshedToken()
+    expect(sentToken()).toBe('user-b')
+
+    // which is now in the server's cookie
+    await getRefreshedToken()
+    expect(sentToken()).toBe('')
+  })
+
   it('drops the tokens of the previous session when a new one starts', () => {
     cookies.set(REFRESH_TOKEN, 'refresh-1')
     startSession({ jwt: 'jwt', refreshToken: null })

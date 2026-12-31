@@ -10,9 +10,8 @@ import {
 } from 'generated/graphql-documents'
 
 import {
-  fetchRefreshToken,
+  currentRefreshToken,
   fetchToken,
-  hasRefreshCookie,
   hasSession,
   saveRefreshedToken,
   SESSION_CHANGED,
@@ -33,11 +32,11 @@ let refreshInFlight: Promise<string | undefined> | undefined
 const performTokenRefresh = async () => {
   if (!hasSession()) return undefined
 
+  const token = currentRefreshToken()
   const { data } = await authlessClient
     .query<RefreshQuery>({
       query: RefreshDocument,
-      // a blank token has the server use its cookie
-      variables: { token: hasRefreshCookie() ? '' : fetchRefreshToken() },
+      variables: { token },
       fetchPolicy: 'no-cache',
       // outlives the page, or leaving it while the token is replaced would lose the new one
       context: { fetchOptions: { keepalive: true } },
@@ -49,7 +48,7 @@ const performTokenRefresh = async () => {
 
   const jwt = data?.refresh?.jwt
   if (!jwt) return undefined
-  saveRefreshedToken(data.refresh?.refreshToken?.token)
+  saveRefreshedToken(data.refresh?.refreshToken?.token, token)
 
   const email = getImpersonatedEmail()
 

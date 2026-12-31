@@ -11,6 +11,10 @@ export const REFRESH_COOKIE_HEADERS = { 'x-plural-refresh-cookie': 'true' }
 // We can't see that HttpOnly cookie, so this records when the session moved into it. It's no secret.
 const REFRESH_COOKIE_SINCE = 'refresh-cookie-since'
 
+// The readable token the session had before it moved, which windows opened before an upgrade still use for a while. If
+// another one shows up, such a window has refreshed or logged in since, maybe as someone else.
+const MOVED_REFRESH_TOKEN = 'refresh-cookie-moved-from'
+
 // Its value changes whenever a login, logout or impersonation changes who this browser is, to tell the other windows
 export const SESSION_CHANGED = 'session-changed'
 
@@ -50,13 +54,27 @@ export function hasRefreshCookie() {
   return !!localStorage.getItem(REFRESH_COOKIE_SINCE)
 }
 
+// The token to refresh with, blank to have the server use its cookie
+export function currentRefreshToken() {
+  const readable = fetchRefreshToken()
+  if (!hasRefreshCookie()) return readable
+
+  return readable && readable !== localStorage.getItem(MOVED_REFRESH_TOKEN)
+    ? readable
+    : ''
+}
+
 // whether there's a session to get a jwt for
 export function hasSession() {
   return hasRefreshCookie() || !!fetchRefreshToken()
 }
 
-// Records where a refresh left the session's refresh token: with us if the server returned it, else in its cookie.
-export function saveRefreshedToken(token: string | null | undefined) {
+// Records where a refresh with `usedToken` left the session's refresh token: with us if the server returned it, else in
+// its cookie.
+export function saveRefreshedToken(
+  token: string | null | undefined,
+  usedToken?: string
+) {
   if (token) {
     Cookies.set(REFRESH_TOKEN, token, {
       path: '/',
@@ -71,9 +89,11 @@ export function saveRefreshedToken(token: string | null | undefined) {
 
   const since = Number(localStorage.getItem(REFRESH_COOKIE_SINCE))
 
-  // windows opened before an upgrade still use the readable tokens, so leave them while they're valid
-  if (!since) localStorage.setItem(REFRESH_COOKIE_SINCE, `${Date.now()}`)
-  else if (Date.now() - since > REPLACED_TOKEN_GRACE_MS) wipeReadableTokens()
+  if (!since || usedToken) {
+    // it just moved, but leave the readable tokens to older windows while they're valid
+    localStorage.setItem(REFRESH_COOKIE_SINCE, `${Date.now()}`)
+    if (usedToken) localStorage.setItem(MOVED_REFRESH_TOKEN, usedToken)
+  } else if (Date.now() - since > REPLACED_TOKEN_GRACE_MS) wipeReadableTokens()
 }
 
 export function startSession({
@@ -109,5 +129,6 @@ export function announceSessionChange() {
 
 function wipeReadableTokens() {
   Cookies.remove(REFRESH_TOKEN, { path: '/' })
+  localStorage.removeItem(MOVED_REFRESH_TOKEN)
   LEGACY_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key))
 }

@@ -824,6 +824,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@docsearch/css@npm:3.9.0":
+  version: 3.9.0
+  resolution: "@docsearch/css@npm:3.9.0"
+  checksum: 10/088a05f7e7d5192feee1f5c8bfffcba13c87de2c45588080513be238ee974406ca9ad2fe7434082ad0ca23f54c0d39d486903da780904a03cbbfbe05db488cfe
+  languageName: node
+  linkType: hard
+
 "@docsearch/css@npm:4.6.3":
   version: 4.6.3
   resolution: "@docsearch/css@npm:4.6.3"
@@ -7200,6 +7207,7 @@ __metadata:
     "@apollo/sandbox": "npm:2.7.4"
     "@babel/core": "npm:7.29.7"
     "@biomejs/biome": "npm:2.5.15"
+    "@docsearch/css": "npm:3.9.0"
     "@docsearch/react": "npm:4.6.3"
     "@emotion/is-prop-valid": "npm:1.4.0"
     "@emotion/react": "npm:11.14.0"
@@ -7216,6 +7224,7 @@ __metadata:
     "@graphql-codegen/typescript-react-apollo": "npm:4.4.2"
     "@graphql-typed-document-node/core": "npm:3.2.0"
     "@hey-api/openapi-ts": "npm:0.0.0-next-20260930190945"
+    "@monaco-editor/react": "npm:4.7.0"
     "@mui/material": "npm:7.3.11"
     "@mui/system": "npm:7.3.11"
     "@mui/x-tree-view": "npm:8.29.2"
@@ -7282,6 +7291,7 @@ __metadata:
     jwt-decode: "npm:4.0.0"
     kubernetes-resource-parser: "npm:0.1.0"
     lodash: "npm:4.18.1"
+    monaco-editor: "npm:0.57.0"
     npm-run-all2: "npm:9.0.3"
     oxlint: "npm:1.89.0"
     oxlint-tsgolint: "npm:7.0.2004"
@@ -7302,6 +7312,7 @@ __metadata:
     rehype-raw: "npm:7.0.0"
     rehype-sanitize: "npm:6.0.0"
     remark-gfm: "npm:4.0.1"
+    search-insights: "npm:2.15.0"
     semver: "npm:7.8.5"
     streamsaver: "npm:2.0.6"
     styled-components: "npm:6.6.0"
@@ -12605,6 +12616,13 @@ __metadata:
   version: 0.28.0
   resolution: "scheduler@npm:0.28.0"
   checksum: 10/2a936a3729df438bd42e6af7a16a62b83543796209c9d2e637f3d7b198bd5c25c5909478a9da4f66923d290e01997816338cf740587c440448863783bd33d31d
+  languageName: node
+  linkType: hard
+
+"search-insights@npm:2.15.0":
+  version: 2.15.0
+  resolution: "search-insights@npm:2.15.0"
+  checksum: 10/87b5ca470d1fbdd7aebfedc0cefbe671b68e60176648135e077c43a3d9dc00fea95908857d2a3ee482cdcfb00e2141b3817e43e998ee58e463e166e10c306104
   languageName: node
   linkType: hard
 

@@ -64,4 +64,26 @@ export function initializeSentry(enabled: boolean = false) {
 
     initialScope: { tags: { 'plrl.flow': 'console' } },
   })
+  reportPolicyViolations()
+}
+
+// Reports the scripts our report-only content security policy would block (see ConsoleWeb.Plugs.SecureHeaders), once each
+function reportPolicyViolations() {
+  const reported = new Set<string>()
+
+  document.addEventListener(
+    'securitypolicyviolation',
+    ({ effectiveDirective, blockedURI, sourceFile }) => {
+      const violation = `${effectiveDirective} ${blockedURI}`
+      // a browser extension's scripts aren't ours to allow
+      if (/-extension:/.test(`${blockedURI} ${sourceFile}`)) return
+      if (reported.has(violation)) return
+
+      reported.add(violation)
+      Sentry.captureMessage(`Content security policy: ${violation}`, {
+        level: 'warning',
+        extra: { sourceFile },
+      })
+    }
+  )
 }

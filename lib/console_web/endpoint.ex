@@ -27,7 +27,8 @@ defmodule ConsoleWeb.Endpoint do
   # when deploying your static files in production.
   plug Plug.Static,
     at: "/",
-    from: :console
+    from: :console,
+    headers: %{"x-content-type-options" => "nosniff"}
 
   # Code reloading can be explicitly enabled under the
   # :code_reloader configuration of your endpoint.

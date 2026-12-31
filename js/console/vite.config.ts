@@ -1,8 +1,9 @@
 import basicSsl from '@vitejs/plugin-basic-ssl'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
+import { cpSync, createReadStream, existsSync, readFileSync } from 'node:fs'
 import { Readable } from 'node:stream'
-import { resolve } from 'path'
+import { extname, resolve } from 'path'
 import { defineConfig, type Plugin } from 'vite'
 
 const BASE_URL = process.env.BASE_URL || 'console.plrldemo.onplural.sh'
@@ -105,6 +106,37 @@ const objectStoreDevProxy = {
     ),
 } satisfies Plugin
 
+// Serves monaco's own prebuilt files, which its loader would otherwise fetch from a public cdn (see src/helpers/monaco.ts).
+// The version in the path is for caches.
+const monacoDir = resolve(import.meta.dirname, '../node_modules/monaco-editor')
+const monacoPath = `/monaco/${JSON.parse(readFileSync(`${monacoDir}/package.json`, 'utf8')).version}`
+const monacoTypes: Record<string, string> = { '.js': 'text/javascript', '.css': 'text/css' }
+
+const selfHostMonaco = {
+  name: 'self-host-monaco',
+  config: () => ({
+    define: {
+      'import.meta.env.VITE_MONACO_PATH': JSON.stringify(`${monacoPath}/vs`),
+    },
+  }),
+  configureServer({ middlewares }) {
+    middlewares.use(monacoPath, (req, res, next) => {
+      const root = `${monacoDir}/min`
+      const file = resolve(root, `.${req.url?.split('?')[0]}`)
+      if (!file.startsWith(`${root}/`) || !existsSync(file)) return next()
+
+      res.setHeader(
+        'Content-Type',
+        monacoTypes[extname(file)] ?? 'application/octet-stream'
+      )
+      createReadStream(file).pipe(res)
+    })
+  },
+  writeBundle({ dir }) {
+    cpSync(`${monacoDir}/min`, `${dir}${monacoPath}`, { recursive: true })
+  },
+} satisfies Plugin
+
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
@@ -116,6 +148,7 @@ export default defineConfig({
       exclude: [/[/\\]node_modules[/\\]/, /[/\\]src[/\\]generated[/\\]/],
     }),
     objectStoreDevProxy,
+    selfHostMonaco,
     // this was very memory intensive (from source maps) and ultimately not that useful
     // could consider reenabling in the future if we rework DS bundling/publishing
     // sentryVitePlugin({

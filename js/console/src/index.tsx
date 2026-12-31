@@ -1,6 +1,10 @@
 import { createRoot } from 'react-dom/client'
 
+import '@docsearch/css/dist/style.css'
+
 import './index.css'
+
+import './helpers/monaco'
 
 import * as Sentry from '@sentry/react'
 import { StrictMode } from 'react'

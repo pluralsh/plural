@@ -157,6 +157,59 @@ defmodule ConsoleWeb.Plugs.RefreshCookieTest do
     end
   end
 
+  describe "a replaced token that comes back" do
+    setup %{conn: conn, token: token} do
+      age(token, minutes: -25)
+      resp = from(conn, "8.8.4.4") |> refresh(token)
+      [replacement: resp.resp_cookies[@cookie].value]
+    end
+
+    test "from another address ends the session for everyone", %{conn: conn, user: user, token: token, replacement: replacement} do
+      {:ok, %{plain_token: other}} = Users.create_refresh_token(user)
+
+      assert %{"errors" => [%{"message" => "could not fetch refresh token"}]} =
+               from(conn, "1.1.1.1") |> refresh(token) |> json_response(200)
+      assert %{"errors" => [_ | _]} = from(conn, "8.8.4.4") |> refresh(replacement) |> json_response(200)
+      # the user's other sessions go on
+      assert %{"jwt" => _} = from(conn, "1.1.1.1") |> refresh(other) |> data("refresh")
+    end
+
+    test "ends the session of its later replacements too", %{conn: conn, user: user, token: token, replacement: replacement} do
+      age(replacement, minutes: -25)
+      %{value: latest} = (from(conn, "8.8.4.4") |> refresh(replacement)).resp_cookies[@cookie]
+      assert Users.get_refresh_token(latest)
+
+      from(conn, "1.1.1.1") |> refresh(token)
+      assert tokens(user) == []
+    end
+
+    test "from the same address or an internal one still works", %{conn: conn, token: token, replacement: replacement} do
+      for ip <- ["8.8.4.4", "10.0.0.7"] do
+        assert %{"jwt" => _} = from(conn, ip) |> refresh(token) |> data("refresh")
+      end
+      assert Users.get_refresh_token(replacement)
+    end
+
+    test "gets no more time", %{conn: conn, token: token} do
+      expiry = Users.get_refresh_token(token).expires_at
+      from(conn, "8.8.4.4") |> refresh(token)
+
+      assert Users.get_refresh_token(token).expires_at == expiry
+    end
+  end
+
+  test "a current token can move between addresses", %{conn: conn, token: token} do
+    age(token, minutes: -25)
+    %{value: next} = (from(conn, "8.8.4.4") |> refresh(token)).resp_cookies[@cookie]
+    age(next, minutes: -25)
+
+    assert %{"jwt" => _} = from(conn, "1.1.1.1") |> refresh(next) |> data("refresh")
+  end
+
+  defp from(conn, ip), do: %{conn | remote_ip: ip |> String.to_charlist() |> :inet.parse_address() |> elem(1)}
+
+  defp refresh(conn, token), do: conn |> opt_in() |> put_req_cookie(@cookie, token) |> gql(@refresh, %{token: ""})
+
   defp tokens(user), do: Console.Schema.RefreshToken.for_user(user.id) |> Console.Repo.all()
 
   defp age(token, shift) do

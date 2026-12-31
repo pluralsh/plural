@@ -12,6 +12,7 @@ on:
     paths:
       - '.github/workflows/cloud-query-cd.yaml'
       - 'go/cloud-query/**'
+      - 'go/polly/**'
   push:
     tags:
       - 'v*.*.*'
@@ -214,7 +215,7 @@ jobs:
         id: build
         uses: docker/build-push-action@v7
         with:
-          context: "./go/cloud-query"
+          context: "./go"
           file: "./go/cloud-query/Dockerfile"
           tags: ${{ env.REGISTRY_IMAGE }}
           labels: ${{ steps.meta.outputs.labels }}

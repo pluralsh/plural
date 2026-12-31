@@ -3,7 +3,7 @@
 # Verify a signed image with:
 #   cosign verify \
 #     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-#     --certificate-identity-regexp '^https://github.com/pluralsh/console/\.github/workflows/.+@refs/(tags|heads)/.+$' \
+#     --certificate-identity-regexp '^https://github.com/pluralsh/plural/\.github/workflows/.+@refs/(tags|heads)/.+$' \
 #     ghcr.io/pluralsh/console:<version>
 #
 # Tag pushes get a refs/tags/... certificate identity.

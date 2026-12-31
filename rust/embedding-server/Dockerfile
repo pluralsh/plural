@@ -33,7 +33,7 @@ COPY --from=model /model /model
 
 LABEL org.opencontainers.image.title="Plural OpenAI-compatible embedding server" \
       org.opencontainers.image.description="Air-gapped Text Embeddings Inference server with a baked public model" \
-      org.opencontainers.image.source="https://github.com/pluralsh/console/tree/master/rust/embedding-server" \
+      org.opencontainers.image.source="https://github.com/pluralsh/plural/tree/master/rust/embedding-server" \
       org.opencontainers.image.version=${IMAGE_VERSION} \
       org.opencontainers.image.revision=${GIT_COMMIT} \
       org.opencontainers.image.model.id=${MODEL_ID} \

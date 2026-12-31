@@ -2,6 +2,9 @@
 # Install Plural's vendored Yarn workspace dependencies.
 set -euo pipefail
 
+# The old Plural app is no longer part of repos.yaml.
+[ -d /data/plural ] || exit 0
+
 cd /data/plural/www
 eval "$(mise activate bash --shims)"
 

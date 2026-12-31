@@ -759,7 +759,7 @@ jobs:
               found=true
             elif ! cosign verify "${IMAGE}@${digest}" \
                 --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-                --certificate-identity-regexp '^https://github\.com/pluralsh/console/\.github/workflows/deployment-operator-cd-devbox\.yaml@refs/(tags/go/deployment-operator/v[0-9]+\.[0-9]+\.[0-9]+|heads/master)$' \
+                --certificate-identity-regexp '^https://github\.com/pluralsh/plural/\.github/workflows/deployment-operator-cd-devbox\.yaml@refs/(tags/go/deployment-operator/v[0-9]+\.[0-9]+\.[0-9]+|heads/master)$' \
                 >/dev/null; then
               echo "::warning::${SRC_REF} (${digest}) is not signed by a release of this workflow; building it again"
             elif [ "$(docker buildx imagetools inspect "${IMAGE}@${digest}" --format '{{json .Image}}' \

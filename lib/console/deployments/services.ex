@@ -1210,7 +1210,7 @@ defmodule Console.Deployments.Services do
   """
   @spec ensure_console_repo(User.t) :: service_resp
   def ensure_console_repo(user) do
-    url = "https://github.com/pluralsh/console.git"
+    url = "https://github.com/pluralsh/plural.git"
     case Git.get_by_url(url) do
       %GitRepository{} = git -> {:ok, git}
       _ -> Git.create_repository(%{url: url}, user)

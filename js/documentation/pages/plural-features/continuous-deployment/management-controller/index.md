@@ -42,7 +42,7 @@ This sets the `--allow-cross-namespace-secrets` flag (or `ALLOW_CROSS_NAMESPACE_
 
 ## API reference
 
-The full Management API schema is in the {% doclink to="overview_api_reference" %}Management API Reference{% /doclink %}. Go types live in the [console controller API](https://github.com/pluralsh/console/tree/master/go/controller/api/v1alpha1).
+The full Management API schema is in the {% doclink to="overview_api_reference" %}Management API Reference{% /doclink %}. Go types live in the [console controller API](https://github.com/pluralsh/plural/tree/master/go/controller/api/v1alpha1).
 
 ## Read-only vs write resources
 

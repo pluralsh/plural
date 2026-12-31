@@ -49,8 +49,8 @@ Pick the one closest to what your team uses and build `FROM` it:
 |---|---|
 | `ghcr.io/pluralsh/devbox-fat` | Everything in `devbox-minimal` plus language toolchains, DevOps tools, cloud CLIs, Docker Engine and kind (Docker runs only on microVM runners whose Agent Substrate allows privileged actors). The default. |
 | `ghcr.io/pluralsh/devbox-minimal` | Debian with shell tools, git, `gh`, `glab`, `mise`, Chromium and the devbox shell setup. |
-| [`base/ubuntu.Dockerfile`](https://github.com/pluralsh/console/blob/master/go/deployment-operator/dockerfiles/devbox/base/ubuntu.Dockerfile) | Ubuntu 24.04 with only the requirements above. Copy it or build it yourself. |
-| [`base/ubi.Dockerfile`](https://github.com/pluralsh/console/blob/master/go/deployment-operator/dockerfiles/devbox/base/ubi.Dockerfile) | Red Hat UBI 9 with only the requirements above. Copy it or build it yourself. |
+| [`base/ubuntu.Dockerfile`](https://github.com/pluralsh/plural/blob/master/go/deployment-operator/dockerfiles/devbox/base/ubuntu.Dockerfile) | Ubuntu 24.04 with only the requirements above. Copy it or build it yourself. |
+| [`base/ubi.Dockerfile`](https://github.com/pluralsh/plural/blob/master/go/deployment-operator/dockerfiles/devbox/base/ubi.Dockerfile) | Red Hat UBI 9 with only the requirements above. Copy it or build it yourself. |
 
 A custom image on top of `devbox-minimal` looks like this:
 

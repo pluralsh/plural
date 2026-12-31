@@ -59,7 +59,7 @@ After the init container copies that tree, the harness sees:
   "version": 1,
   "repositories": [
     {
-      "url": "https://github.com/pluralsh/console.git",
+      "url": "https://github.com/pluralsh/plural.git",
       "path": "console",
       "defaultBranch": "master"
     }
@@ -180,11 +180,10 @@ export GOWORK=/data/console/go/go.work
 ## Console image
 
 [`console/`](console/) extends the published base image: copy this checkout to
-`/data/console`, `prebake` (Console plus `plural-cli`, `plural`, and authed
+`/data/console`, `prebake` (Plural plus `plural-cli` and authed
 `plrl-up-demos` extra context),
 then runs the ordered scripts under [`console/precompile/`](console/precompile/)
-to prepare Console's Elixir, JavaScript, and Go trees, plural-cli's Go tree,
-and Plural's Elixir and JavaScript trees. Pass `GIT_ACCESS_TOKEN` as a BuildKit
+to prepare Plural's Elixir, JavaScript, and Go trees, and plural-cli's Go tree. Pass `GIT_ACCESS_TOKEN` as a BuildKit
 secret so `prebake` can clone the private repo.
 
 CI builds it daily and on manual runs as

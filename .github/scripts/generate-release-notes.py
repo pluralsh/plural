@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generate deep patch notes for Plural Console releases.
+Generate deep patch notes for Plural releases.
 
 For each PR merged between two tags, fetches the git diff and sends it to an
 LLM to produce an accurate, user-facing summary.  Falls back to the PR body
@@ -26,7 +26,11 @@ CATEGORIES = [
 
 EXCLUDED_LABELS = {"ignore-for-release"}
 
-REPO = os.environ.get("GITHUB_REPOSITORY", "pluralsh/console")
+REPO = os.environ.get("GITHUB_REPOSITORY", "pluralsh/plural")
+
+# Commit pluralsh/console released as v0.12.65, its last release before the code moved here. The v* tags
+# from before the move belong to the old app, whose history is unrelated.
+PRE_MOVE_RELEASE = "d70201f39bdd1c73a6946eba3876582b8c7d4393"
 DOCS_REPO = "pluralsh/documentation"
 
 DIFF_CHAR_LIMIT = 12_000
@@ -81,7 +85,7 @@ def is_release_tag(tag):
 
 
 def get_previous_tag(current_tag):
-    raw = run(["git", "tag", "--sort=-v:refname"])
+    raw = run(["git", "tag", "--merged", current_tag, "--sort=-v:refname"])
     if not raw:
         return None
     tags = [t for t in raw.splitlines() if is_release_tag(t)]
@@ -89,7 +93,7 @@ def get_previous_tag(current_tag):
         idx = tags.index(current_tag)
     except ValueError:
         return None
-    return tags[idx + 1] if idx + 1 < len(tags) else None
+    return tags[idx + 1] if idx + 1 < len(tags) else PRE_MOVE_RELEASE
 
 
 # ---------------------------------------------------------------------------
@@ -190,7 +194,7 @@ def llm_summarize(title, file_list, diff, api_key, model, docs_context=""):
     import urllib.request
 
     system = (
-        "You are writing release notes for the Plural Console. Use the product documentation below "
+        "You are writing release notes for Plural. Use the product documentation below "
         "to understand the product's terminology, features, and architecture "
         "so your summaries are accurate and consistent.\n\n"
         + docs_context

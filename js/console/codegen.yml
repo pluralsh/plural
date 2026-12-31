@@ -46,7 +46,7 @@ generates:
     config:
       - apolloClientVersion: 3
   src/generated/graphql-plural.ts:
-    schema: 'https://raw.githubusercontent.com/pluralsh/plural/master/schema/schema.graphql'
+    schema: './plural-app.schema.graphql'
     documents: './src/graph-plural/**/*.graphql'
     plugins:
       - 'typescript'

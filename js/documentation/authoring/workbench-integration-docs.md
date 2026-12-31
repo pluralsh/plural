@@ -103,7 +103,7 @@ Before opening the pull request:
 
 ## Pull request
 
-Open one pull request against `pluralsh/console`.
+Open one pull request against `pluralsh/plural`.
 
 Keep `Plural Flow: console`. It is already in [`.github/PULL_REQUEST_TEMPLATE.md`](../../../.github/PULL_REQUEST_TEMPLATE.md). Do not edit that template, and do not uncomment the docs lines in it. A docs preview for every Console pull request is the wrong default.
 

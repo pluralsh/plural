@@ -11,7 +11,7 @@ import isEmpty from 'lodash/isEmpty'
 import type { OpenAPIV3, OpenAPIV3_1 as OpenApiV31 } from 'openapi-types'
 
 const DEFAULT_OPENAPI_URL =
-  'https://raw.githubusercontent.com/pluralsh/console/refs/heads/master/schema/openapi.json'
+  'https://raw.githubusercontent.com/pluralsh/plural/refs/heads/master/schema/openapi.json'
 
 /** Default TTL 24h so we hit the upstream at most ~once per day per pod. */
 const DEFAULT_CACHE_TTL_MS = 24 * 60 * 60 * 1000

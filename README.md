@@ -1,8 +1,11 @@
-# Plural Console
+# Plural
 
-![Console](js/console/public/PluralConsole-background.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/plural-full-logo-white.svg">
+  <img alt="Plural" src=".github/assets/plural-full-logo-black.svg" width="30%">
+</picture>
 
-The Plural Console is the core control plane of the Plural fleet-management platform.  It has a number of key features:
+Plural is a fleet-management platform for Kubernetes, and this repository holds its core control plane.  It has a number of key features:
 
 * State management for Fleet-scale Continuous Deployment (CD), tying in with https://github.com/pluralsh/deployment-operator.  This includes a number of key concerns
   - maintaining sharded git caches on top of erlang processes
@@ -44,7 +47,7 @@ To claim the reward, you should get in touch with us on our discord at https://d
 There are three core components in this repo:
 
 * server core - written in elixir, mainly exposing a graphql api
-* JavaScript workspace - lives under `/js` and contains the Console frontend, design system, and documentation site
+* JavaScript workspace - lives under `/js` and contains the web frontend, design system, and documentation site
 * react frontend - lives under `/js/console` and is bundled in the elixir server docker image to make self-hosting simple
 * documentation site - lives under `/js/documentation` and shares the frontend Yarn workspace and design system
 * `go/*` - a number of golang projects, the main one being `go/controller`, which manages the operator for defining all kubernetes CRDs that control the GitOps experience of using Plural.
@@ -56,7 +59,7 @@ To begin developing the web app, install npm & yarn, then run:
 cd js
 corepack enable
 yarn install --immutable
-yarn workspace console start:cd # or any other yarn target, we often test on different Console instances
+yarn workspace console start:cd # or any other yarn target, we often test on different Plural instances
 ```
 
 Run `make documentation` to start the documentation site.
@@ -98,4 +101,4 @@ autoconf -V
 
 (this was more of an issue with asdf but possibly an issue with mise installs of erlang/elixir as well, keeping around for posterity)
 
-You can read more here: https://github.com/asdf-vm/asdf-erlang?tab=readme-ov-file#osx# Registry cache test - run 2
+You can read more here: https://github.com/asdf-vm/asdf-erlang?tab=readme-ov-file#osx

@@ -139,7 +139,7 @@ spec:
   message: |
     Update Plural Console helm chart to {{ context.version }}
 
-    Release notes available here: https://github.com/pluralsh/console/releases
+    Release notes available here: https://github.com/pluralsh/plural/releases
   identifier: ${YOUR_REPO_SLUG} # eg pluralsh/plrl-infra
   configuration:
   - name: version

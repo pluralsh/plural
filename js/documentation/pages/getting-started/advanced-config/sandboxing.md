@@ -17,7 +17,7 @@ Both of these can be disabled individually or collectively. You might still have
 
 The former is much more important as it hosts upgrades to our deployment agent (although it won't break anything if not pullable due to proxy configuration).
 
-Also, our deprecation and compatibility tracking ultimately source their data from the https://github.com/pluralsh/console repo.
+Also, our deprecation and compatibility tracking ultimately source their data from the https://github.com/pluralsh/plural repo.
 
 ## TLDR
 
@@ -162,8 +162,8 @@ Agent:
 If you want to deterministically extract the images from our charts, you can also use yq, like so:
 
 ```sh
-git clone https://github.com/pluralsh/console.git
-cd console
+git clone https://github.com/pluralsh/plural.git
+cd plural
 helm template charts/console | yq '..|.image? | select(.)' | sort -u
 
 git clone https://github.com/pluralsh/deployment-operator.git
@@ -238,7 +238,7 @@ Images with a `registry` field (`pseudofs.image`, `gitServer.image`, `observabil
 
 Agent Helm configuration is covered in a few sections below.
 
-For more advanced configuration, we definitely recommend consulting the charts directly; they're both open source at https://github.com/pluralsh/console and https://github.com/pluralsh/deployment-operator.
+For more advanced configuration, we definitely recommend consulting the charts directly; they're both open source at https://github.com/pluralsh/plural and https://github.com/pluralsh/deployment-operator.
 
 
 ### Self-Host Git Repos (management cluster)

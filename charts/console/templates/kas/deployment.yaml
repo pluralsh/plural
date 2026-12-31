@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   name: {{ include "kas.deploymentName" . }}
   annotations:
-    platform.plural.sh/repository-url: https://github.com/pluralsh/console.git
+    platform.plural.sh/repository-url: https://github.com/pluralsh/plural.git
     deployment.plural.sh/sync-options: Force=True
   labels:
     {{- include "kas.labels" . | nindent 4 }}

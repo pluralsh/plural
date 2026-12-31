@@ -3,32 +3,6 @@ defmodule Console.GraphQl.Deployments.DevboxMutationsTest do
   use Mimic
   alias Console.Devboxes.Control
 
-  describe "setDevboxConsoleSignIn" do
-    test "the owner can let a console sign-in through from their instance" do
-      user = insert(:user)
-      wb = insert(:workbench, read_bindings: [%{user_id: user.id}])
-      inst = insert(:devbox_instance, status: :running, user: user, workbench: wb)
-      expect(Control.Test, :set_console_sign_in, fn _, true -> :ok end)
-
-      {:ok, %{data: %{"setDevboxConsoleSignIn" => found}}} = run_query("""
-        mutation Set($id: ID!, $enabled: Boolean!) {
-          setDevboxConsoleSignIn(instanceId: $id, enabled: $enabled) { id consoleSignIn }
-        }
-      """, %{"id" => inst.id, "enabled" => true}, %{current_user: inst.user})
-
-      assert found["id"] == inst.id
-      assert found["consoleSignIn"]
-    end
-
-    test "nobody else can" do
-      inst = insert(:devbox_instance, status: :running)
-
-      {:ok, %{errors: [_ | _]}} = run_query("""
-        mutation Set($id: ID!) { setDevboxConsoleSignIn(instanceId: $id, enabled: true) { id } }
-      """, %{"id" => inst.id}, %{current_user: insert(:user, roles: %{admin: true})})
-    end
-  end
-
   describe "upsertDevbox" do
     test "a cluster can upsert its devbox with the probed catalog" do
       cluster = insert(:cluster, allow_agents: true)

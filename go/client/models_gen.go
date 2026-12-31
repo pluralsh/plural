@@ -3957,16 +3957,18 @@ type Devbox struct {
 	// on_resume moves an outdated instance to the current revision when it is next resumed, on_idle also once it's idle; the devbox-gateway applies it
 	UpdateMode *DevboxUpdateMode `json:"updateMode,omitempty"`
 	// seconds after a revision becomes current that the gateway restarts instances still behind it, even in use; unset never forces
-	UpdateForceAfter    *int64             `json:"updateForceAfter,omitempty"`
-	Status              *DevboxStatus      `json:"status,omitempty"`
-	Resources           map[string]any     `json:"resources,omitempty"`
-	AllowedRepositories []*string          `json:"allowedRepositories,omitempty"`
-	MaxInstances        *int64             `json:"maxInstances,omitempty"`
-	Browser             *bool              `json:"browser,omitempty"`
-	LastHeartbeatAt     *string            `json:"lastHeartbeatAt,omitempty"`
-	Agents              []*DevboxAgent     `json:"agents,omitempty"`
-	HTTPAllowlist       []*DevboxHTTPAllow `json:"httpAllowlist,omitempty"`
-	IdlePolicy          *DevboxIdlePolicy  `json:"idlePolicy,omitempty"`
+	UpdateForceAfter    *int64         `json:"updateForceAfter,omitempty"`
+	Status              *DevboxStatus  `json:"status,omitempty"`
+	Resources           map[string]any `json:"resources,omitempty"`
+	AllowedRepositories []*string      `json:"allowedRepositories,omitempty"`
+	MaxInstances        *int64         `json:"maxInstances,omitempty"`
+	Browser             *bool          `json:"browser,omitempty"`
+	// whether an instance's owner can sign in to console from inside its box, set by its DevboxRunner's spec.consoleSignIn.  Agents in the box can then act as them in console
+	ConsoleSignIn   *bool              `json:"consoleSignIn,omitempty"`
+	LastHeartbeatAt *string            `json:"lastHeartbeatAt,omitempty"`
+	Agents          []*DevboxAgent     `json:"agents,omitempty"`
+	HTTPAllowlist   []*DevboxHTTPAllow `json:"httpAllowlist,omitempty"`
+	IdlePolicy      *DevboxIdlePolicy  `json:"idlePolicy,omitempty"`
 	// how agents' permission requests are answered
 	Autonomy DevboxAutonomyPolicy `json:"autonomy"`
 	// whether agents billed to the AI proxy can run at autonomy auto, reviewed by a decision model
@@ -4093,6 +4095,8 @@ type DevboxAttributes struct {
 	MaxInstances *int64 `json:"maxInstances,omitempty"`
 	// whether instances get a browser sidecar
 	Browser *bool `json:"browser,omitempty"`
+	// whether an instance's owner can sign in to console from inside its box, false by default
+	ConsoleSignIn *bool `json:"consoleSignIn,omitempty"`
 	// names of the scm connections instances may use
 	ScmConnections []*string `json:"scmConnections,omitempty"`
 	// the probed agent catalog
@@ -4478,8 +4482,6 @@ type DevboxInstance struct {
 	ForegroundState *DevboxForegroundState `json:"foregroundState,omitempty"`
 	// whether a thread is waiting on a person: a permission request or question, or a workbench MCP approval
 	NeedsReview *bool `json:"needsReview,omitempty"`
-	// whether the owner lets a console sign-in made inside the box reach console as themselves
-	ConsoleSignIn *bool `json:"consoleSignIn,omitempty"`
 	// the agent run (e.g. a workbench job's) that started this instance, if one did
 	AgentRunID       *string                  `json:"agentRunId,omitempty"`
 	RunningThreads   *int64                   `json:"runningThreads,omitempty"`
@@ -11779,6 +11781,8 @@ type TemporaryCredential struct {
 	Duration               string  `json:"duration"`
 	ApprovalsRequired      int64   `json:"approvalsRequired"`
 	AllowAdminSelfApproval *bool   `json:"allowAdminSelfApproval,omitempty"`
+	// whether activating an approved request needs sudo mode, service accounts can only use credentials that don't
+	SudoRequired bool `json:"sudoRequired"`
 	// only clusters with all of these tags can use this credential
 	Tags map[string]any `json:"tags,omitempty"`
 	// only clusters in this project can use this credential
@@ -11817,6 +11821,8 @@ type TemporaryCredentialAttributes struct {
 	ApprovalsRequired *int64 `json:"approvalsRequired,omitempty"`
 	// whether an admin may approve their own request, false by default
 	AllowAdminSelfApproval *bool `json:"allowAdminSelfApproval,omitempty"`
+	// whether activating an approved request needs sudo mode, true by default.  Without it service accounts, eg a CI job's, can request and activate this credential too.  Approving always needs it
+	SudoRequired *bool `json:"sudoRequired,omitempty"`
 	// only clusters in this project can use this credential
 	ProjectID *string `json:"projectId,omitempty"`
 	// only clusters with all of these tags (a map of name to value) can use this credential

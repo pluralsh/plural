@@ -2103,12 +2103,6 @@ type RootMutationType {
   "Switches one agent of your instance between the AI proxy and your subscription"
   setDevboxAgentBilling(instanceId: ID!, attributes: DevboxAgentBillingAttributes!): DevboxInstance
 
-  """
-  Lets (or stops) a console sign-in made inside your instance's box reach console as you, instead of egress
-  replacing it with the instance's narrow console credential.  Agents in the box can then act as you in console.
-  """
-  setDevboxConsoleSignIn(instanceId: ID!, enabled: Boolean!): DevboxInstance
-
   "Verifies and saves your coding agent subscription or API key"
   linkAgentCredential(attributes: AgentCredentialAttributes!): AgentCredential
 
@@ -2140,7 +2134,7 @@ type RootMutationType {
 
   cancelTemporaryCredentialRequest(id: ID!): TemporaryCredentialRequest
 
-  "activates an approved request, once, as its requester: elevates your console sessions while it lasts, and returns its jwt if it names a cluster.  Needs sudo mode"
+  "activates an approved request, once, as its requester: elevates your console sessions while it lasts, and returns its jwt if it names a cluster.  Needs sudo mode, unless the credential doesn't require it"
   fetchTemporaryCredential(id: ID!): TemporaryCredentialToken
 
   "a reusable mutation for updating rbac settings on core services"
@@ -2419,6 +2413,9 @@ input TemporaryCredentialAttributes {
   "whether an admin may approve their own request, false by default"
   allowAdminSelfApproval: Boolean
 
+  "whether activating an approved request needs sudo mode, true by default.  Without it service accounts, eg a CI job's, can request and activate this credential too.  Approving always needs it"
+  sudoRequired: Boolean
+
   "only clusters in this project can use this credential"
   projectId: ID
 
@@ -2463,6 +2460,9 @@ type TemporaryCredential {
   approvalsRequired: Int!
 
   allowAdminSelfApproval: Boolean
+
+  "whether activating an approved request needs sudo mode, service accounts can only use credentials that don't"
+  sudoRequired: Boolean!
 
   "only clusters with all of these tags can use this credential"
   tags: Map
@@ -2857,6 +2857,9 @@ input DevboxAttributes {
   "whether instances get a browser sidecar"
   browser: Boolean
 
+  "whether an instance's owner can sign in to console from inside its box, false by default"
+  consoleSignIn: Boolean
+
   "names of the scm connections instances may use"
   scmConnections: [String]
 
@@ -3203,6 +3206,9 @@ type Devbox {
 
   browser: Boolean
 
+  "whether an instance's owner can sign in to console from inside its box, set by its DevboxRunner's spec.consoleSignIn.  Agents in the box can then act as them in console"
+  consoleSignIn: Boolean
+
   lastHeartbeatAt: DateTime
 
   agents: [DevboxAgent]
@@ -3439,9 +3445,6 @@ type DevboxInstance {
 
   "whether a thread is waiting on a person: a permission request or question, or a workbench MCP approval"
   needsReview: Boolean
-
-  "whether the owner lets a console sign-in made inside the box reach console as themselves"
-  consoleSignIn: Boolean
 
   "the agent run (e.g. a workbench job's) that started this instance, if one did"
   agentRunId: ID

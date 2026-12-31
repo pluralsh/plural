@@ -53,7 +53,18 @@ To keep this narrow:
 
 The instance's Plural token only reaches the AI proxy, its own workbench's tools and its own workbench's files. Tool calls run as the instance's owner, within the workbench's [policies](/plural-features/policy-management/workbench-policies).
 
-Logging in to Plural from inside the box doesn't work by default. The instance's owner can choose **Allow console sign-in from this box** in the instance's menu, but agents in the box can then act as them in Plural. Only allow it while you need it.
+Logging in to Plural from inside the box doesn't work by default, and few devboxes need it. If one does, for example to develop against Plural itself, set `consoleSignIn` on its `DevboxRunner`:
+
+```yaml
+spec:
+  consoleSignIn: true
+```
+
+{% callout severity="warning" %}
+This applies to every instance of the runner. Each instance's owner can then log in from inside it, and agents in the box can use that login to do anything its owner can do in Plural.
+{% /callout %}
+
+Only the owner's own login works from an instance. Turning the setting off also applies to running instances, and closes any live connections those logins opened.
 
 ## Cloud access with OIDC federation
 

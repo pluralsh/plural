@@ -78,8 +78,8 @@ defmodule Console.GraphQl.Resolvers.Deployments.TemporaryCredential do
   def cancel_temporary_credential_request(%{id: id}, %{context: %{current_user: user}}),
     do: TemporaryCredentials.cancel_request(id, user)
 
-  def fetch_temporary_credential(%{id: id}, %{context: %{current_user: user}}),
-    do: TemporaryCredentials.fetch_token(id, user)
+  def fetch_temporary_credential(%{id: id}, %{context: %{current_user: user} = ctx}),
+    do: TemporaryCredentials.fetch_token(id, user, sudo: ctx[:sudo] == true)
 
   # what you can request is a subset of what you can see
   defp visible_credentials(%{requestable: true}, user), do: TemporaryCredential.requestable(user)

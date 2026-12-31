@@ -21,18 +21,18 @@ defmodule ConsoleWeb.Plugs.DevboxSignInTest do
       assert id == user.id
     end
 
-    test "passes for the owner of an opted-in instance", %{conn: conn} do
-      inst = insert(:devbox_instance, status: :running, console_sign_in: true)
+    test "passes for the owner of an instance whose runner allows it", %{conn: conn} do
+      inst = insert(:devbox_instance, status: :running, devbox: insert(:devbox, console_sign_in: true))
       assert %{"data" => %{"me" => %{"id" => _}}} = gql(conn, inst.user, inst.id) |> json_response(200)
     end
 
-    test "is refused without the opt-in", %{conn: conn} do
+    test "is refused unless the runner allows it", %{conn: conn} do
       inst = insert(:devbox_instance, status: :running)
       assert gql(conn, inst.user, inst.id).status == 403
     end
 
     test "is refused for anyone but the owner", %{conn: conn} do
-      inst = insert(:devbox_instance, status: :running, console_sign_in: true)
+      inst = insert(:devbox_instance, status: :running, devbox: insert(:devbox, console_sign_in: true))
       assert gql(conn, insert(:user), inst.id).status == 403
     end
   end
@@ -49,7 +49,7 @@ defmodule ConsoleWeb.Plugs.DevboxSignInTest do
       }
     end
 
-    test "graphql-ws holds a sign-in from a devbox to its opted-in owner" do
+    test "graphql-ws holds a sign-in from a devbox to its owner, if its runner allows it" do
       inst = insert(:devbox_instance, status: :running)
       {:ok, token, _} = Console.Guardian.encode_and_sign(inst.user)
       params = %{"token" => "Bearer #{token}"}
@@ -57,12 +57,12 @@ defmodule ConsoleWeb.Plugs.DevboxSignInTest do
       {:error, _, _} = ConsoleWeb.GraphqlWSSocket.handle_init(params, gql_ws_socket(inst.id))
       {:ok, _, _} = ConsoleWeb.GraphqlWSSocket.handle_init(params, gql_ws_socket(nil))
 
-      inst |> Ecto.Changeset.change(console_sign_in: true) |> Console.Repo.update!()
+      inst.devbox |> Ecto.Changeset.change(console_sign_in: true) |> Console.Repo.update!()
       {:ok, _, _} = ConsoleWeb.GraphqlWSSocket.handle_init(params, gql_ws_socket(inst.id))
     end
 
     test "a graphql-ws sign-in from a devbox closes when it's revoked" do
-      inst = insert(:devbox_instance, status: :running, console_sign_in: true)
+      inst = insert(:devbox_instance, status: :running, devbox: insert(:devbox, console_sign_in: true))
       {:ok, token, _} = Console.Guardian.encode_and_sign(inst.user)
 
       {:ok, _, socket} = ConsoleWeb.GraphqlWSSocket.handle_init(%{"token" => "Bearer #{token}"}, gql_ws_socket(inst.id))
@@ -73,7 +73,7 @@ defmodule ConsoleWeb.Plugs.DevboxSignInTest do
     end
 
     test "a user socket from a devbox is identified by it, so revoking disconnects it" do
-      inst = insert(:devbox_instance, status: :running, console_sign_in: true)
+      inst = insert(:devbox_instance, status: :running, devbox: insert(:devbox, console_sign_in: true))
       {:ok, token, _} = Console.Guardian.encode_and_sign(inst.user)
       params = %{"token" => "Bearer #{token}"}
 

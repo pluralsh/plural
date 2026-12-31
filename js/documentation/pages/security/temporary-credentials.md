@@ -80,7 +80,7 @@ An activated request can grant two things:
 ## Set one up
 
 {% callout severity="info" %}
-Approving and activating both require logging in again through your identity provider, so users need to log in to Plural with [OIDC](/getting-started/advanced-config/sandboxing#bring-your-own-oidc). The provider must return the `auth_time` claim.
+Approving always requires logging in again through your identity provider, and so does activating by default. Users therefore need to log in to Plural with [OIDC](/getting-started/advanced-config/sandboxing#bring-your-own-oidc). The provider must return the `auth_time` claim.
 {% /callout %}
 
 ### 1. Create the TemporaryCredential
@@ -115,6 +115,7 @@ spec:
 | `approveBindings` | Who can approve it. |
 | `projectRef`, `tags`, `clusterRefs` | Which clusters it can be used on. A cluster must match all of those you set. If you set none, it only grants console permissions. |
 | `allowAdminSelfApproval` | Lets admins approve their own requests. Off by default. |
+| `sudoRequired` | Whether the requester must log in again to activate a request. On by default. Turn it off to [use the credential from CI](#use-one-from-ci). |
 
 ### 2. Grant the group permissions in Kubernetes
 
@@ -165,10 +166,68 @@ pbpaste | plural cd clusters kubeconfig @prod --temp -
 
 On Linux, use `wl-paste` or `xclip -o -selection clipboard` instead of `pbpaste`.
 
+## Use one from CI
+
+Some pipelines occasionally need more access than you'd want them to always have, like running a production migration. With a temporary credential, the job asks for that access, waits for someone to approve it, and gets a cluster token that expires by itself.
+
+A job can't log in again as a person would, so set `sudoRequired: false`, and let the job's service account request it:
+
+```yaml
+apiVersion: deployments.plural.sh/v1alpha1
+kind: TemporaryCredential
+metadata:
+  name: ci-migrations
+  namespace: infra
+spec:
+  description: Run database migrations in production
+  groupName: plrl:jit:ci-migrations
+  duration: 15m
+  sudoRequired: false
+  tags:
+    env: prod
+  requestBindings:
+    - userEmail: ci-bot@example.com
+  approveBindings:
+    - groupName: sre-leads
+```
+
+The service account also needs read access to the cluster. Authenticate the job with a [federated credential](/security/federated-credentials) that has the `temporary_credential.write` and `cluster.read` scopes, so there's no Plural token to store.
+
+{% callout severity="warning" %}
+Without `sudoRequired`, anyone holding the requester's Plural token or session can activate a request once it's approved. Use a separate credential for CI, grant its group only what the job needs, and keep `duration` short.
+{% /callout %}
+
+### Go client
+
+The [Go client](https://github.com/pluralsh/plural/tree/master/go/client) requests a credential by name, waits for the approval and returns the token:
+
+```go
+console, err := client.NewFederatedClient(consoleURL, "ci-bot@example.com", subjectToken)
+if err != nil {
+	return err
+}
+
+token, err := client.RequestTemporaryCredential(ctx, console, "ci-migrations", "prod",
+	client.WithReason("Run the 2.4 migration"),
+	client.WithPollInterval(time.Minute),
+	client.WithOnRequest(func(request *client.TemporaryCredentialRequestFragment) {
+		fmt.Println("Approve at", client.TemporaryCredentialApprovalURL(consoleURL, request))
+	}),
+)
+```
+
+- `subjectToken` is a function that returns your CI provider's OIDC token. It's called again whenever the client renews its Plural token, so return a fresh one each time.
+- `"prod"` is the cluster's handle.
+- `WithPollInterval` sets how often the client checks for the approval. It defaults to 2 minutes.
+- `WithOnRequest` gives you the request as soon as it's made, so you can send approvers the link.
+
+The call blocks until someone responds, or until the request lapses after 24 hours. Give `ctx` a deadline to stop sooner, and the client then cancels the request. The token only works through Plural's Kubernetes proxy, so pass it to the Plural CLI as in [Use it with kubectl](#use-it-with-kubectl).
+
 ## What is enforced
 
 - **Nobody approves their own request**, except admins where `allowAdminSelfApproval` is on. Admins can request and approve any credential.
-- **Only people can take part.** Service accounts can't request or approve, and access tokens never carry an elevation.
+- **Only people can approve**, and they must log in again to do it. Service accounts can never approve a request, and can only request credentials with `sudoRequired: false`.
+- **Console permissions are only for login sessions.** Access tokens never carry them, so a service account can only get a cluster token.
 - **Requests go stale.** A request lapses if it isn't approved within 24 hours, and an approval lapses if it isn't activated within 1 hour.
 - **Approvals apply to what was reviewed.** Changing a credential cancels its open requests.
 - **Requesters need read access to the cluster already.** A temporary credential raises access to a cluster someone can see. It doesn't reveal new ones.

@@ -35,6 +35,25 @@ func TestDevboxAttributesCreateBindings(t *testing.T) {
 	}))
 }
 
+func TestDevboxAttributesConsoleSignIn(t *testing.T) {
+	g := NewWithT(t)
+	r := &DevboxRunnerReconciler{}
+	runner := &v1alpha1.DevboxRunner{Spec: v1alpha1.DevboxRunnerSpec{
+		Agents: []v1alpha1.DevboxAgent{{Type: v1alpha1.DevboxAgentClaude, Default: lo.ToPtr(true)}},
+	}}
+	runner.Name = "platform"
+
+	// sent explicitly, so removing the field from the spec turns it off
+	attrs, err := r.devboxAttributes(runner, nil)
+	g.Expect(err).NotTo(HaveOccurred())
+	g.Expect(attrs.ConsoleSignIn).To(Equal(lo.ToPtr(false)))
+
+	runner.Spec.ConsoleSignIn = lo.ToPtr(true)
+	attrs, err = r.devboxAttributes(runner, nil)
+	g.Expect(err).NotTo(HaveOccurred())
+	g.Expect(attrs.ConsoleSignIn).To(Equal(lo.ToPtr(true)))
+}
+
 func TestDevboxAttributesReportTheHomeAsDisk(t *testing.T) {
 	g := NewWithT(t)
 	r := &DevboxRunnerReconciler{}

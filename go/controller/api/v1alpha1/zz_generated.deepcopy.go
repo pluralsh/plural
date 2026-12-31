@@ -11390,6 +11390,11 @@ func (in *TemporaryCredentialSpec) DeepCopyInto(out *TemporaryCredentialSpec) {
 		*out = new(bool)
 		**out = **in
 	}
+	if in.SudoRequired != nil {
+		in, out := &in.SudoRequired, &out.SudoRequired
+		*out = new(bool)
+		**out = **in
+	}
 	if in.ProjectRef != nil {
 		in, out := &in.ProjectRef, &out.ProjectRef
 		*out = new(v1.ObjectReference)

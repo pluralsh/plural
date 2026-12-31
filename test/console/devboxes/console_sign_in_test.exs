@@ -1,93 +1,59 @@
 defmodule Console.Devboxes.ConsoleSignInTest do
   use Console.DataCase, async: true
-  use Mimic
   alias Console.Devboxes
-  alias Console.Devboxes.Control
-  alias Console.Schema.DevboxInstance
 
-  defp reload(inst), do: Console.Repo.get!(DevboxInstance, inst.id)
-
-  # an instance whose owner can use it (read access to its workbench)
-  defp owned(attrs \\ []) do
-    user = insert(:user)
-    wb = insert(:workbench, read_bindings: [%{user_id: user.id}])
-    insert(:devbox_instance, Keyword.merge([user: user, workbench: wb, status: :running], attrs))
+  defp instance(allowed, attrs \\ []) do
+    devbox = insert(:devbox, console_sign_in: allowed)
+    insert(:devbox_instance, Keyword.merge([devbox: devbox, status: :running], attrs))
   end
 
-  describe "set_console_sign_in/3" do
-    test "the owner can let a sign-in through, and stop it" do
-      inst = owned()
-      expect(Control.Test, :set_console_sign_in, fn %{id: id}, true when id == inst.id -> :ok end)
+  defp subscribe(inst), do: Phoenix.PubSub.subscribe(Console.PubSub, Devboxes.sign_in_topic(inst.id))
 
-      {:ok, updated} = Devboxes.set_console_sign_in(inst.id, true, inst.user)
+  describe "upsert_devbox/2" do
+    test "a runner no longer allowing sign-ins closes its live instances' sockets" do
+      inst = instance(true)
+      devbox = inst.devbox
+      ended = insert(:devbox_instance, devbox: devbox, status: :completed)
+      other = instance(true)
+      Enum.each([inst, ended, other], &subscribe/1)
+
+      {:ok, updated} = Devboxes.upsert_devbox(%{name: devbox.name, console_sign_in: true}, devbox.cluster)
       assert updated.console_sign_in
+      refute_receive %Phoenix.Socket.Broadcast{event: "disconnect"}, 50
 
-      expect(Control.Test, :set_console_sign_in, fn _, false -> :ok end)
-      {:ok, updated} = Devboxes.set_console_sign_in(inst.id, false, inst.user)
+      {:ok, updated} = Devboxes.upsert_devbox(%{name: devbox.name, console_sign_in: false}, devbox.cluster)
       refute updated.console_sign_in
+      assert_receive %Phoenix.Socket.Broadcast{event: "disconnect", topic: topic}
+      assert topic == Devboxes.sign_in_topic(inst.id)
+      refute_receive %Phoenix.Socket.Broadcast{event: "disconnect"}, 50
+
+      refute Devboxes.console_sign_in_allowed?(inst.id, inst.user)
     end
 
-    test "only the owner can" do
-      inst = owned()
-      admin = insert(:user, roles: %{admin: true})
-
-      {:error, "only the instance's owner" <> _} = Devboxes.set_console_sign_in(inst.id, true, admin)
-      refute reload(inst).console_sign_in
+    test "it's off unless the runner sets it" do
+      {:ok, devbox} = Devboxes.upsert_devbox(%{name: "box"}, insert(:cluster, allow_agents: true))
+      refute devbox.console_sign_in
     end
+  end
 
-    test "an ended instance can't" do
-      inst = owned(status: :completed)
-      {:error, _} = Devboxes.set_console_sign_in(inst.id, true, inst.user)
-    end
-
-    test "turning it on is undone if the gateway refuses" do
-      inst = owned()
-      expect(Control.Test, :set_console_sign_in, fn _, true -> {:error, "gateway unavailable"} end)
-
-      {:error, _} = Devboxes.set_console_sign_in(inst.id, true, inst.user)
-      refute reload(inst).console_sign_in
-    end
-
-    test "blocking closes the sockets a sign-in opened from the box" do
-      inst = owned(console_sign_in: true)
-      Phoenix.PubSub.subscribe(Console.PubSub, Devboxes.sign_in_topic(inst.id))
-      expect(Control.Test, :set_console_sign_in, fn _, false -> :ok end)
-
-      {:ok, _} = Devboxes.set_console_sign_in(inst.id, false, inst.user)
-      assert_receive %Phoenix.Socket.Broadcast{event: "disconnect"}
-    end
-
-    test "an opted-in instance ending closes them too" do
-      inst = owned(console_sign_in: true)
-      other = owned(console_sign_in: false)
-      Phoenix.PubSub.subscribe(Console.PubSub, Devboxes.sign_in_topic(inst.id))
-      Phoenix.PubSub.subscribe(Console.PubSub, Devboxes.sign_in_topic(other.id))
+  describe "notify/2" do
+    test "an instance ending closes the sockets a sign-in opened from it" do
+      inst = instance(true)
+      subscribe(inst)
 
       Devboxes.notify({:ok, %{inst | status: :running}}, :update)
       refute_receive %Phoenix.Socket.Broadcast{event: "disconnect"}, 50
 
-      Devboxes.notify({:ok, %{other | status: :completed}}, :update)
-      refute_receive %Phoenix.Socket.Broadcast{event: "disconnect"}, 50
-
       Devboxes.notify({:ok, %{inst | status: :completed}}, :update)
-      assert_receive %Phoenix.Socket.Broadcast{event: "disconnect", topic: topic}
-      assert topic == Devboxes.sign_in_topic(inst.id)
-    end
-
-    test "turning it off stays off even if the gateway refuses" do
-      inst = owned(console_sign_in: true)
-      expect(Control.Test, :set_console_sign_in, fn _, false -> {:error, "gateway unavailable"} end)
-
-      {:error, _} = Devboxes.set_console_sign_in(inst.id, false, inst.user)
-      refute reload(inst).console_sign_in
+      assert_receive %Phoenix.Socket.Broadcast{event: "disconnect"}
     end
   end
 
   describe "console_sign_in_allowed?/2" do
-    test "only the opted-in owner's sign-in, from a live instance" do
-      inst = insert(:devbox_instance, status: :running, console_sign_in: true)
-      off = insert(:devbox_instance, status: :running)
-      ended = insert(:devbox_instance, status: :completed, console_sign_in: true)
+    test "only the owner's sign-in, from a live instance of a runner allowing it" do
+      inst = instance(true)
+      off = instance(false)
+      ended = instance(true, status: :completed)
 
       assert Devboxes.console_sign_in_allowed?(nil, insert(:user))
       assert Devboxes.console_sign_in_allowed?(inst.id, inst.user)

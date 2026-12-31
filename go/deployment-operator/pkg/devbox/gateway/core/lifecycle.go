@@ -289,10 +289,10 @@ func (g *Gateway) applyEgress(ctx context.Context, inst *Instance) error {
 }
 
 // refreshEgress re-reads inst's runner and re-applies its egress policy when the runner's allowlist, presets,
-// cloud identities or repositories differ from what the actor's policy was built from, so live and suspended
-// boxes pick up runner edits. It compares against the applied policy rather than inst.runner, which adoption and
-// wakes refresh without re-applying; after a gateway restart that means one re-apply per box. Callers hold
-// inst.op.
+// cloud identities, repositories or console sign-in setting differ from what the actor's policy was built from, so
+// live and suspended boxes pick up runner edits. It compares against the applied policy rather than inst.runner,
+// which adoption and wakes refresh without re-applying; after a gateway restart that means one re-apply per box.
+// Callers hold inst.op.
 func (g *Gateway) refreshEgress(ctx context.Context, inst *Instance) error {
 	runner, err := g.deps.Runners.Get(ctx, inst.record().Runner)
 	if err != nil {
@@ -311,7 +311,7 @@ func (g *Gateway) refreshEgress(ctx context.Context, inst *Instance) error {
 
 // egressInputs are the runner fields instanceInfo builds an egress policy from.
 func egressInputs(r *Runner) any {
-	return []any{r.HTTPAllowlist, r.CloudIdentityHosts, r.AllowedRepositories, r.Repositories}
+	return []any{r.HTTPAllowlist, r.CloudIdentityHosts, r.AllowedRepositories, r.Repositories, r.ConsoleSignIn}
 }
 
 // wake resumes the actor, waits for its daemon and (re)initializes it. Initialize is idempotent: a restored

@@ -10,17 +10,23 @@ defmodule Console.Deployments.TemporaryCredentials do
        pending request,
     2. enough approvers, never the requester (unless an admin on a credential allowing it), never a service account
        or the console's own user, approve it in sudo mode (see `Console.Sudo`), and
-    3. the requester fetches its jwt, once, in sudo mode.  It's the user's normal jwt plus the group, the cluster and
-       the request, of type `jit`, which only KAS accepts and only on that cluster (see `Console.Guardian`).
+    3. the requester fetches its jwt, once, in sudo mode unless the credential doesn't require it.  It's the user's
+       normal jwt plus the group, the cluster and the request, of type `jit`, which only KAS accepts and only on that
+       cluster (see `Console.Guardian`).
 
   Requests snapshot the credential's group, duration and approvals, and editing a credential cancels its open
   requests, so approvals are always for what the credential says now.  A pending request lapses after a day, and an
   approved one that isn't fetched within an hour.
+
+  Sudo mode takes a person logging in, so by default only people can use a credential.  One with `sudo_required: false`
+  is also open to service accounts bound to request it, like a CI job's, though only for a cluster's jwt.  Approving
+  always takes a person in sudo mode.
   """
   use Console.Services.Base
-  import Console.Deployments.Policies, only: [allow: 3]
+  import Console.Deployments.Policies, only: [allow: 3, scoped_to: 3]
   alias Console.Repo
   alias Console.Services.Users
+  alias Console.Middleware.SudoRequired
   alias Console.Deployments.Clusters
   alias Console.Schema.{
     User,
@@ -110,7 +116,7 @@ defmodule Console.Deployments.TemporaryCredentials do
       end
     end)
     |> add_operation(:allowed, fn %{credential: cred} ->
-      with :ok <- human(user),
+      with :ok <- can_use(cred, user, cluster_id),
            {:ok, cred} <- allow(cred, user, :request),
            :ok <- requestable_on(cred, cluster_id, user),
         do: {:ok, cred}
@@ -184,13 +190,13 @@ defmodule Console.Deployments.TemporaryCredentials do
   @doc """
   Activates an approved request, as its requester, once: the request is then fulfilled and never yields another.
   The requester's sessions then carry its group until it expires (see `elevate/1`), and a request naming a cluster
-  also returns its jwt there.  Must be in sudo mode
+  also returns its jwt there.  Must be in sudo mode, given as `sudo: true`, unless the credential doesn't require it
   """
-  @spec fetch_token(binary, User.t) :: {:ok, token} | Console.error
-  def fetch_token(id, %User{} = user) do
+  @spec fetch_token(binary, User.t, keyword) :: {:ok, token} | Console.error
+  def fetch_token(id, %User{} = user, opts \\ []) do
     start_transaction()
     |> add_operation(:request, fn _ -> lock_request(id) end)
-    |> add_operation(:allowed, fn %{request: req} -> can_fetch(req, user) end)
+    |> add_operation(:allowed, fn %{request: req} -> can_fetch(req, user, opts[:sudo] == true) end)
     |> add_operation(:current, fn %{request: req} -> current(req) end)
     |> add_operation(:fulfilled, fn %{request: req} ->
       now = Timex.now()
@@ -384,10 +390,11 @@ defmodule Console.Deployments.TemporaryCredentials do
   end
   defp not_requester(_, _, _), do: :ok
 
-  defp can_fetch(%TemporaryCredentialRequest{user_id: id, status: :approved} = req, %User{id: id} = user) do
+  defp can_fetch(%TemporaryCredentialRequest{user_id: id, status: :approved} = req, %User{id: id} = user, sudo) do
     %{credential: cred} = req = Repo.preload(req, [credential: [:clusters, :request_bindings]])
     with false <- TemporaryCredentialRequest.expired?(req),
-         :ok <- human(user),
+         :ok <- sudo(cred, sudo),
+         :ok <- can_use(cred, user, req.cluster_id),
          {:ok, _} <- allow(cred, user, :request),
          :ok <- requestable_on(cred, req.cluster_id, user) do
       {:ok, true}
@@ -396,14 +403,30 @@ defmodule Console.Deployments.TemporaryCredentials do
       {:error, _} = err -> err
     end
   end
-  defp can_fetch(%TemporaryCredentialRequest{user_id: id, status: :fulfilled}, %User{id: id}),
+  defp can_fetch(%TemporaryCredentialRequest{user_id: id, status: :fulfilled}, %User{id: id}, _),
     do: {:error, "this request's credential has already been fetched"}
-  defp can_fetch(%TemporaryCredentialRequest{user_id: id}, %User{id: id}),
+  defp can_fetch(%TemporaryCredentialRequest{user_id: id}, %User{id: id}, _),
     do: {:error, "this request hasn't been approved"}
-  defp can_fetch(_, _), do: {:error, "only the requester can fetch a credential"}
+  defp can_fetch(_, _, _), do: {:error, "only the requester can fetch a credential"}
 
-  # service accounts and the console's own user can neither request nor approve a credential
-  defp human(%User{service_account: true}), do: {:error, "service accounts cannot request or approve temporary credentials"}
+  defp sudo(%TemporaryCredential{sudo_required: false}, _), do: :ok
+  defp sudo(_, true), do: :ok
+  defp sudo(_, _), do: {:error, SudoRequired.error()}
+
+  # Service accounts can't enter sudo mode, so they can only use a credential that doesn't require it, and only for a
+  # cluster's jwt: a console elevation is for interactive sessions, which they don't have.
+  defp can_use(%TemporaryCredential{sudo_required: false}, %User{service_account: true}, cluster_id) do
+    case cluster_id do
+      id when is_binary(id) -> :ok
+      _ -> {:error, "service accounts must name a cluster to request a temporary credential for"}
+    end
+  end
+  defp can_use(_, %User{service_account: true}, _),
+    do: {:error, "service accounts can only use temporary credentials that don't require sudo mode"}
+  defp can_use(_, user, _), do: human(user)
+
+  # service accounts and the console's own user can't approve a credential, and the latter can't request one either
+  defp human(%User{service_account: true}), do: {:error, "service accounts cannot approve temporary credentials"}
   defp human(%User{email: email}) do
     case email == Users.console_email() do
       true -> {:error, "the console's own user cannot request or approve temporary credentials"}
@@ -441,7 +464,7 @@ defmodule Console.Deployments.TemporaryCredentials do
   # a temporary credential elevates what a user can do on a cluster they can already see, never grants them one
   defp readable_cluster(cluster_id, user) do
     with %Cluster{} = cluster <- Clusters.get_cluster(cluster_id),
-         {:ok, _} <- allow(cluster, user, :read) do
+         {:ok, _} <- allow(cluster, scoped_to(user, :cluster, :read), :read) do
       {:ok, Repo.preload(cluster, [:tags])}
     else
       _ -> {:error, "you need read access to this cluster to request a temporary credential for it"}

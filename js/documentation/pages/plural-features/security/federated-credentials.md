@@ -141,7 +141,7 @@ A refused exchange returns `403` with an `error` message:
 | `could not validate jwt` | That the token hasn't expired, and was signed by the issuer. |
 
 {% callout severity="info" %}
-The exchange is served on your main Plural host, not on the agent host of a [split-horizon setup](/security/network-security#split-horizon). Workloads using it need to be able to reach the main host.
+The exchange is served on your main Plural host, not on the agent host of a [split-horizon setup](/plural-features/security/network-security#split-horizon). Workloads using it need to be able to reach the main host.
 {% /callout %}
 
 ### Example: GitLab CI

@@ -143,26 +143,6 @@
     "relPath": "/api-reference/terraform/pulumi.md",
     "lastmod": "2026-09-02T10:37:22.000Z"
   },
-  "/security": {
-    "relPath": "/security/index.md",
-    "lastmod": "2026-12-31T20:10:50.460Z"
-  },
-  "/security/credentials-model": {
-    "relPath": "/security/credentials-model.md",
-    "lastmod": "2026-12-31T20:10:50.526Z"
-  },
-  "/security/federated-credentials": {
-    "relPath": "/security/federated-credentials.md",
-    "lastmod": "2026-12-31T20:10:50.592Z"
-  },
-  "/security/temporary-credentials": {
-    "relPath": "/security/temporary-credentials.md",
-    "lastmod": "2026-12-31T20:10:50.656Z"
-  },
-  "/security/network-security": {
-    "relPath": "/security/network-security.md",
-    "lastmod": "2026-12-31T20:10:50.720Z"
-  },
   "/plural-features": {
     "relPath": "/plural-features/index.md",
     "lastmod": "2026-09-02T10:37:22.000Z"
@@ -533,11 +513,11 @@
   },
   "/plural-features/continuous-deployment/service-templating": {
     "relPath": "/plural-features/continuous-deployment/service-templating/index.md",
-    "lastmod": "2026-12-31T20:10:52.310Z"
+    "lastmod": "2026-12-31T20:31:27.573Z"
   },
   "/plural-features/continuous-deployment/service-templating/supporting-liquid-filters": {
     "relPath": "/plural-features/continuous-deployment/service-templating/supporting-liquid-filters.md",
-    "lastmod": "2026-12-31T20:10:52.376Z"
+    "lastmod": "2026-12-31T20:31:27.641Z"
   },
   "/plural-features/continuous-deployment/lua": {
     "relPath": "/plural-features/continuous-deployment/lua.md",
@@ -561,7 +541,7 @@
   },
   "/plural-features/continuous-deployment/github-actions-ci": {
     "relPath": "/plural-features/continuous-deployment/github-actions-ci.md",
-    "lastmod": "2026-10-23T01:00:16.000Z"
+    "lastmod": "2026-12-31T20:14:07.000Z"
   },
   "/plural-features/continuous-deployment/management-controllers-reconciliation-logic": {
     "relPath": "/plural-features/continuous-deployment/management-controllers-reconciliation-logic.md",
@@ -634,6 +614,26 @@
   "/plural-features/service-catalog/contribution-program": {
     "relPath": "/plural-features/service-catalog/contribution-program.md",
     "lastmod": "2026-10-20T19:27:25.000Z"
+  },
+  "/plural-features/security": {
+    "relPath": "/plural-features/security/index.md",
+    "lastmod": "2026-12-31T20:31:28.136Z"
+  },
+  "/plural-features/security/credentials-model": {
+    "relPath": "/plural-features/security/credentials-model.md",
+    "lastmod": "2026-12-31T20:31:28.205Z"
+  },
+  "/plural-features/security/federated-credentials": {
+    "relPath": "/plural-features/security/federated-credentials.md",
+    "lastmod": "2026-12-31T20:31:28.273Z"
+  },
+  "/plural-features/security/temporary-credentials": {
+    "relPath": "/plural-features/security/temporary-credentials.md",
+    "lastmod": "2026-12-31T20:31:28.340Z"
+  },
+  "/plural-features/security/network-security": {
+    "relPath": "/plural-features/security/network-security.md",
+    "lastmod": "2026-12-31T20:31:28.406Z"
   },
   "/plural-features/policy-management": {
     "relPath": "/plural-features/policy-management/index.md",
@@ -1045,7 +1045,7 @@
   },
   "/deployments/templating": {
     "relPath": "/plural-features/continuous-deployment/service-templating/index.md",
-    "lastmod": "2026-12-31T20:10:54.937Z"
+    "lastmod": "2026-12-31T20:31:30.312Z"
   },
   "/deployments/multi-tenancy": {
     "relPath": "/plural-features/projects-and-multi-tenancy/index.md",

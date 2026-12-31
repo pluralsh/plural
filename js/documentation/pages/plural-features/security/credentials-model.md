@@ -13,7 +13,7 @@ Plural is designed to work with ephemeral credentials end to end. Each component
 | Deployment operator, on every cluster | Its projected service account token | A token for its own cluster | 15 minutes |
 | Stack, sentinel and agent runs | The run pod's projected service account token | A token limited to that run | 15 minutes, and only while the run is live |
 | CI and your own automation | Any OIDC token | A token limited to the scopes you choose | 1 hour |
-| People who need more access | A login and an approval | [Temporary elevation](/security/temporary-credentials) | At most 1 hour by default |
+| People who need more access | A login and an approval | [Temporary elevation](/plural-features/security/temporary-credentials) | At most 1 hour by default |
 
 Kubernetes issues and rotates projected service account tokens itself. Each is minted for a specific audience, so a token meant for one exchange can't be used in another.
 
@@ -121,7 +121,6 @@ A few secrets remain. Know where they are, so you can protect or avoid them:
 | Secret | How to reduce the risk |
 | --- | --- |
 | Cluster deploy tokens | Narrowed automatically once a cluster federates |
-| Personal and service account access tokens | Use [federated credentials](/security/federated-credentials) for automation, and delete tokens you no longer need |
+| Personal and service account access tokens | Use [federated credentials](/plural-features/security/federated-credentials) for automation, and delete tokens you no longer need |
 | Source control credentials | Use a GitHub App where you can, rather than a personal access token |
 | Plural's own secrets, such as its encryption key, database URL and OIDC client secret | Load them from your cloud's secret manager with `secretStore` in the console chart |
-| Service secrets | Reference them from [an external secret provider](/getting-started/advanced-config/external-secret-providers) |

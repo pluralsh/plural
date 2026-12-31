@@ -9,6 +9,48 @@ Most of the time, nobody needs admin access to production. When they do, they us
 
 The aim is to have as few idle credentials as possible. Standing permissions stay low, and elevated access only exists while someone is using it.
 
+## Walkthrough
+
+Here's what it looks like to get admin access to a cluster for an hour. To create the credential used here, see [Set one up](#set-one-up).
+
+### 1. Open temporary credentials
+
+Open the cluster in the Kubernetes dashboard, and select **Temporary credentials** at the bottom of the sidebar. The button only appears if there's a credential you can request for that cluster.
+
+![The Kubernetes dashboard, with the Temporary credentials button highlighted](/assets/security/temporary-credentials/open-from-cluster.png)
+
+If you only need more permissions in Plural itself, go to **Temporary credentials** in your profile instead.
+
+### 2. Request one
+
+The panel lists the credentials you can request, with the group each one grants, how long it lasts and how many approvals it needs. Select **Request**, say why you need it, and submit.
+
+![The temporary credentials panel, with a credential to request](/assets/security/temporary-credentials/request.png)
+
+Your request then shows an approval link. Send it to an approver.
+
+### 3. Get it approved
+
+The link shows the approver who is asking, for which cluster, and why. They select **Approve** or **Deny**, and log in again to confirm it's them.
+
+![An approver's view of a pending request](/assets/security/temporary-credentials/approve.png)
+
+### 4. Activate it
+
+Once it's approved, go back to the panel. To use the access in the Kubernetes dashboard, check **Use this credential in the dashboard for this cluster**. Then select **Activate** and log in again.
+
+Plural shows the cluster token once, so copy it now if you want to use it with [`kubectl`](#use-it-with-kubectl).
+
+While the credential is active, the header shows its cluster, its group and the time left. Select the **X** beside it to end it early.
+
+![The dashboard with an active temporary credential in the header](/assets/security/temporary-credentials/active-in-dashboard.png)
+
+### 5. Use it in a workbench (optional)
+
+Workbench jobs don't use your elevated access unless you ask them to. To run a job with it, select the key icon below the prompt before you send it. If someone else follows up on the job, it stops running with your elevated access.
+
+![A workbench prompt, with the key icon for running a job with a temporary credential](/assets/security/temporary-credentials/workbench.png)
+
 ## How it works
 
 Each temporary credential has a group named `plrl:jit:<name>`. You grant permissions to that group with ordinary role bindings, but nobody can ever be a member of it, so the bindings do nothing by themselves. Activating an approved request is the only way to get the group.
@@ -113,13 +155,9 @@ spec:
       - groupName: plrl:jit:prod-admin
 ```
 
-## Use one
+## Use it with kubectl
 
-1. **Request it.** For access to a cluster, open the cluster in the Kubernetes dashboard and select **Temporary credentials**. For console permissions only, use **Temporary credentials** in your profile. Give a reason, so approvers know what they're agreeing to.
-2. **Share the approval link** with your approvers.
-3. **Activate it** once it's approved. If the request names a cluster, copy the token, which is only shown once.
-
-To use the token with `kubectl`, pass it to the Plural CLI. This adds a separate context and leaves your usual one alone:
+Pass the token you copied to the Plural CLI. This adds a separate context and leaves your usual one alone:
 
 ```sh
 pbpaste | plural cd clusters kubeconfig @prod --temp -
@@ -150,7 +188,7 @@ Temporary credentials work best as the top layer of an access model where everyt
 | --- | --- | --- |
 | Standing access | Everyone, through groups synced from your identity provider | Read access to the projects they work on, and view-only Kubernetes RBAC |
 | Routine changes | Git, through reviewed pull requests | Deployments through GitOps, so people don't need direct write access |
-| Automation | One dedicated user per use case | [Federated credentials](/security/federated-credentials) with narrow scopes |
+| Automation | One dedicated user per use case | [Federated credentials](/plural-features/security/federated-credentials) with narrow scopes |
 | Escalation | Eligible people, after approval | Temporary credentials |
 
 To move to this model:

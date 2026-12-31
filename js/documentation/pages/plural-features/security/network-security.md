@@ -18,22 +18,24 @@ There are two kinds of client:
 | --- | --- | --- | --- |
 | UI and admin API | Private network | Internet | Private network |
 | Agent API | Private network | Internet | Internet |
-| KAS | Private network | Internet | Internet |
+| KAS | Private network | Internet | Internet or private network |
 | Clusters in other networks | Need peering or a VPN | Work anywhere | Work anywhere |
-| Hosted CI and webhooks | Need extra setup | Work directly | Webhooks work, CI needs extra setup |
-| Best for | Everything on one connected network, or strict isolation | Getting started, or teams without a shared private network | Most production fleets |
+| CI | Self-hosted runners | Any runner | Self-hosted runners, or hosted ones on your VPN |
+| Webhooks from hosted services | Can't get in | Work directly | Work directly |
+| Best for | Security-sensitive or regulated deployments | Getting started, or teams without a shared private network | Edge fleets, and clusters spread across networks you don't connect |
 
 These apply when you host Plural yourself. With [Plural Cloud](/getting-started/first-steps/plural-cloud), we host the control plane, and your clusters connect out to it in the same way.
 
 ## Private network
 
-Everything is on an internal load balancer, and nothing is reachable from the internet.
+Everything is on an internal load balancer, and nothing is reachable from the internet. This is the best fit for security-sensitive or regulated deployments.
 
 {% mermaid %}
 flowchart LR
     subgraph private[Your private network]
         admins[Admins] --> plural[UI, API and KAS]
         agents[Workload cluster agents] --> plural
+        ci[Self-hosted CI runners] --> plural
     end
 {% /mermaid %}
 
@@ -54,7 +56,8 @@ kas:
 Consider these before you choose it:
 
 - **Every cluster needs a route in**, by peering, a transit gateway or a VPN.
-- **Hosted services can't call in.** Webhooks from a SaaS source control provider won't arrive, and CI must run on runners inside your network to use the [token exchange](/security/federated-credentials#the-token-exchange-api).
+- **CI should run on self-hosted runners inside your network.** They authenticate with [federated credentials](/plural-features/security/federated-credentials) just as hosted runners do, so you still don't need to store a token.
+- **Webhooks from hosted services won't arrive**, including those from a SaaS source control provider.
 - **Plural still makes outbound requests,** for example to your Git provider and to the issuers of your federated credentials. To restrict those as well, see [Sandboxing your cluster](/getting-started/advanced-config/sandboxing).
 
 ## Public network
@@ -77,7 +80,7 @@ To harden it:
 
 ## Split horizon
 
-The UI and admin API stay private, and a second public hostname serves only what agents need. This is what we recommend for most production fleets: clusters can run anywhere, and the admin API isn't on the internet.
+The UI and admin API stay private, and a second public hostname serves only what agents need. This is the best fit for edge fleets, where clusters run at sites you can't connect to one private network. They only need outbound internet access, and the admin API still isn't exposed.
 
 {% mermaid %}
 flowchart LR
@@ -90,7 +93,7 @@ flowchart LR
     end
     subgraph public[Public load balancer]
         ext[Agent host: only /ext]
-        kas[KAS host: agent tunnels]
+        kas[KAS host: tunnels, can be private]
     end
 {% /mermaid %}
 
@@ -108,24 +111,33 @@ externalIngress:
 
 kas:
   ingress:
-    ingressClass: nginx # public
+    ingressClass: nginx # or internal-nginx to keep KAS private
     kas_dns: kas.example.com
 ```
 
-The agent host only routes paths under `/ext`. These include the agent API, tarballs, Terraform state and incoming webhooks. [Workload cluster federation](/security/credentials-model#workload-clusters) is under `/ext` too, so agents don't need the admin host to authenticate.
+The agent host only routes paths under `/ext`. These include the agent API, tarballs, Terraform state and incoming webhooks. [Workload cluster federation](/plural-features/security/credentials-model#workload-clusters) is under `/ext` too, so agents don't need the admin host to authenticate.
 
 [Split Agent/Admin APIs](/getting-started/advanced-config/split-agent-admin-apis) has the full guide, including how to move an existing installation safely and how to reach the admin host over Tailscale.
 
+### Keeping KAS private
+
+KAS can be on either load balancer. It carries the Kubernetes dashboard, `kubectl` and other live access to a cluster, but not deployments:
+
+- **Public**, if you need live access to clusters that have no route into your network, such as edge sites.
+- **Private**, if those clusters can reach your network, or if you don't need live access to the ones that can't. They still sync deployments through the agent host.
+
+To make it private, set `kas.ingress.ingressClass` to your internal class. Anyone using `kubectl` through Plural then has to be on your network too.
+
 ### CI in a split-horizon setup
 
-The [token exchange](/security/federated-credentials#the-token-exchange-api) for CI and the API it unlocks are both on the private admin host. GitHub-hosted runners can't reach them by default. You can either:
+The [token exchange](/plural-features/security/federated-credentials#the-token-exchange-api) for CI and the API it unlocks are both on the private admin host. GitHub-hosted runners can't reach them by default. You can either:
 
 - run those jobs on self-hosted runners inside your network, or
 - join the job to your VPN before it authenticates, for example with Tailscale's GitHub Action.
 
 ### Narrowing it further
 
-- **Allowlist your clusters' NAT gateways** on the agent and KAS hosts. Include your source control provider's webhook ranges on the agent host.
+- **Allowlist your clusters' NAT gateways** on the agent host, and on the KAS host if it's public. Include your source control provider's webhook ranges on the agent host.
 - **Remember that KAS also serves `kubectl`.** If you allowlist its host, include the networks your users connect from.
 
 ## Traffic to allow

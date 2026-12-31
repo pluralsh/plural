@@ -13,7 +13,7 @@ import (
 
 	"github.com/99designs/gqlgen/graphql"
 
-	"github.com/pluralsh/console/go/client"
+	"github.com/pluralsh/plural/go/client"
 )
 
 const testAgentRunID = "run-id"

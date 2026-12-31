@@ -20,8 +20,8 @@ import (
 
 	apimachinery "k8s.io/apimachinery/pkg/types"
 
-	metricapi "github.com/pluralsh/console/go/kubernetes-agent/api/pkg/integration/metric/api"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/types"
+	metricapi "github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/integration/metric/api"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/types"
 )
 
 func getMetricPromises(metrics []metricapi.Metric) metricapi.MetricPromises {

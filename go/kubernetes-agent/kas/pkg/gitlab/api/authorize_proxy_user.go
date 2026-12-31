@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/http"
 
-	gitlab2 "github.com/pluralsh/console/go/kubernetes-agent/pkg/gitlab"
+	gitlab2 "github.com/pluralsh/plural/go/kubernetes-agent/pkg/gitlab"
 )
 
 const (

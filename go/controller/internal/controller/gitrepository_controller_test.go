@@ -4,8 +4,8 @@ import (
 	"context"
 	"sort"
 
-	"github.com/pluralsh/console/go/controller/internal/controller"
-	common "github.com/pluralsh/console/go/controller/internal/test/common"
+	"github.com/pluralsh/plural/go/controller/internal/controller"
+	common "github.com/pluralsh/plural/go/controller/internal/test/common"
 
 	ctrlruntimeclient "sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -18,12 +18,12 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	gqlclient "github.com/pluralsh/console/go/client"
+	gqlclient "github.com/pluralsh/plural/go/client"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	"github.com/pluralsh/console/go/controller/api/v1alpha1"
-	"github.com/pluralsh/console/go/controller/internal/test/mocks"
+	"github.com/pluralsh/plural/go/controller/api/v1alpha1"
+	"github.com/pluralsh/plural/go/controller/internal/test/mocks"
 )
 
 func sanitizeRepoConditions(status v1alpha1.GitRepositoryStatus) v1alpha1.GitRepositoryStatus {

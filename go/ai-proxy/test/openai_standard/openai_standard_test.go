@@ -15,8 +15,8 @@ import (
 	"github.com/spf13/pflag"
 	"k8s.io/klog/v2"
 
-	apioai "github.com/pluralsh/console/go/ai-proxy/api/openai"
-	"github.com/pluralsh/console/go/ai-proxy/test/helpers"
+	apioai "github.com/pluralsh/plural/go/ai-proxy/api/openai"
+	"github.com/pluralsh/plural/go/ai-proxy/test/helpers"
 )
 
 func init() {

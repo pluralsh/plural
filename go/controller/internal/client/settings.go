@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 )
 
 func (c *client) UpdateDeploymentSettings(ctx context.Context, attr console.DeploymentSettingsAttributes) (*console.UpdateDeploymentSettings, error) {

@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 	"github.com/stretchr/testify/require"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/events"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/events"
 )
 
 type fakeSocket struct{}

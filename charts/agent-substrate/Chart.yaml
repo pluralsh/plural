@@ -12,7 +12,7 @@ home: https://github.com/agent-substrate/substrate
 sources:
   - https://github.com/agent-substrate/substrate
   - https://github.com/pluralsh/substrate
-  - https://github.com/pluralsh/console/tree/master/charts/agent-substrate
+  - https://github.com/pluralsh/plural/tree/master/charts/agent-substrate
 maintainers:
   - name: Plural
     email: support@plural.sh

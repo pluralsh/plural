@@ -9,10 +9,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"k8s.io/apimachinery/pkg/types"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/insights"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/store"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/insights"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/store"
 )
 
 // existingStore reports the given UIDs as existing components, with the priority annotation they are given in muted.

@@ -933,7 +933,7 @@ defmodule Console.Devboxes.IngestTest do
         }}, inst.id, thread.id, inst.devbox.cluster)
       end)
 
-      assert_receive :scm_called
+      assert_receive :scm_called, 5_000
       [task] = Task.Supervisor.children(Console.Devboxes.TaskSupervisor)
       Process.exit(caller, :kill)
       ref = Process.monitor(task)

@@ -1,4 +1,4 @@
-module github.com/pluralsh/console/go/kubernetes-agent/api
+module github.com/pluralsh/plural/go/kubernetes-agent/api
 
 go 1.27.2
 

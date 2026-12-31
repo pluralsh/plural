@@ -3,7 +3,7 @@ package client
 import (
 	"context"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 )
 
 func (c *client) CreateBootstrapToken(ctx context.Context, attributes console.BootstrapTokenAttributes) (*console.BootstrapTokenBase, error) {

@@ -17,8 +17,8 @@ import (
 	"zombiezen.com/go/sqlite"
 	"zombiezen.com/go/sqlite/sqlitex"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/statedb"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/statedb"
 )
 
 const defaultLimit = 200

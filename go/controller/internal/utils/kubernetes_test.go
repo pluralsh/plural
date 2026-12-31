@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/pluralsh/console/go/controller/internal/utils"
+	"github.com/pluralsh/plural/go/controller/internal/utils"
 	"github.com/stretchr/testify/assert"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"

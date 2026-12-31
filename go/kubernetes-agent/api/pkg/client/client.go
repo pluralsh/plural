@@ -27,9 +27,9 @@ import (
 	"k8s.io/client-go/rest"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/client/args"
-	cacheclient "github.com/pluralsh/console/go/kubernetes-agent/api/pkg/client/cache/client"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/client/cache/client/common"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/client/args"
+	cacheclient "github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/client/cache/client"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/client/cache/client/common"
 )
 
 func InClusterClient() client.Interface {

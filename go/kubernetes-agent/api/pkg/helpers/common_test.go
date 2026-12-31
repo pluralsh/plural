@@ -18,7 +18,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/helpers"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/helpers"
 )
 
 func TestGetResourceFromPath(t *testing.T) {

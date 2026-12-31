@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
 )
 
 // The fixtures are pi-acp 0.0.33's updates for pi 0.84.1's subagent extension running scouts against a scripted

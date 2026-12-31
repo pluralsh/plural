@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 )
 
 // Status serves the run's status from Console's pushes while the sidecar's websocket is connected,

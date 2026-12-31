@@ -13,12 +13,12 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 
-	"github.com/pluralsh/console/go/deployment-operator/api/v1alpha1"
-	"github.com/pluralsh/console/go/polly/containers"
+	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
+	"github.com/pluralsh/plural/go/polly/containers"
 
-	"github.com/pluralsh/console/go/deployment-operator/internal/helpers"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/api"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/helpers"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/api"
 )
 
 const (

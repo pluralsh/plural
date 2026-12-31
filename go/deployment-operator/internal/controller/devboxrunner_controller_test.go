@@ -43,16 +43,15 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 
-	"github.com/pluralsh/console/go/deployment-operator/api/v1alpha1"
-	internalerrors "github.com/pluralsh/console/go/deployment-operator/internal/errors"
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/block"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/guest"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/juicefs"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/substrate/ateapi"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/zones"
+	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
+	internalerrors "github.com/pluralsh/plural/go/deployment-operator/internal/errors"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/block"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/guest"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/substrate/ateapi"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/zones"
 )
 
 const (
@@ -1147,17 +1146,17 @@ func TestDevboxRunnerController(t *testing.T) {
 		g := NewWithT(t)
 		env.push(t, "devbox:v1")
 		g.Expect(env.client.Create(ctx, &storagev1.StorageClass{
-			ObjectMeta:  metav1.ObjectMeta{Name: v1alpha1.DevboxDefaultJuiceFSStorageClass},
-			Provisioner: juicefs.DriverName,
+			ObjectMeta:  metav1.ObjectMeta{Name: "other-homes"},
+			Provisioner: "other.csi.example.com",
 		})).To(Succeed())
 		env.newRunner(t, "mismatch", "devbox:v1", func(r *v1alpha1.DevboxRunner) {
-			r.Spec.Home = &v1alpha1.DevboxHome{StorageClassName: lo.ToPtr(v1alpha1.DevboxDefaultJuiceFSStorageClass)}
+			r.Spec.Home = &v1alpha1.DevboxHome{StorageClassName: lo.ToPtr("other-homes")}
 		})
 		env.reconcile(t, "mismatch", 1)
 		_, _ = env.r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKey{Name: "mismatch"}})
 		runner := env.get(t, "mismatch")
 		g.Expect(condition(runner, v1alpha1.DevboxTemplateReadyConditionType).Message).
-			To(ContainSubstring("StorageClass devbox-juicefs is provisioned by " + juicefs.DriverName + ", not " + block.DriverName))
+			To(ContainSubstring("StorageClass other-homes is provisioned by other.csi.example.com, not " + block.DriverName))
 		g.Expect(runner.Status.Revisions).To(BeEmpty())
 	})
 

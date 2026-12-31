@@ -13,8 +13,8 @@ import (
 	"strconv"
 	"strings"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gitremote"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gitremote"
 )
 
 // AgentRunGitPath serves one repository using its registered SCM connection.

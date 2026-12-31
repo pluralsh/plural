@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"time"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/internal/utils"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/utils"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/yaml"
 
-	"github.com/pluralsh/console/go/deployment-operator/cmd/agent/args"
+	"github.com/pluralsh/plural/go/deployment-operator/cmd/agent/args"
 )
 
 const (

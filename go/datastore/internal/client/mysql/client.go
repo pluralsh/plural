@@ -9,8 +9,8 @@ import (
 	"time"
 
 	_ "github.com/go-sql-driver/mysql"
-	"github.com/pluralsh/console/go/datastore/api/v1alpha1"
-	"github.com/pluralsh/console/go/datastore/internal/utils"
+	"github.com/pluralsh/plural/go/datastore/api/v1alpha1"
+	"github.com/pluralsh/plural/go/datastore/internal/utils"
 	"github.com/samber/lo"
 	corev1 "k8s.io/api/core/v1"
 	ctrl "sigs.k8s.io/controller-runtime"

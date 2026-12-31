@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/gqlgo/gqlgenc/clientv2"
-	console "github.com/pluralsh/console/go/client"
-	pollycache "github.com/pluralsh/console/go/polly/cache"
+	console "github.com/pluralsh/plural/go/client"
+	pollycache "github.com/pluralsh/plural/go/polly/cache"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

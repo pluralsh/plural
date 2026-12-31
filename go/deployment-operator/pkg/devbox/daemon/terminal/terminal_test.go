@@ -17,7 +17,7 @@ import (
 	"github.com/coder/websocket"
 	"github.com/creack/pty"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
 )
 
 func newManager(t *testing.T) *Manager {

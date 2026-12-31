@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	console "github.com/pluralsh/console/go/client"
-	agentrunv1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/prebake"
+	console "github.com/pluralsh/plural/go/client"
+	agentrunv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/prebake"
 )
 
 func TestSystemPromptTemplate_EmbedsOriginalPrompt(t *testing.T) {

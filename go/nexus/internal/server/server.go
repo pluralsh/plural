@@ -13,11 +13,11 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"go.uber.org/zap"
 
-	"github.com/pluralsh/console/go/nexus/internal/config"
-	"github.com/pluralsh/console/go/nexus/internal/console"
-	"github.com/pluralsh/console/go/nexus/internal/log"
-	nexusmw "github.com/pluralsh/console/go/nexus/internal/middleware"
-	"github.com/pluralsh/console/go/nexus/internal/router"
+	"github.com/pluralsh/plural/go/nexus/internal/config"
+	"github.com/pluralsh/plural/go/nexus/internal/console"
+	"github.com/pluralsh/plural/go/nexus/internal/log"
+	nexusmw "github.com/pluralsh/plural/go/nexus/internal/middleware"
+	"github.com/pluralsh/plural/go/nexus/internal/router"
 )
 
 // Server represents the HTTP server with graceful shutdown support

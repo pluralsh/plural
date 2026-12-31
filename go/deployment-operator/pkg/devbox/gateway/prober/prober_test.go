@@ -20,14 +20,14 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	"github.com/pluralsh/console/go/deployment-operator/api/v1alpha1"
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/actors"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/actors/actorstest"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/egress"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/homes"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/probe"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/substrate/ateapi"
+	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/actors"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/actors/actorstest"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/egress"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/homes"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/probe"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/substrate/ateapi"
 )
 
 const (
@@ -255,16 +255,16 @@ func TestProberStartsExternalHomesFromTheTemplatesGoldenTag(t *testing.T) {
 	if err := json.Unmarshal([]byte(cm.Data[probe.RequestKey]), &req); err != nil {
 		t.Fatal(err)
 	}
-	req.ExternalHome, req.HomeSeed, req.HomeStorage, req.HomeBytes = true, "golden.tmpl-uid", string(v1alpha1.DevboxHomeJuiceFS), 20<<30
+	req.ExternalHome, req.HomeSeed, req.HomeStorage, req.HomeBytes = true, "golden.tmpl-uid", string(v1alpha1.DevboxHomeBlock), 20<<30
 	raw, _ := json.Marshal(req)
 	cm.Data[probe.RequestKey] = string(raw)
 
 	f := newProbeFixture(t, "gw-0", objs...)
 	var spec actors.Spec
 	f.prober.deps.Actors = recordSpec{Actors: f.prober.deps.Actors, got: &spec}
-	// The first seeding finds the JuiceFS controller unavailable, which is retried.
+	// The first seeding finds the block controller unavailable, which is retried.
 	seeded := &seededHomes{fail: status.Error(codes.Unavailable, "connection refused")}
-	f.prober.deps.Homes = map[v1alpha1.DevboxHomeStorage]homes.Driver{v1alpha1.DevboxHomeJuiceFS: seeded}
+	f.prober.deps.Homes = map[v1alpha1.DevboxHomeStorage]homes.Driver{v1alpha1.DevboxHomeBlock: seeded}
 	f.substrate.ExternalHomes = true
 	f.run(t)
 	if cm := f.waitState(t); cm.Annotations[probe.StateAnnotation] != probe.StateDone {

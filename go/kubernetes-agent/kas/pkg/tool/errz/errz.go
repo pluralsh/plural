@@ -7,7 +7,7 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/ioz"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/ioz"
 )
 
 // ErrReporter provides a way to report errors.

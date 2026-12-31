@@ -11,12 +11,12 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/api"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/agent_registrar/rpc"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/agent_tracker"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modserver"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/testing/mock_agent_tracker"
-	mock_modserver2 "github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/testing/mock_modserver"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/api"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/agent_registrar/rpc"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/agent_tracker"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modserver"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/testing/mock_agent_tracker"
+	mock_modserver2 "github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/testing/mock_modserver"
 )
 
 func TestRegister(t *testing.T) {

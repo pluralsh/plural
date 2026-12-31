@@ -9,8 +9,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/acp"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/harness"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/acp"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/harness"
 )
 
 // OpenCode runs each `task` subagent as a child session that its ACP layer never streams: the adapter drops events

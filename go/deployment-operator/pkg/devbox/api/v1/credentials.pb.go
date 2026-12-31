@@ -958,7 +958,7 @@ const file_devbox_v1_credentials_proto_rawDesc = "" +
 	"\"CODEX_CREDENTIAL_MODE_ACCESS_TOKEN\x10\x022\xdd\x01\n" +
 	"\x12SandboxCredentials\x12g\n" +
 	"\x14GetSandboxCredential\x12&.devbox.v1.GetSandboxCredentialRequest\x1a'.devbox.v1.GetSandboxCredentialResponse\x12^\n" +
-	"\x11UpdateCodexBundle\x12#.devbox.v1.UpdateCodexBundleRequest\x1a$.devbox.v1.UpdateCodexBundleResponseBOZMgithub.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1;devboxv1b\x06proto3"
+	"\x11UpdateCodexBundle\x12#.devbox.v1.UpdateCodexBundleRequest\x1a$.devbox.v1.UpdateCodexBundleResponseBNZLgithub.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1;devboxv1b\x06proto3"
 
 var (
 	file_devbox_v1_credentials_proto_rawDescOnce sync.Once

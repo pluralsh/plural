@@ -18,7 +18,7 @@ import (
 	"crypto/elliptic"
 	"testing"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/certificates/ecdsa"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/certificates/ecdsa"
 )
 
 func TestNewECDSACreator(t *testing.T) {

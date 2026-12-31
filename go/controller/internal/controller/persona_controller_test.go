@@ -3,7 +3,7 @@ package controller_test
 import (
 	"context"
 
-	"github.com/pluralsh/console/go/controller/internal/identity"
+	"github.com/pluralsh/plural/go/controller/internal/identity"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -15,11 +15,11 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	gqlclient "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/controller/api/v1alpha1"
-	"github.com/pluralsh/console/go/controller/internal/controller"
-	common "github.com/pluralsh/console/go/controller/internal/test/common"
-	"github.com/pluralsh/console/go/controller/internal/test/mocks"
+	gqlclient "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/controller/api/v1alpha1"
+	"github.com/pluralsh/plural/go/controller/internal/controller"
+	common "github.com/pluralsh/plural/go/controller/internal/test/common"
+	"github.com/pluralsh/plural/go/controller/internal/test/mocks"
 )
 
 var _ = Describe("Persona Controller", Ordered, func() {

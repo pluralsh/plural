@@ -7,10 +7,10 @@ import (
 	"strings"
 
 	"github.com/maximhq/bifrost/core/schemas"
-	"github.com/pluralsh/console/go/nexus/internal/console"
-	"github.com/pluralsh/console/go/nexus/internal/log"
-	pb "github.com/pluralsh/console/go/nexus/internal/proto"
-	"github.com/pluralsh/console/go/nexus/internal/tokenexchange"
+	"github.com/pluralsh/plural/go/nexus/internal/console"
+	"github.com/pluralsh/plural/go/nexus/internal/log"
+	pb "github.com/pluralsh/plural/go/nexus/internal/proto"
+	"github.com/pluralsh/plural/go/nexus/internal/tokenexchange"
 	"go.uber.org/zap"
 )
 

@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"strings"
 
-	gqlclient "github.com/pluralsh/console/go/client"
+	gqlclient "github.com/pluralsh/plural/go/client"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 )
 
 // runFollowUpPrompt re-invokes the provider in the same session with a new user

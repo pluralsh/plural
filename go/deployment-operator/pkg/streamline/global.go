@@ -6,8 +6,8 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 
-	smcommon "github.com/pluralsh/console/go/deployment-operator/pkg/streamline/common"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/store"
+	smcommon "github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/common"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/store"
 )
 
 var (

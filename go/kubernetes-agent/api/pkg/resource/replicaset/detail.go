@@ -22,10 +22,10 @@ import (
 	k8sClient "k8s.io/client-go/kubernetes"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/errors"
-	metricapi "github.com/pluralsh/console/go/kubernetes-agent/api/pkg/integration/metric/api"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/common"
-	hpa "github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/horizontalpodautoscaler"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/errors"
+	metricapi "github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/integration/metric/api"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/common"
+	hpa "github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/horizontalpodautoscaler"
 )
 
 // ReplicaSetDetail is a presentation layer view of Kubernetes Replica Set resource. This means

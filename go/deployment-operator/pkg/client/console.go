@@ -7,13 +7,13 @@ import (
 	"sync/atomic"
 	"time"
 
-	console "github.com/pluralsh/console/go/client"
-	pollycache "github.com/pluralsh/console/go/polly/cache"
+	console "github.com/pluralsh/plural/go/client"
+	pollycache "github.com/pluralsh/plural/go/polly/cache"
 
-	"github.com/pluralsh/console/go/deployment-operator/api/v1alpha1"
-	"github.com/pluralsh/console/go/deployment-operator/internal/helpers"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/federation"
-	v1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/stackrun/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/helpers"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/federation"
+	v1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/stackrun/v1"
 )
 
 const (

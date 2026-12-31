@@ -21,8 +21,8 @@ import (
 	v1 "k8s.io/api/core/v1"
 	metaV1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/dataselect"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/types"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/dataselect"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/types"
 )
 
 func TestToPersistentVolumeList(t *testing.T) {

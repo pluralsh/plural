@@ -11,9 +11,9 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/controller/api/v1alpha1"
-	"github.com/pluralsh/console/go/controller/internal/utils"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/controller/api/v1alpha1"
+	"github.com/pluralsh/plural/go/controller/internal/utils"
 )
 
 func TestAgentHelmValuesAttributes(t *testing.T) {

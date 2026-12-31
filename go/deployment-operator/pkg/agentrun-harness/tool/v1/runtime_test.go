@@ -9,11 +9,11 @@ import (
 	"sync"
 	"testing"
 
-	console "github.com/pluralsh/console/go/client"
-	agentrunv1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/artifacts"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/usage"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/exec"
+	console "github.com/pluralsh/plural/go/client"
+	agentrunv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/artifacts"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/usage"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/exec"
 )
 
 type runtimeTestAgent struct {

@@ -13,11 +13,11 @@ import (
 	"google.golang.org/grpc/status"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/cloud-query/internal/config"
-	"github.com/pluralsh/console/go/cloud-query/internal/connection"
-	"github.com/pluralsh/console/go/cloud-query/internal/log"
-	"github.com/pluralsh/console/go/cloud-query/internal/pool"
-	"github.com/pluralsh/console/go/cloud-query/internal/proto/cloudquery"
+	"github.com/pluralsh/plural/go/cloud-query/internal/config"
+	"github.com/pluralsh/plural/go/cloud-query/internal/connection"
+	"github.com/pluralsh/plural/go/cloud-query/internal/log"
+	"github.com/pluralsh/plural/go/cloud-query/internal/pool"
+	"github.com/pluralsh/plural/go/cloud-query/internal/proto/cloudquery"
 )
 
 // CloudQueryService implements the cloudquery.CloudQueryServer interface

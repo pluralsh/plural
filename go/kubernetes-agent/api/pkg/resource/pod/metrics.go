@@ -19,11 +19,11 @@ import (
 	apimachinery "k8s.io/apimachinery/pkg/types"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/args"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/errors"
-	metricapi "github.com/pluralsh/console/go/kubernetes-agent/api/pkg/integration/metric/api"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/dataselect"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/types"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/args"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/errors"
+	metricapi "github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/integration/metric/api"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/dataselect"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/types"
 )
 
 // MetricsByPod is a metrics map by pod name.

@@ -15,7 +15,7 @@ import (
 
 import acpsdk "github.com/coder/acp-go-sdk"
 
-import console "github.com/pluralsh/console/go/client"
+import console "github.com/pluralsh/plural/go/client"
 
 func newTestClient(t *testing.T, fileSystemWrite bool, readOnlyDirectories ...string) (*client, string) {
 	t.Helper()

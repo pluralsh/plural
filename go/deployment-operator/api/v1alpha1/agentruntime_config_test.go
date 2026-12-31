@@ -3,7 +3,7 @@ package v1alpha1
 import (
 	"testing"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 	corev1 "k8s.io/api/core/v1"
 )
 

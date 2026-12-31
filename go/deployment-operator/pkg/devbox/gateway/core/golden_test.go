@@ -7,11 +7,11 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/actors"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/actors/actorstest"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/egress"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/guest"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/substrate/ateapi"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/actors"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/actors/actorstest"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/egress"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/guest"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/substrate/ateapi"
 )
 
 func TestGoldenResolver(t *testing.T) {

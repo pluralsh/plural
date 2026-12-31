@@ -3,7 +3,7 @@ package v1
 import (
 	"testing"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 )
 
 func TestExaConnectionEnabled(t *testing.T) {

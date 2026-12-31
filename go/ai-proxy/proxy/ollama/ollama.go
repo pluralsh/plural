@@ -11,9 +11,9 @@ import (
 	"github.com/google/uuid"
 	ollamaapi "github.com/ollama/ollama/api"
 	"github.com/ollama/ollama/openai"
-	"github.com/pluralsh/console/go/ai-proxy/api"
-	apioai "github.com/pluralsh/console/go/ai-proxy/api/openai"
-	"github.com/pluralsh/console/go/polly/algorithms"
+	"github.com/pluralsh/plural/go/ai-proxy/api"
+	apioai "github.com/pluralsh/plural/go/ai-proxy/api/openai"
+	"github.com/pluralsh/plural/go/polly/algorithms"
 	"k8s.io/klog/v2"
 )
 

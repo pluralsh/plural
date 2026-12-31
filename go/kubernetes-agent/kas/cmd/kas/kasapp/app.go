@@ -16,10 +16,10 @@ import (
 	"k8s.io/klog/v2"
 	"sigs.k8s.io/yaml"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/kascfg"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/errz"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/logz"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/metric"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/kascfg"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/errz"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/logz"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/metric"
 )
 
 type App struct {

@@ -22,12 +22,12 @@ import (
 	k8sClient "k8s.io/client-go/kubernetes"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/errors"
-	metricapi "github.com/pluralsh/console/go/kubernetes-agent/api/pkg/integration/metric/api"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/common"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/dataselect"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/event"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/types"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/errors"
+	metricapi "github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/integration/metric/api"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/common"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/dataselect"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/event"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/types"
 )
 
 // PodList contains a list of Pods in the cluster.

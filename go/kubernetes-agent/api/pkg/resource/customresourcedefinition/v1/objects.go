@@ -24,11 +24,11 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/rest"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/errors"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/common"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/customresourcedefinition/types"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/dataselect"
-	commontypes "github.com/pluralsh/console/go/kubernetes-agent/api/pkg/types"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/errors"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/common"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/customresourcedefinition/types"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/dataselect"
+	commontypes "github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/types"
 )
 
 // GetCustomResourceObjectList gets objects for a CR.

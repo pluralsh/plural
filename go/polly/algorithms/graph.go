@@ -1,6 +1,6 @@
 package algorithms
 
-import "github.com/pluralsh/console/go/polly/containers"
+import "github.com/pluralsh/plural/go/polly/containers"
 
 type Prober[T any] interface {
 	Push(val T)

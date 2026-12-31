@@ -13,10 +13,10 @@ import (
 	"zombiezen.com/go/sqlite"
 	"zombiezen.com/go/sqlite/sqlitex"
 
-	"github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/api"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/insights"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/store"
+	"github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/api"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/insights"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/store"
 )
 
 func newTestStore(t *testing.T, options ...store.Option) store.Store {

@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/gitutil"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/gitutil"
 )
 
 // ReconcileWorktrees runs at boot, before threads or spares touch worktrees. It points git back at every worktree

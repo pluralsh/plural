@@ -14,10 +14,10 @@ import (
 
 	"github.com/google/uuid"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/acp"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/internal/fsutil"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/proc"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/acp"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/internal/fsutil"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/proc"
 )
 
 // defaultTerminalOutputLimit caps retained output of agent-created terminals.

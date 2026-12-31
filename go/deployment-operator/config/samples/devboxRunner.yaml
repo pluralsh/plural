@@ -23,10 +23,10 @@ spec:
     cpu: "4"
     memory: 8Gi
     disk: 50Gi
-  # Keeps /home/dev on a ZeroFS volume instead of in snapshots; needs zerofs.enabled in the agent-substrate chart.
-  # JuiceFS works the same way with juicefs.enabled. Remove the block to keep homes in snapshots.
+  # Keeps /home/dev on a cloud disk per instance; needs block.enabled in the agent-substrate chart. Use Snapshot to
+  # keep homes in snapshots instead.
   home:
-    storage: ZeroFS
+    storage: Block
     size: 20Gi
   workerPool:
     replicas: 2

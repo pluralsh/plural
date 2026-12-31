@@ -5,7 +5,7 @@ kind: Deployment
 metadata:
   name: {{ include "controller.fullname" . }}-controller
   annotations:
-    platform.plural.sh/repository-url: https://github.com/pluralsh/console.git
+    platform.plural.sh/repository-url: https://github.com/pluralsh/plural.git
   labels:
     app.kubernetes.io/component: manager
     app.kubernetes.io/part-of: plural-deployment-controller

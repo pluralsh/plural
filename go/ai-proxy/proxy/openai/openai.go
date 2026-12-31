@@ -12,9 +12,9 @@ import (
 	"github.com/prometheus/sigv4"
 	"golang.org/x/oauth2"
 
-	"github.com/pluralsh/console/go/ai-proxy/api"
-	"github.com/pluralsh/console/go/ai-proxy/api/openai"
-	"github.com/pluralsh/console/go/ai-proxy/internal/helpers"
+	"github.com/pluralsh/plural/go/ai-proxy/api"
+	"github.com/pluralsh/plural/go/ai-proxy/api/openai"
+	"github.com/pluralsh/plural/go/ai-proxy/internal/helpers"
 )
 
 type OpenAIProxy struct {

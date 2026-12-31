@@ -119,7 +119,7 @@ jobs:
         run: cp repository-prebake/console/.dockerignore .dockerignore
 
       # GITHUB_TOKEN cannot clone private sibling repos. Keep public extras
-      # (plural-cli, plural) and skip plrl-up-demos until PLURAL_BOT_PAT is set.
+      # (plural-cli) and skip plrl-up-demos until PLURAL_BOT_PAT is set.
       # Check the env var — secrets are not allowed in step if: conditionals.
       - name: Drop private extra-context without PAT
         env:
@@ -128,12 +128,10 @@ jobs:
           if [ -z "$PAT" ]; then
             printf '%s\n' \
               'repositories:' \
-              '  - url: https://github.com/pluralsh/console.git' \
+              '  - url: https://github.com/pluralsh/plural.git' \
               '    path: console' \
               '  - url: https://github.com/pluralsh/plural-cli.git' \
               '    path: plural-cli' \
-              '  - url: https://github.com/pluralsh/plural.git' \
-              '    path: plural' \
               > repository-prebake/console/repos.yaml
           fi
 

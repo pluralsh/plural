@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	toolv1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/common"
+	toolv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/common"
 )
 
 // These names are the environment variables exchanged between the agent-run

@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/cache/persist"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/cache/persist"
 	"github.com/stretchr/testify/require"
 )
 

@@ -3,7 +3,7 @@ package client
 import (
 	"fmt"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 )
 
 func (c *client) GetUser(email string) (*console.UserFragment, error) {

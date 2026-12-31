@@ -3,7 +3,7 @@ package main
 import (
 	"net/http"
 
-	"github.com/pluralsh/console/go/observability-proxy/internal/console"
+	"github.com/pluralsh/plural/go/observability-proxy/internal/console"
 )
 
 func healthHandler() func(w http.ResponseWriter, r *http.Request) {

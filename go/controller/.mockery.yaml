@@ -3,6 +3,6 @@ dir: "internal/test/mocks"
 mockname: "{{.InterfaceName}}Mock"
 outpkg: "mocks"
 packages:
-  github.com/pluralsh/console/go/controller/internal/client:
+  github.com/pluralsh/plural/go/controller/internal/client:
     interfaces:
       ConsoleClient:

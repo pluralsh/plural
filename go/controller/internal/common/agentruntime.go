@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/pluralsh/console/go/controller/api/v1alpha1"
-	"github.com/pluralsh/console/go/controller/internal/client"
-	"github.com/pluralsh/console/go/controller/internal/plural"
+	"github.com/pluralsh/plural/go/controller/api/v1alpha1"
+	"github.com/pluralsh/plural/go/controller/internal/client"
+	"github.com/pluralsh/plural/go/controller/internal/plural"
 )
 
 // ResolveAgentRuntimeID resolves an AgentRuntimeRef (cluster handle + runtime name) to a Console agent runtime ID.

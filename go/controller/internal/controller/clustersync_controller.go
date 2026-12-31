@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
-	"github.com/pluralsh/console/go/controller/internal/common"
-	"github.com/pluralsh/console/go/polly/algorithms"
+	"github.com/pluralsh/plural/go/controller/internal/common"
+	"github.com/pluralsh/plural/go/polly/algorithms"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -22,10 +22,10 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
 	"sigs.k8s.io/yaml"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/controller/api/v1alpha1"
-	consoleclient "github.com/pluralsh/console/go/controller/internal/client"
-	"github.com/pluralsh/console/go/controller/internal/utils"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/controller/api/v1alpha1"
+	consoleclient "github.com/pluralsh/plural/go/controller/internal/client"
+	"github.com/pluralsh/plural/go/controller/internal/utils"
 )
 
 const (

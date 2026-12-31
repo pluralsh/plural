@@ -1,16 +1,16 @@
-module github.com/pluralsh/console/go/deployment-operator/terratest
+module github.com/pluralsh/plural/go/deployment-operator/terratest
 
 go 1.27.2
 
 replace (
-	github.com/pluralsh/console/go/client => ../../client
-	github.com/pluralsh/console/go/polly => ../../polly
+	github.com/pluralsh/plural/go/client => ../../client
+	github.com/pluralsh/plural/go/polly => ../../polly
 )
 
 require (
 	github.com/gruntwork-io/terratest v1.0.1
-	github.com/pluralsh/console/go/client v1.76.2
-	github.com/pluralsh/console/go/polly v1.0.0
+	github.com/pluralsh/plural/go/client v1.76.2
+	github.com/pluralsh/plural/go/polly v1.0.0
 	github.com/samber/lo v1.53.0
 	github.com/stretchr/testify v1.12.1
 	k8s.io/api v0.36.2

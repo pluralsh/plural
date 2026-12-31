@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
 )
 
 // forwarder holds the one SubscribeEvents stream of a running instance (DBX-35). Index records are batched into
@@ -555,7 +555,7 @@ var (
 )
 
 // remountHome suspends and resumes an instance whose daemon reports that its home stopped taking writes, once.
-// Suspending unmounts the workspace volume (restarting a dead ZeroFS writer to flush and release it) and resuming
+// Suspending unmounts the workspace volume and resuming
 // mounts it afresh. What the box wrote after the failure is lost either way.
 func (g *Gateway) remountHome(inst *Instance, why string) {
 	now := g.now()

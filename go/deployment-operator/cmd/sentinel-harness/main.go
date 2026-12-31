@@ -5,16 +5,16 @@ import (
 	"errors"
 	"os"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/federation"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/signals"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/federation"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/signals"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/deployment-operator/cmd/sentinel-harness/args"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/client"
-	internalerrors "github.com/pluralsh/console/go/deployment-operator/pkg/harness/errors"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/sentinel-harness/controller"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/sentinel-harness/environment"
+	"github.com/pluralsh/plural/go/deployment-operator/cmd/sentinel-harness/args"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/client"
+	internalerrors "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/errors"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/sentinel-harness/controller"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/sentinel-harness/environment"
 )
 
 func main() {

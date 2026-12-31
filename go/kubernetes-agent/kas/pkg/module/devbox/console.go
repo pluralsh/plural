@@ -8,10 +8,10 @@ import (
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modserver"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/grpctool"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/ioz"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/tlstool"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modserver"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/grpctool"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/ioz"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/tlstool"
 )
 
 // DialConsole connects to console's gRPC server configured in devbox.console. Besides devbox Ingest forwarding, the

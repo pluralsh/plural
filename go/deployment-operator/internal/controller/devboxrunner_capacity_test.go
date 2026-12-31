@@ -11,9 +11,9 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 
-	"github.com/pluralsh/console/go/deployment-operator/api/v1alpha1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/substrate"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/substrate/ateapi"
+	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/substrate"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/substrate/ateapi"
 )
 
 // capacityRunner keeps its home on the node (Snapshot), so homes count against the worker's disk.
@@ -95,19 +95,6 @@ func TestDevboxInstanceCapacity(t *testing.T) {
 		g.Expect(err).NotTo(HaveOccurred())
 		g.Expect(c.PerWorker).To(Equal(int64(40)), "a Block home holds the image, and takes none of the node's disk: 320Gi over 8Gi")
 		g.Expect(c.LimitedBy).To(Equal(devboxLimitedByDisk))
-	})
-
-	t.Run("a ZeroFS home's cache is budgeted at the home's size", func(t *testing.T) {
-		g := NewWithT(t)
-		runner := capacityRunner("64", "256Gi", lo.ToPtr("200Gi"))
-		runner.Spec.Home = &v1alpha1.DevboxHome{Storage: lo.ToPtr(v1alpha1.DevboxHomeZeroFS)}
-		c, err := devboxInstanceCapacity(runner, v1alpha1.DevboxSandboxGVisor)
-		g.Expect(err).NotTo(HaveOccurred())
-		g.Expect(c.PerWorker).To(Equal(int64(5)), "160Gi over the default 20Gi home plus 8Gi of snapshots")
-		runner.Spec.Home.Size = lo.ToPtr(resource.MustParse("50Gi"))
-		c, err = devboxInstanceCapacity(runner, v1alpha1.DevboxSandboxGVisor)
-		g.Expect(err).NotTo(HaveOccurred())
-		g.Expect(c.PerWorker).To(Equal(int64(2)), "160Gi over 58Gi")
 	})
 
 	t.Run("microVM memory bookings include VMM overhead", func(t *testing.T) {

@@ -4,14 +4,14 @@ import (
 	"fmt"
 	"slices"
 
-	pollyhttp "github.com/pluralsh/console/go/polly/http"
+	pollyhttp "github.com/pluralsh/plural/go/polly/http"
 
 	"github.com/samber/lo"
 	"k8s.io/klog/v2"
 	ctrl "sigs.k8s.io/controller-runtime"
 
-	"github.com/pluralsh/console/go/controller/internal/client"
-	"github.com/pluralsh/console/go/controller/internal/credentials"
+	"github.com/pluralsh/plural/go/controller/internal/client"
+	"github.com/pluralsh/plural/go/controller/internal/credentials"
 )
 
 // Reconciler is a name of reconciler supported by this controller.

@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/datastore-cd.yaml'
       - 'go/datastore/**'
+      - 'go/controller/**'
       - 'go/polly/**'
       - 'go/client/**'
   push:

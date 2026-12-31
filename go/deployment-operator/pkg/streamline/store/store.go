@@ -3,14 +3,14 @@ package store
 import (
 	"time"
 
-	"github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/polly/containers"
+	"github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/polly/containers"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
 
-	smcommon "github.com/pluralsh/console/go/deployment-operator/pkg/streamline/common"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/insights"
+	smcommon "github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/common"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/insights"
 )
 
 type Store interface {

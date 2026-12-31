@@ -22,7 +22,7 @@ import (
 
 	"github.com/samber/lo"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 )
 
 // WorkbenchJobModes defines mode-specific options for workbench jobs.

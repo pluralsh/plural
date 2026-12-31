@@ -22,11 +22,11 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/derr"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/gitutil"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/internal/fsutil"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/egress/scmpath"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/derr"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/gitutil"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/internal/fsutil"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/egress/scmpath"
 )
 
 const (

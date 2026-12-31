@@ -4,9 +4,9 @@ import (
 	"context"
 
 	"github.com/gqlgo/gqlgenc/clientv2"
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/controller/internal/credentials"
-	"github.com/pluralsh/console/go/polly/http"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/controller/internal/credentials"
+	"github.com/pluralsh/plural/go/polly/http"
 )
 
 type client struct {

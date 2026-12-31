@@ -13,8 +13,8 @@ import (
 )
 
 // WriteFileAtomic writes data to a temporary file next to path and renames it into place. It doesn't fsync: on
-// the home's ext4, auto_da_alloc commits the data with the rename, and every fsync there is a ZeroFS flush that
-// freezes a new L0 SST, so per-write syncs from frequently saved state outpace compaction.
+// the home's ext4, auto_da_alloc commits the data with the rename, so
+// syncing every write of frequently saved state would only add disk flushes.
 func WriteFileAtomic(path string, data []byte, perm os.FileMode) error {
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0o755); err != nil {

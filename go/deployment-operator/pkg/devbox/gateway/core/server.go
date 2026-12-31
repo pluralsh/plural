@@ -10,11 +10,11 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	sessionarchive "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/artifacts/session"
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/actors"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gitremote"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/substrate"
+	sessionarchive "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/artifacts/session"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/actors"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gitremote"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/substrate"
 )
 
 // ---- instance lifecycle ----
@@ -174,12 +174,6 @@ func (g *Gateway) DeleteSnapshot(ctx context.Context, req *devboxv1.DeleteSnapsh
 	ref := actors.ParseRef(tag, "")
 	if ref.Atespace == "" {
 		return nil, status.Errorf(codes.InvalidArgument, "snapshot tag %q must be <atespace>/<name>", tag)
-	}
-	// The seed goes first, so a deleted tag never leaves its home behind.
-	if g.deps.Seeds != nil {
-		if err := g.deps.Seeds.DeleteSeed(ctx, SnapshotSeedID(ref)); err != nil {
-			return nil, status.Errorf(codes.Unavailable, "deleting the home of snapshot %s: %v", ref, err)
-		}
 	}
 	if err := g.deps.Actors.DeleteTag(ctx, ref); err != nil {
 		if substrate.IsNotFound(err) {

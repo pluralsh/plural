@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	gqlclient "github.com/pluralsh/console/go/client"
+	gqlclient "github.com/pluralsh/plural/go/client"
 )
 
 const (

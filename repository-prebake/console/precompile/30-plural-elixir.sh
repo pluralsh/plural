@@ -2,6 +2,9 @@
 # Precompile Plural's Elixir dependencies and test build.
 set -euo pipefail
 
+# The old Plural app is no longer part of repos.yaml.
+[ -d /data/plural ] || exit 0
+
 ROOT=/data/plural
 cd "$ROOT"
 mise trust "$ROOT/.tool-versions"

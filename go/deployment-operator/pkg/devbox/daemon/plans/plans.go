@@ -19,8 +19,8 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/internal/fsutil"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/internal/fsutil"
 )
 
 // Dir is the directory under a thread's directory where plans without an agent file of their own are kept.

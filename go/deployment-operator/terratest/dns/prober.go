@@ -7,7 +7,7 @@ import (
 	"net"
 	"time"
 
-	"github.com/pluralsh/console/go/polly/containers"
+	"github.com/pluralsh/plural/go/polly/containers"
 )
 
 type Prober interface {

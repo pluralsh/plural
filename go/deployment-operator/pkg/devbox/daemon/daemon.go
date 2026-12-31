@@ -27,24 +27,24 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/agents"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/authn"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/browser"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/cgroup"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/creds"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/eventlog"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/files"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/harness"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/idle"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/internal/fsutil"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/proc"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/prs"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/statedb"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/terminal"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/transcript"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/trust"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/workspace"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/agents"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/authn"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/browser"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/cgroup"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/creds"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/eventlog"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/files"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/harness"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/idle"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/internal/fsutil"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/proc"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/prs"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/statedb"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/terminal"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/transcript"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/trust"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/workspace"
 )
 
 // Health statuses.
@@ -284,7 +284,7 @@ func (d *Daemon) Serve(ctx context.Context, ln net.Listener) error {
 	if err := d.agents.Start(); err != nil {
 		d.log.Error("agents start", "err", err)
 	}
-	// Matches ext4's journal commit interval; each sync of the home is a ZeroFS flush.
+	// Matches ext4's journal commit interval.
 	d.bg.Go(func() { d.events.SyncEvery(d.ctx, 5*time.Second) })
 	d.bg.Go(func() { d.ws.Watch(d.ctx) })
 	d.bg.Go(func() { d.files.ChangesCache.Run(d.ctx) })

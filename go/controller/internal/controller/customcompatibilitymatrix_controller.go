@@ -3,10 +3,10 @@ package controller
 import (
 	"context"
 
-	"github.com/pluralsh/console/go/controller/api/v1alpha1"
-	consoleclient "github.com/pluralsh/console/go/controller/internal/client"
-	"github.com/pluralsh/console/go/controller/internal/common"
-	"github.com/pluralsh/console/go/controller/internal/utils"
+	"github.com/pluralsh/plural/go/controller/api/v1alpha1"
+	consoleclient "github.com/pluralsh/plural/go/controller/internal/client"
+	"github.com/pluralsh/plural/go/controller/internal/common"
+	"github.com/pluralsh/plural/go/controller/internal/utils"
 	"github.com/samber/lo"
 	"k8s.io/apimachinery/pkg/api/errors"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"

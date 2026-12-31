@@ -3,7 +3,7 @@ package egress
 import (
 	"crypto/tls"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/podcert"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/podcert"
 )
 
 // egressServerTLS is the mTLS config shared by the credential provider and the ext_proc. Like Substrate's

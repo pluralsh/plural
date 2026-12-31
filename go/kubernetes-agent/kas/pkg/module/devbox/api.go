@@ -7,9 +7,9 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	devboxv1 "github.com/pluralsh/console/go/kubernetes-agent/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/httpz"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/uuid"
+	devboxv1 "github.com/pluralsh/plural/go/kubernetes-agent/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/httpz"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/uuid"
 )
 
 const (

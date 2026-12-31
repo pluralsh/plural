@@ -13,9 +13,9 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	"github.com/pluralsh/console/go/deployment-operator/api/v1alpha1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/actors"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/substrate/ateapi"
+	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/actors"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/substrate/ateapi"
 )
 
 // fakeActors holds templates and actors by name.
@@ -56,9 +56,9 @@ func (c *claims) ClaimSeed(_ context.Context, volumeID, seedID string) error {
 func TestClaimerClaimsTheGoldenActorsHome(t *testing.T) {
 	scheme := runtime.NewScheme()
 	_ = v1alpha1.AddToScheme(scheme)
-	juicefs := v1alpha1.DevboxHomeJuiceFS
+	block := v1alpha1.DevboxHomeBlock
 	rev := func(name string, phase v1alpha1.DevboxRevisionPhase, seed string) v1alpha1.DevboxRevision {
-		return v1alpha1.DevboxRevision{Name: name, Phase: phase, HomeStorage: &juicefs, HomeSeed: lo.EmptyableToPtr(seed)}
+		return v1alpha1.DevboxRevision{Name: name, Phase: phase, HomeStorage: &block, HomeSeed: lo.EmptyableToPtr(seed)}
 	}
 	runner := &v1alpha1.DevboxRunner{ObjectMeta: metav1.ObjectMeta{Name: "r"}}
 	runner.Status.Atespace = lo.ToPtr("ns")
@@ -88,7 +88,7 @@ func TestClaimerClaimsTheGoldenActorsHome(t *testing.T) {
 	driver := &claims{got: map[string]string{}}
 	c := &Claimer{
 		Client: fake.NewClientBuilder().WithScheme(scheme).WithObjects(runner, snapshotHome).Build(),
-		Actors: fa, Drivers: map[v1alpha1.DevboxHomeStorage]Driver{v1alpha1.DevboxHomeJuiceFS: driver}, Log: logr.Discard(),
+		Actors: fa, Drivers: map[v1alpha1.DevboxHomeStorage]Driver{v1alpha1.DevboxHomeBlock: driver}, Log: logr.Discard(),
 	}
 	if err := c.Pass(context.Background()); err != nil {
 		t.Fatal(err)

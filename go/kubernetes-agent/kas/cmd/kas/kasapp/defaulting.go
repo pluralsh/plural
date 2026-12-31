@@ -3,14 +3,14 @@ package kasapp
 import (
 	"time"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/kascfg"
-	agent_configuration_server "github.com/pluralsh/console/go/kubernetes-agent/pkg/module/agent_configuration/server"
-	devbox_server "github.com/pluralsh/console/go/kubernetes-agent/pkg/module/devbox/server"
-	kubernetes_api_server "github.com/pluralsh/console/go/kubernetes-agent/pkg/module/kubernetes_api/server"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modserver"
-	observability_server "github.com/pluralsh/console/go/kubernetes-agent/pkg/module/observability/server"
-	usage_metrics_server "github.com/pluralsh/console/go/kubernetes-agent/pkg/module/usage_metrics/server"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/prototool"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/kascfg"
+	agent_configuration_server "github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/agent_configuration/server"
+	devbox_server "github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/devbox/server"
+	kubernetes_api_server "github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/kubernetes_api/server"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modserver"
+	observability_server "github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/observability/server"
+	usage_metrics_server "github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/usage_metrics/server"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/prototool"
 )
 
 const (

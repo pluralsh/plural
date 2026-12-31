@@ -7,7 +7,7 @@ syntax = "proto3";
 // paths that resolve outside the home directory and the thread worktrees.
 package devbox.v1;
 
-option go_package = "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1;devboxv1";
+option go_package = "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1;devboxv1";
 
 import "google/protobuf/timestamp.proto";
 import "devbox/v1/common.proto";

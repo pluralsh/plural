@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/websocket"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/websocket"
 )
 
 type managerWaitSocket struct{}

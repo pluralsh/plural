@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/pluralsh/console/go/deployment-operator/internal/helpers"
-	agentrunv1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/attachments"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/prebake"
-	toolv1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/common"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/helpers"
+	agentrunv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/attachments"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/prebake"
+	toolv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/common"
 )
 
 // These paths keep OpenCode's native configuration and skills inside the

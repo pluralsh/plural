@@ -12,13 +12,13 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/internal/utils"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/cache"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/common"
-	plrlerrors "github.com/pluralsh/console/go/deployment-operator/pkg/errors"
-	plrlog "github.com/pluralsh/console/go/deployment-operator/pkg/log"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/metadata"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/utils"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/cache"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/common"
+	plrlerrors "github.com/pluralsh/plural/go/deployment-operator/pkg/errors"
+	plrlog "github.com/pluralsh/plural/go/deployment-operator/pkg/log"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/metadata"
 )
 
 const (

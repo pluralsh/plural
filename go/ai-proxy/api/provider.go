@@ -3,9 +3,9 @@ package api
 import (
 	"fmt"
 
-	"github.com/pluralsh/console/go/ai-proxy/api/ollama"
-	"github.com/pluralsh/console/go/ai-proxy/api/openai"
-	"github.com/pluralsh/console/go/ai-proxy/api/vertex"
+	"github.com/pluralsh/plural/go/ai-proxy/api/ollama"
+	"github.com/pluralsh/plural/go/ai-proxy/api/openai"
+	"github.com/pluralsh/plural/go/ai-proxy/api/vertex"
 )
 
 type Provider string

@@ -8,7 +8,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/pluralsh/console/go/cloud-query/internal/proto/cloudquery"
+	"github.com/pluralsh/plural/go/cloud-query/internal/proto/cloudquery"
 )
 
 // dumpSink is a Sink that writes the output to a file in YAML format.

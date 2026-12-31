@@ -15,7 +15,7 @@ import (
 
 	"github.com/coder/websocket"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/httpz"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/httpz"
 )
 
 // ListenerWrapper does two things:

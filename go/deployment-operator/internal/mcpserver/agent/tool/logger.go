@@ -7,7 +7,7 @@ import (
 	"github.com/mark3labs/mcp-go/server"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 )
 
 func logHandlerWrapper(handler server.ToolHandlerFunc) server.ToolHandlerFunc {

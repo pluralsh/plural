@@ -5,17 +5,17 @@ import (
 	"time"
 
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
-	"github.com/pluralsh/console/go/polly/containers"
+	"github.com/pluralsh/plural/go/polly/containers"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/client"
+	"github.com/pluralsh/plural/go/client"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
-	smcommon "github.com/pluralsh/console/go/deployment-operator/pkg/streamline/common"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/insights"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
+	smcommon "github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/common"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/insights"
 )
 
 // ProfiledStore is a wrapper around a Store that adds Datadog tracing

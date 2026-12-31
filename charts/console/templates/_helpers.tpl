@@ -33,7 +33,7 @@ Create chart name and version as used by the chart label.
 
 
 {{- define "console.annotations" -}}
-platform.plural.sh/repository-url: https://github.com/pluralsh/console.git
+platform.plural.sh/repository-url: https://github.com/pluralsh/plural.git
 {{- end -}}
 
 {{/*

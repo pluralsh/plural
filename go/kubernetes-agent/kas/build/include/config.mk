@@ -20,9 +20,9 @@ ifeq ($(GIT_TAG), )
 	GIT_TAG = v0.0.0
 endif
 
-LDFLAGS := -X "github.com/pluralsh/console/go/kubernetes-agent/cmd.Version=$(GIT_TAG)"
-LDFLAGS += -X "github.com/pluralsh/console/go/kubernetes-agent/cmd.Commit=$(GIT_COMMIT)"
-LDFLAGS += -X "github.com/pluralsh/console/go/kubernetes-agent/cmd.BuildTime=$(BUILD_TIME)"
+LDFLAGS := -X "github.com/pluralsh/plural/go/kubernetes-agent/cmd.Version=$(GIT_TAG)"
+LDFLAGS += -X "github.com/pluralsh/plural/go/kubernetes-agent/cmd.Commit=$(GIT_COMMIT)"
+LDFLAGS += -X "github.com/pluralsh/plural/go/kubernetes-agent/cmd.BuildTime=$(BUILD_TIME)"
 
 .PHONY: --certificate
 --certificate: --secrets --kubeconfig

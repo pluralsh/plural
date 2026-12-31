@@ -1,8 +1,8 @@
 package environment
 
 import (
-	v1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
-	console "github.com/pluralsh/console/go/deployment-operator/pkg/client"
+	v1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
+	console "github.com/pluralsh/plural/go/deployment-operator/pkg/client"
 )
 
 // environment implements Environment interface.

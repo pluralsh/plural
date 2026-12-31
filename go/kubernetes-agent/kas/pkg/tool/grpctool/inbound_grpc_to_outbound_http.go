@@ -13,9 +13,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/logz"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/memz"
-	prototool2 "github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/prototool"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/logz"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/memz"
+	prototool2 "github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/prototool"
 )
 
 type InboundGrpcToOutboundHttpStream interface {

@@ -8,7 +8,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
-	pb "github.com/pluralsh/console/go/observability-proxy/internal/proto"
+	pb "github.com/pluralsh/plural/go/observability-proxy/internal/proto"
 )
 
 // Client fetches observability configuration from Console.

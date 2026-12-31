@@ -9,8 +9,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/gitutil"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gitremote"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/gitutil"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gitremote"
 )
 
 // CheckRepositoryScope checks the disk itself, including unregistered clones,

@@ -14,7 +14,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/sets"
 	"sigs.k8s.io/yaml"
 
-	"github.com/pluralsh/console/go/helm-test/internal/common"
+	"github.com/pluralsh/plural/go/helm-test/internal/common"
 )
 
 const (

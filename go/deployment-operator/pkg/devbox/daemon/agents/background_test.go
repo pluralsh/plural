@@ -7,8 +7,8 @@ import (
 	"sync"
 	"testing"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/acp"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/acp"
 )
 
 // gatedWorktrees holds every thread's worktrees until release, failing them with fail when it's set.

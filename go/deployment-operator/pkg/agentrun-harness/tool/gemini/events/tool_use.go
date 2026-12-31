@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 
 	cmap "github.com/orcaman/concurrent-map/v2"
-	console "github.com/pluralsh/console/go/client"
-	v1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	console "github.com/pluralsh/plural/go/client"
+	v1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 	"github.com/samber/lo"
 	"k8s.io/klog/v2"
 )

@@ -7,7 +7,7 @@ import (
 	"github.com/redis/rueidis"
 	"go.uber.org/zap"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/errz"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/errz"
 )
 
 type ErrMarshaler interface {

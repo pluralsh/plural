@@ -9,8 +9,8 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/store"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/store"
 )
 
 func TestLookupObjectMeta(t *testing.T) {

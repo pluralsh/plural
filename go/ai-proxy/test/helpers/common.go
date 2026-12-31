@@ -15,12 +15,12 @@ import (
 	"github.com/spf13/pflag"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/ai-proxy/api"
-	"github.com/pluralsh/console/go/ai-proxy/api/ollama"
-	"github.com/pluralsh/console/go/ai-proxy/api/openai"
-	"github.com/pluralsh/console/go/ai-proxy/args"
-	"github.com/pluralsh/console/go/ai-proxy/internal/helpers"
-	"github.com/pluralsh/console/go/ai-proxy/proxy"
+	"github.com/pluralsh/plural/go/ai-proxy/api"
+	"github.com/pluralsh/plural/go/ai-proxy/api/ollama"
+	"github.com/pluralsh/plural/go/ai-proxy/api/openai"
+	"github.com/pluralsh/plural/go/ai-proxy/args"
+	"github.com/pluralsh/plural/go/ai-proxy/internal/helpers"
+	"github.com/pluralsh/plural/go/ai-proxy/proxy"
 )
 
 func SetupServer() (*httptest.Server, error) {

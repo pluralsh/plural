@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
 )
 
 // SCM credential metadata console sets on every SCM InstanceCredential: {"scheme":"basic","username":...} or

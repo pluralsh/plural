@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/proc"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/proc"
 )
 
 // Certutil finds NSS's certutil (libnss3-tools); "" when the image doesn't ship it.

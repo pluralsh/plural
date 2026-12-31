@@ -6,8 +6,8 @@ import (
 	"strings"
 	"text/template"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/mcp"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/mcp"
 )
 
 //go:embed templates/settings.json.gotmpl

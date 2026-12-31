@@ -8,8 +8,8 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 
-	"github.com/pluralsh/console/go/helm-test/internal/common"
-	"github.com/pluralsh/console/go/helm-test/test/console"
+	"github.com/pluralsh/plural/go/helm-test/internal/common"
+	"github.com/pluralsh/plural/go/helm-test/test/console"
 )
 
 var _ = Describe("Core", func() {

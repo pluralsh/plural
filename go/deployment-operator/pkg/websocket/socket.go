@@ -14,8 +14,8 @@ import (
 	"github.com/samber/lo"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/federation"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/federation"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 )
 
 const graphqlWebsocketPath = "/ext/socket/gql-ws"

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/cgroup"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/cgroup"
 )
 
 // Resources is what the box's processes get, as seen from inside it. Zero means unknown.

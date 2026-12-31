@@ -3,14 +3,14 @@ package main
 import (
 	"fmt"
 
-	"github.com/pluralsh/console/go/oci-auth/internal/args"
-	"github.com/pluralsh/console/go/oci-auth/internal/environment"
-	"github.com/pluralsh/console/go/oci-auth/internal/router"
+	"github.com/pluralsh/plural/go/oci-auth/internal/args"
+	"github.com/pluralsh/plural/go/oci-auth/internal/environment"
+	"github.com/pluralsh/plural/go/oci-auth/internal/router"
 	"k8s.io/klog/v2"
 
 	// Importing route packages forces route registration.
-	_ "github.com/pluralsh/console/go/oci-auth/internal/handlers/auth"
-	_ "github.com/pluralsh/console/go/oci-auth/internal/handlers/health"
+	_ "github.com/pluralsh/plural/go/oci-auth/internal/handlers/auth"
+	_ "github.com/pluralsh/plural/go/oci-auth/internal/handlers/health"
 )
 
 func main() {

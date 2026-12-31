@@ -7,16 +7,16 @@ import (
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 	"github.com/stretchr/testify/mock"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 
-	"github.com/pluralsh/console/go/deployment-operator/api/v1alpha1"
-	"github.com/pluralsh/console/go/deployment-operator/cmd/agent/args"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/cache"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/controller/pipelinegates"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/test/mocks"
+	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
+	"github.com/pluralsh/plural/go/deployment-operator/cmd/agent/args"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/cache"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/controller/pipelinegates"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/test/mocks"
 )
 
 var _ = Describe("Reconciler", Ordered, func() {

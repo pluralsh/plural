@@ -7,7 +7,7 @@ import (
 	stdexec "os/exec"
 	"strings"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/environment"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/environment"
 )
 
 type GitPatchGenerator struct {

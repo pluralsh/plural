@@ -13,10 +13,10 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/known/durationpb"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/reverse_tunnel/info"
-	rpc2 "github.com/pluralsh/console/go/kubernetes-agent/pkg/module/reverse_tunnel/rpc"
-	grpctool2 "github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/grpctool"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/prototool"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/reverse_tunnel/info"
+	rpc2 "github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/reverse_tunnel/rpc"
+	grpctool2 "github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/grpctool"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/prototool"
 )
 
 type stateType int

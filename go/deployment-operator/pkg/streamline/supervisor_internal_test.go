@@ -13,7 +13,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/util/workqueue"
 
-	discoverycache "github.com/pluralsh/console/go/deployment-operator/pkg/cache/discovery"
+	discoverycache "github.com/pluralsh/plural/go/deployment-operator/pkg/cache/discovery"
 )
 
 type fakeSynchronizer struct {

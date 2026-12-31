@@ -8,7 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/pluralsh/console/go/ai-proxy/api"
+	"github.com/pluralsh/plural/go/ai-proxy/api"
 )
 
 func TestEmbeddingsProxyRejectsDeclaredOversizedBodyBeforeReading(t *testing.T) {

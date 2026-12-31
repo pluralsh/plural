@@ -1,4 +1,4 @@
-module github.com/pluralsh/console/go/sign
+module github.com/pluralsh/plural/go/sign
 
 go 1.27.2
 

@@ -32,7 +32,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/acp"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/acp"
 )
 
 const (

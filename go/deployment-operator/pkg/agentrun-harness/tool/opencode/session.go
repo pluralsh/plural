@@ -8,8 +8,8 @@ import (
 	stdexec "os/exec"
 	"path/filepath"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/artifacts"
-	toolv1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/artifacts"
+	toolv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/v1"
 )
 
 // exportSession writes an OpenCode session export JSON to outputPath.

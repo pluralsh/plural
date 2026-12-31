@@ -23,13 +23,13 @@ import (
 
 	"google.golang.org/protobuf/encoding/protojson"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/agents"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/cgroup"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/harness"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/trust"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/guest"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/agents"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/cgroup"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/harness"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/trust"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/guest"
 )
 
 // version is set with -ldflags "-X main.version=...".

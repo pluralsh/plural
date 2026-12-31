@@ -1,7 +1,7 @@
 package aws
 
 import (
-	"github.com/pluralsh/console/go/cloud-query/internal/extractor"
+	"github.com/pluralsh/plural/go/cloud-query/internal/extractor"
 )
 
 type VPCPeeringConnection struct {

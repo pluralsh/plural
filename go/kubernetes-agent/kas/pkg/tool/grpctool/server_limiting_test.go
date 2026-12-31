@@ -8,8 +8,8 @@ import (
 	"go.uber.org/mock/gomock"
 	"google.golang.org/grpc"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/grpctool"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/testing/mock_rpc"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/grpctool"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/testing/mock_rpc"
 )
 
 type testServerLimiter struct {

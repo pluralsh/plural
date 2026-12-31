@@ -4,5 +4,5 @@
 //
 // Regenerate after updating substrate_credprovider.proto from Substrate:
 //
-//go:generate protoc --proto_path=. --go_out=. --go_opt=paths=source_relative --go_opt=Msubstrate_credprovider.proto=github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/egress/credproviderv1;credproviderv1 --go-grpc_out=. --go-grpc_opt=paths=source_relative --go-grpc_opt=Msubstrate_credprovider.proto=github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/egress/credproviderv1;credproviderv1 substrate_credprovider.proto
+//go:generate protoc --proto_path=. --go_out=. --go_opt=paths=source_relative --go_opt=Msubstrate_credprovider.proto=github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/egress/credproviderv1;credproviderv1 --go-grpc_out=. --go-grpc_opt=paths=source_relative --go-grpc_opt=Msubstrate_credprovider.proto=github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/egress/credproviderv1;credproviderv1 substrate_credprovider.proto
 package credproviderv1

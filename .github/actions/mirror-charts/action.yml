@@ -1,0 +1,67 @@
+name: Mirror charts to pluralsh/console
+description: >-
+  Opens a pull request that copies the bumped charts to pluralsh/console. Existing installs use its helm repository
+  (https://pluralsh.github.io/console) and its git tree (charts/console on master), so both have to keep being updated.
+inputs:
+  charts:
+    description: >-
+      Directory with the charts to copy, outside of the workspace. Charts it doesn't have are left as they are in
+      pluralsh/console, so leave out those another job releases: a copy from here would undo its bump.
+    required: true
+  token:
+    description: Token that can push branches and open pull requests in pluralsh/console
+    required: true
+  branch:
+    description: Branch to push to pluralsh/console
+    required: true
+  title:
+    description: Pull request title
+    required: true
+  release:
+    description: Release tag the charts were bumped for
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Check token
+      shell: bash
+      env:
+        TOKEN: ${{ inputs.token }}
+      run: |
+        if [ -z "$TOKEN" ]; then
+          echo "::error::PLURAL_BOT_PAT is not set, so the charts can't be released to pluralsh/console"
+          exit 1
+        fi
+    - name: Checkout pluralsh/console
+      uses: actions/checkout@v7
+      with:
+        repository: pluralsh/console
+        ref: master
+        token: ${{ inputs.token }}
+        path: console-mirror
+        persist-credentials: false
+    - name: Copy charts
+      shell: bash
+      env:
+        CHARTS: ${{ inputs.charts }}
+      run: |
+        for chart in "$CHARTS"/*/; do
+          test -f "$chart/Chart.yaml"
+          target="console-mirror/charts/$(basename "$chart")"
+          rm -rf "$target"
+          cp -a "$chart" "$target"
+        done
+    - name: Create pull request
+      uses: peter-evans/create-pull-request@v8
+      with:
+        path: console-mirror
+        token: ${{ inputs.token }}
+        title: ${{ inputs.title }}
+        body: |
+          Automated pull request to publish the charts of [${{ inputs.release }}](https://github.com/${{ github.repository }}/releases/tag/${{ inputs.release }}) from ${{ github.repository }}.
+
+          Merging it publishes them to https://pluralsh.github.io/console for existing installs.
+        commit-message: ${{ inputs.title }}
+        branch: ${{ inputs.branch }}
+        labels: release
+        base: master

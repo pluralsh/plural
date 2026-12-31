@@ -7,8 +7,8 @@ import (
 	goruntime "runtime"
 	"strings"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/harness"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/runtimemanifest"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/harness"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/runtimemanifest"
 )
 
 // runtimeRequirements documents what the environment image needs for the runtime's agents.

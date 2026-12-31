@@ -17,13 +17,13 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	gqlclient "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/controller/api/v1alpha1"
-	"github.com/pluralsh/console/go/controller/internal/controller"
-	internalerror "github.com/pluralsh/console/go/controller/internal/errors"
-	common "github.com/pluralsh/console/go/controller/internal/test/common"
-	"github.com/pluralsh/console/go/controller/internal/test/mocks"
-	"github.com/pluralsh/console/go/controller/internal/utils"
+	gqlclient "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/controller/api/v1alpha1"
+	"github.com/pluralsh/plural/go/controller/internal/controller"
+	internalerror "github.com/pluralsh/plural/go/controller/internal/errors"
+	common "github.com/pluralsh/plural/go/controller/internal/test/common"
+	"github.com/pluralsh/plural/go/controller/internal/test/mocks"
+	"github.com/pluralsh/plural/go/controller/internal/utils"
 )
 
 var _ = Describe("ServiceContext Controller", Ordered, func() {

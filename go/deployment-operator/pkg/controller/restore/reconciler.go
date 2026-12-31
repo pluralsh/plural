@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/polly/cache"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/polly/cache"
 	velerov1 "github.com/vmware-tanzu/velero/pkg/apis/velero/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -15,9 +15,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/client"
-	plrlerrors "github.com/pluralsh/console/go/deployment-operator/pkg/errors"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/websocket"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/client"
+	plrlerrors "github.com/pluralsh/plural/go/deployment-operator/pkg/errors"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/websocket"
 )
 
 const (

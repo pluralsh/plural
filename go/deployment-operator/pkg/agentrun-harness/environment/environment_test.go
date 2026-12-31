@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	console "github.com/pluralsh/console/go/client"
-	v1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/prebake"
-	"github.com/pluralsh/console/go/polly/fs"
+	console "github.com/pluralsh/plural/go/client"
+	v1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/prebake"
+	"github.com/pluralsh/plural/go/polly/fs"
 )
 
 func TestConfigureCodebaseMemoryGitExclude(t *testing.T) {

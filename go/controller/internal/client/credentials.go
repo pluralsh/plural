@@ -3,9 +3,9 @@ package client
 import (
 	"fmt"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/controller/internal/credentials"
-	"github.com/pluralsh/console/go/polly/http"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/controller/internal/credentials"
+	"github.com/pluralsh/plural/go/polly/http"
 )
 
 // ForNamespace is the client for a namespace's credentials, which is a client of its own.  The workers of a reconciler

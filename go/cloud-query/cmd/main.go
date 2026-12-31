@@ -9,10 +9,10 @@ import (
 
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/cloud-query/cmd/args"
-	"github.com/pluralsh/console/go/cloud-query/internal/pool"
-	"github.com/pluralsh/console/go/cloud-query/internal/server"
-	"github.com/pluralsh/console/go/cloud-query/internal/service"
+	"github.com/pluralsh/plural/go/cloud-query/cmd/args"
+	"github.com/pluralsh/plural/go/cloud-query/internal/pool"
+	"github.com/pluralsh/plural/go/cloud-query/internal/server"
+	"github.com/pluralsh/plural/go/cloud-query/internal/service"
 )
 
 func startHealthzHandler() {

@@ -15,8 +15,8 @@ import (
 	"google.golang.org/grpc/reflection"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/cloud-query/internal/log"
-	"github.com/pluralsh/console/go/cloud-query/internal/service"
+	"github.com/pluralsh/plural/go/cloud-query/internal/log"
+	"github.com/pluralsh/plural/go/cloud-query/internal/service"
 )
 
 // Server represents a gRPC server instance

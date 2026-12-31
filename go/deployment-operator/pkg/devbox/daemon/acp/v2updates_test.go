@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
 )
 
 // replayV2 normalizes v2 session updates into one session's store, as the daemon does for an ACP v2 agent.

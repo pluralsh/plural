@@ -242,6 +242,11 @@ jobs:
         run: |
           make helm-dependencies
           make helm-dependencies-rapid
+      - name: Stage charts for pluralsh/console
+        # Create Pull Request below resets the working tree. bump-rapid mirrors console-rapid.
+        run: |
+          cp -a charts "$RUNNER_TEMP/charts"
+          rm -r "$RUNNER_TEMP/charts/console-rapid"
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@v8
         with:
@@ -251,6 +256,14 @@ jobs:
           branch: release-${{github.ref_name}}
           labels: release
           base: master
+      - name: Mirror charts to pluralsh/console
+        uses: ./.github/actions/mirror-charts
+        with:
+          charts: ${{ runner.temp }}/charts
+          token: ${{ secrets.PLURAL_BOT_PAT }}
+          title: Release ${{ github.ref_name }}
+          branch: release-${{ github.ref_name }}
+          release: ${{ github.ref_name }}
   bump-rapid:
     name: Bump Rapid Chart Version
     runs-on: ubuntu-latest
@@ -290,6 +303,11 @@ jobs:
           cmd: yq -i '.dependencies[] |= select(.name == "controller").version="${{ steps.controller_vsn.outputs.result }}"' charts/console-rapid/Chart.yaml
       - name: helm-dependencies
         run: make helm-dependencies-rapid
+      - name: Stage charts for pluralsh/console
+        # Create Pull Request below resets the working tree. bump mirrors the other charts.
+        run: |
+          mkdir "$RUNNER_TEMP/charts"
+          cp -a charts/console-rapid charts/controller "$RUNNER_TEMP/charts/"
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@v8
         with:
@@ -299,3 +317,11 @@ jobs:
           branch: release-rapid-${{github.ref_name}}
           labels: release
           base: master
+      - name: Mirror charts to pluralsh/console
+        uses: ./.github/actions/mirror-charts
+        with:
+          charts: ${{ runner.temp }}/charts
+          token: ${{ secrets.PLURAL_BOT_PAT }}
+          title: Release rapid ${{ github.ref_name }}
+          branch: release-rapid-${{ github.ref_name }}
+          release: ${{ github.ref_name }}

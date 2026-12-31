@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/url"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 )
 
 func (c *client) GetServices(after *string, first *int64) (*console.PagedClusterServicesForAgent, error) {

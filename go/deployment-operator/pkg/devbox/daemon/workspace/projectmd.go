@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
 )
 
 // Managed block markers in Project.md. The daemon only ever rewrites what's between them, and appends

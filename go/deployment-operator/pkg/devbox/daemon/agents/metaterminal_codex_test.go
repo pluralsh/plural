@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/acp"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/acp"
 )
 
 // testdata/codex-acp-2.12-command.json is what codex-acp 2.12.0 sent (ACP v1) for `echo ACP_OUTPUT_PROBE_123;

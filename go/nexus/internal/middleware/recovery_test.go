@@ -5,8 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/pluralsh/console/go/nexus/internal/log"
-	"github.com/pluralsh/console/go/nexus/internal/middleware"
+	"github.com/pluralsh/plural/go/nexus/internal/log"
+	"github.com/pluralsh/plural/go/nexus/internal/middleware"
 	"github.com/stretchr/testify/assert"
 )
 

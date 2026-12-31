@@ -15,7 +15,7 @@ import (
 	"github.com/spf13/pflag"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/ai-proxy/test/helpers"
+	"github.com/pluralsh/plural/go/ai-proxy/test/helpers"
 )
 
 func init() {

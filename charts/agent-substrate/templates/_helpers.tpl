@@ -62,7 +62,7 @@ a bootstrap script, which ate-api-server rejects without GoldenEgressPolicy.
 {{- $gates := .Values.previewGates | default list -}}
 {{- if not (has "ALL" $gates) -}}
 {{- $gates = append $gates "GoldenEgressPolicy" -}}
-{{- if or .Values.juicefs.enabled .Values.zerofs.enabled .Values.block.enabled -}}
+{{- if .Values.block.enabled -}}
 {{- $gates = append $gates "ExternalVolumes" -}}
 {{- end -}}
 {{- end -}}
@@ -293,6 +293,10 @@ annotations:
 
 {{- define "substrate.cnpgCRDServed" -}}
 {{- if .Capabilities.APIVersions.Has "postgresql.cnpg.io/v1/Cluster" -}}true{{- end -}}
+{{- end -}}
+
+{{- define "substrate.csiDriverConfigCRDServed" -}}
+{{- if .Capabilities.APIVersions.Has "ate.dev/v1/CSIDriverConfig" -}}true{{- end -}}
 {{- end -}}
 
 {{- define "substrate.sandboxConfigCRDServed" -}}

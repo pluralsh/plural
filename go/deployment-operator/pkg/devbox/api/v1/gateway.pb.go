@@ -1702,7 +1702,7 @@ const file_devbox_v1_gateway_proto_rawDesc = "" +
 	"\vProxyStream\x12\x16.devbox.v1.HttpRequest\x1a\x17.devbox.v1.HttpResponse(\x010\x01\x12`\n" +
 	"\x16CreateAgentRunInstance\x12#.devbox.v1.StartFromSnapshotRequest\x1a!.devbox.v1.CreateInstanceResponse2Z\n" +
 	"\x06Tunnel\x12P\n" +
-	"\aConnect\x12\x1f.devbox.v1.TunnelConnectRequest\x1a .devbox.v1.TunnelConnectResponse(\x010\x01BOZMgithub.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1;devboxv1b\x06proto3"
+	"\aConnect\x12\x1f.devbox.v1.TunnelConnectRequest\x1a .devbox.v1.TunnelConnectResponse(\x010\x01BNZLgithub.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1;devboxv1b\x06proto3"
 
 var (
 	file_devbox_v1_gateway_proto_rawDescOnce sync.Once

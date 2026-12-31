@@ -11,12 +11,12 @@ import (
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/event"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/kascfg"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modshared"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/observability"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/usage_metrics"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/syncz"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/event"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/kascfg"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modshared"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/observability"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/usage_metrics"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/syncz"
 )
 
 const (

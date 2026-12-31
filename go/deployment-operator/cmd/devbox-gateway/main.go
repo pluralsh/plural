@@ -34,21 +34,21 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	"github.com/pluralsh/console/go/deployment-operator/api/v1alpha1"
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/actors"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/core"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/egress"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/homes"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/prober"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/router"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/tunnel"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/warmer"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/homedriver"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/podcert"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/substrate"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/zones"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/federation"
+	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/actors"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/core"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/egress"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/homes"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/prober"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/router"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/tunnel"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/warmer"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/homedriver"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/podcert"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/substrate"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/zones"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/federation"
 )
 
 // version is set with -ldflags "-X main.version=...".
@@ -73,8 +73,6 @@ type options struct {
 	serviceDNSDir  string
 	serviceDNSCA   string
 	routerAddress  string
-	juicefsAddress string
-	zerofsAddress  string
 	blockAddress   string
 	credProvider   string
 	extProc        string
@@ -151,8 +149,6 @@ func register(fs *flag.FlagSet) *options {
 	fs.StringVar(&o.serviceDNSDir, "service-dns-dir", env("DEVBOX_SERVICE_DNS_DIR", "/run/servicedns.podcert.ate.dev"), "servicedns serving credential bundle (DEVBOX_SERVICE_DNS_DIR)")
 	fs.StringVar(&o.serviceDNSCA, "service-dns-ca-dir", env("DEVBOX_SERVICE_DNS_CA_DIR", "/run/servicedns-ca.podcert.ate.dev"), "servicedns trust bundle (DEVBOX_SERVICE_DNS_CA_DIR)")
 	fs.StringVar(&o.routerAddress, "router-address", env("DEVBOX_ROUTER_ADDRESS", router.DefaultAddress), "atenet-router address (DEVBOX_ROUTER_ADDRESS)")
-	fs.StringVar(&o.juicefsAddress, "juicefs-address", env("DEVBOX_JUICEFS_ADDRESS", ""), "JuiceFS CSI controller address, <service>.<namespace>.svc:<port>, for seeding JuiceFS homes and saving the homes of snapshots (DEVBOX_JUICEFS_ADDRESS; empty disables)")
-	fs.StringVar(&o.zerofsAddress, "zerofs-address", env("DEVBOX_ZEROFS_ADDRESS", ""), "ZeroFS CSI controller address, <service>.<namespace>.svc:<port>, for seeding ZeroFS homes (DEVBOX_ZEROFS_ADDRESS; empty disables)")
 	fs.StringVar(&o.blockAddress, "block-address", env("DEVBOX_BLOCK_ADDRESS", ""), "block CSI controller address, <service>.<namespace>.svc:<port>, for seeding Block homes (DEVBOX_BLOCK_ADDRESS; empty disables)")
 	fs.StringVar(&o.credProvider, "credential-provider-addr", env("DEVBOX_CREDENTIAL_PROVIDER_ADDR", egress.DefaultCredentialProviderAddr), "credential provider listen address (DEVBOX_CREDENTIAL_PROVIDER_ADDR)")
 	fs.StringVar(&o.extProc, "extproc-addr", env("DEVBOX_EXTPROC_ADDR", egress.DefaultAuthzAddr), "egress ext_proc listen address (DEVBOX_EXTPROC_ADDR)")
@@ -270,7 +266,7 @@ func run(ctx context.Context, o *options, log logr.Logger) error {
 	}
 	defer rt.Close() // nolint: errcheck
 
-	homeDrivers, seeds, closeDrivers, err := o.dialHomeDrivers()
+	homeDrivers, closeDrivers, err := o.dialHomeDrivers()
 	if err != nil {
 		return err
 	}
@@ -337,7 +333,6 @@ func run(ctx context.Context, o *options, log logr.Logger) error {
 		Router:  rt,
 		Records: &core.KubeRecords{Client: kube, Namespace: o.podNamespace},
 		Runners: runners,
-		Seeds:   seeds,
 		Homes:   homeDrivers,
 		Log:     log.WithName("core"),
 	})
@@ -579,46 +574,26 @@ func portOf(addr string, def int32) int32 {
 	return int32(n)
 }
 
-// dialHomeDrivers connects to the CSI controllers of the home drivers with addresses, with the gateway's pod
-// identity, which they allow by SPIFFE ID. They seed new homes (instances', probes' and warm actors') from their
-// revision's golden home, and JuiceFS's also saves the homes of snapshots.
-func (o *options) dialHomeDrivers() (map[v1alpha1.DevboxHomeStorage]homes.Driver, core.Seeds, func(), error) {
+// dialHomeDrivers connects to the block driver's CSI controller, if it has an address, with the gateway's pod identity,
+// which it allows by SPIFFE ID. It seeds new homes (instances', probes' and warm actors') from their revision's golden
+// home.
+func (o *options) dialHomeDrivers() (map[v1alpha1.DevboxHomeStorage]homes.Driver, func(), error) {
 	drivers := map[v1alpha1.DevboxHomeStorage]homes.Driver{}
-	var seeds core.Seeds
-	var conns []*grpc.ClientConn
-	closeAll := func() {
-		for _, c := range conns {
-			_ = c.Close()
-		}
+	if o.blockAddress == "" {
+		return drivers, func() {}, nil
 	}
-	for _, d := range []struct {
-		storage v1alpha1.DevboxHomeStorage
-		address string
-	}{{v1alpha1.DevboxHomeJuiceFS, o.juicefsAddress}, {v1alpha1.DevboxHomeZeroFS, o.zerofsAddress}, {v1alpha1.DevboxHomeBlock, o.blockAddress}} {
-		if d.address == "" {
-			continue
-		}
-		host, _, err := net.SplitHostPort(d.address)
-		if err != nil {
-			closeAll()
-			return nil, nil, nil, fmt.Errorf("parsing the %s controller address: %w", d.storage, err)
-		}
-		tlsCfg, err := podcert.ClientTLS(filepath.Join(o.podIdentityDir, "credential-bundle.pem"), filepath.Join(o.serviceDNSCA, "trust-bundle.pem"), host)
-		if err != nil {
-			closeAll()
-			return nil, nil, nil, fmt.Errorf("configuring the %s controller client: %w", d.storage, err)
-		}
-		conn, err := grpc.NewClient(d.address, grpc.WithTransportCredentials(credentials.NewTLS(tlsCfg)))
-		if err != nil {
-			closeAll()
-			return nil, nil, nil, fmt.Errorf("dialing the %s controller: %w", d.storage, err)
-		}
-		conns = append(conns, conn)
-		driver := homedriver.NewClient(conn)
-		drivers[d.storage] = driver
-		if d.storage == v1alpha1.DevboxHomeJuiceFS {
-			seeds = driver
-		}
+	host, _, err := net.SplitHostPort(o.blockAddress)
+	if err != nil {
+		return nil, nil, fmt.Errorf("parsing the block controller address: %w", err)
 	}
-	return drivers, seeds, closeAll, nil
+	tlsCfg, err := podcert.ClientTLS(filepath.Join(o.podIdentityDir, "credential-bundle.pem"), filepath.Join(o.serviceDNSCA, "trust-bundle.pem"), host)
+	if err != nil {
+		return nil, nil, fmt.Errorf("configuring the block controller client: %w", err)
+	}
+	conn, err := grpc.NewClient(o.blockAddress, grpc.WithTransportCredentials(credentials.NewTLS(tlsCfg)))
+	if err != nil {
+		return nil, nil, fmt.Errorf("dialing the block controller: %w", err)
+	}
+	drivers[v1alpha1.DevboxHomeBlock] = homedriver.NewClient(conn)
+	return drivers, func() { _ = conn.Close() }, nil
 }

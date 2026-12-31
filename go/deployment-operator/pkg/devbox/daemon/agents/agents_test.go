@@ -17,13 +17,13 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/acp"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/derr"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/fakeacp"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/harness"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/proc"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/transcript"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/acp"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/derr"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/fakeacp"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/harness"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/proc"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/transcript"
 )
 
 const (

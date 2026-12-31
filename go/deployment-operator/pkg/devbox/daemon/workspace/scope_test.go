@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/internal/gittest"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/internal/gittest"
 )
 
 func TestManagedWorkspaceChecksStoredRepositories(t *testing.T) {

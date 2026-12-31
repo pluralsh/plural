@@ -13,9 +13,9 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/cloud-query/internal/log"
-	"github.com/pluralsh/console/go/cloud-query/internal/proto/toolquery"
-	"github.com/pluralsh/console/go/cloud-query/internal/tools/client"
+	"github.com/pluralsh/plural/go/cloud-query/internal/log"
+	"github.com/pluralsh/plural/go/cloud-query/internal/proto/toolquery"
+	"github.com/pluralsh/plural/go/cloud-query/internal/tools/client"
 )
 
 type SplunkProvider struct {

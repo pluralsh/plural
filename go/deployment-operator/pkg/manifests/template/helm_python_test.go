@@ -8,15 +8,15 @@ import (
 	"strings"
 	"testing"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 	"github.com/samber/lo"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/python"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/store"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/python"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/store"
 )
 
 func TestPythonValuesUsesBindingsAndFolderOrder(t *testing.T) {

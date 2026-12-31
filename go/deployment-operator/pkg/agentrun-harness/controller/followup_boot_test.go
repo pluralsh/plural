@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	gqlclient "github.com/pluralsh/console/go/client"
+	gqlclient "github.com/pluralsh/plural/go/client"
 
-	agentrunv1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
+	agentrunv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
 )
 
 func TestApplyFollowupBootPromptUsesOldestPending(t *testing.T) {

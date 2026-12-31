@@ -12,13 +12,13 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	gqlclient "github.com/pluralsh/console/go/client"
+	gqlclient "github.com/pluralsh/plural/go/client"
 
-	"github.com/pluralsh/console/go/controller/api/v1alpha1"
-	"github.com/pluralsh/console/go/controller/internal/controller"
-	common "github.com/pluralsh/console/go/controller/internal/test/common"
-	"github.com/pluralsh/console/go/controller/internal/test/mocks"
-	"github.com/pluralsh/console/go/controller/internal/utils"
+	"github.com/pluralsh/plural/go/controller/api/v1alpha1"
+	"github.com/pluralsh/plural/go/controller/internal/controller"
+	common "github.com/pluralsh/plural/go/controller/internal/test/common"
+	"github.com/pluralsh/plural/go/controller/internal/test/mocks"
+	"github.com/pluralsh/plural/go/controller/internal/utils"
 )
 
 func generatePRAutomation(name string, spec v1alpha1.PrAutomationSpec) *v1alpha1.PrAutomation {

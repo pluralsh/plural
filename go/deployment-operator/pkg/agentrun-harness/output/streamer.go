@@ -6,9 +6,9 @@ import (
 	"sync"
 	"time"
 
-	console "github.com/pluralsh/console/go/client"
-	client "github.com/pluralsh/console/go/deployment-operator/pkg/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	console "github.com/pluralsh/plural/go/client"
+	client "github.com/pluralsh/plural/go/deployment-operator/pkg/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 	"k8s.io/klog/v2"
 )
 

@@ -13,7 +13,7 @@ import (
 
 	"github.com/coder/websocket"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/internal/clock"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/internal/clock"
 )
 
 func quietBrowser(t *testing.T, opts Options) (*Browser, *clock.Fake) {

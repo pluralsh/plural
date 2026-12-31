@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/test/mocks"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/test/mocks"
 )
 
 func TestStreamerFlushesOnSizeLimit(t *testing.T) {

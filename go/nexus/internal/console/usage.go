@@ -4,7 +4,7 @@ import (
 	"context"
 	"slices"
 
-	pb "github.com/pluralsh/console/go/nexus/internal/proto"
+	pb "github.com/pluralsh/plural/go/nexus/internal/proto"
 )
 
 // UsageReporter reports llm token usage to Console, which bills it when this is a Plural Cloud

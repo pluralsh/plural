@@ -7,7 +7,7 @@ import (
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 
-	"github.com/pluralsh/console/go/deployment-operator/internal/mcpserver/agent/exa"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/mcpserver/agent/exa"
 )
 
 type WebSearchExa struct {

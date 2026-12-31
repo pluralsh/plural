@@ -9,7 +9,7 @@ import (
 	"text/template"
 
 	"github.com/Masterminds/sprig/v3"
-	tmpl "github.com/pluralsh/console/go/polly/template"
+	tmpl "github.com/pluralsh/plural/go/polly/template"
 	"github.com/samber/lo"
 )
 

@@ -12,10 +12,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 
-	"github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/api"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/store"
-	"github.com/pluralsh/console/go/polly/algorithms"
+	"github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/api"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/store"
+	"github.com/pluralsh/plural/go/polly/algorithms"
 )
 
 func createComponentAttributes(uid string, parentUID *string, option ...CreateComponentAttributesOption) client.ComponentChildAttributes {

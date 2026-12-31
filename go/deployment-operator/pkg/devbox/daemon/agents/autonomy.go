@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"strings"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/acp"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/derr"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/harness"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/acp"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/derr"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/harness"
 )
 
 // autonomyCategory is the category (and id) of the synthetic config option for a thread's autonomy.

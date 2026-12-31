@@ -11,11 +11,11 @@ import (
 	"go.uber.org/zap/zaptest"
 	"google.golang.org/protobuf/testing/protocmp"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/agentcfg"
-	rpc2 "github.com/pluralsh/console/go/kubernetes-agent/pkg/module/agent_configuration/rpc"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/testing/matcher"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/testing/mock_rpc"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/testing/testhelpers"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/agentcfg"
+	rpc2 "github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/agent_configuration/rpc"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/testing/matcher"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/testing/mock_rpc"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/testing/testhelpers"
 )
 
 const (

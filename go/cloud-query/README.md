@@ -23,8 +23,8 @@ CloudQuery provider support includes AWS, Azure, GCP, and VMware vSphere.
 
 1. Clone the repository:
 ```bash
-git clone https://github.com/pluralsh/console.git
-cd console/go/cloud-query
+git clone https://github.com/pluralsh/plural.git
+cd plural/go/cloud-query
 ```
 
 2. Build the binary:

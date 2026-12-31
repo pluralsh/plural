@@ -5,13 +5,13 @@ import (
 
 	"google.golang.org/grpc"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modagent"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modshared"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/reverse_tunnel"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/reverse_tunnel/info"
-	rpc2 "github.com/pluralsh/console/go/kubernetes-agent/pkg/module/reverse_tunnel/rpc"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/grpctool"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/retry"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modagent"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modshared"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/reverse_tunnel"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/reverse_tunnel/info"
+	rpc2 "github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/reverse_tunnel/rpc"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/grpctool"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/retry"
 )
 
 const (

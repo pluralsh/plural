@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	acpsdk "github.com/coder/acp-go-sdk"
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 )
 
 func TestToolCallPrefersContentAndFormatsRawOutput(t *testing.T) {

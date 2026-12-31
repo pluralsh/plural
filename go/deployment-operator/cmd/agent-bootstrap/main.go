@@ -7,13 +7,13 @@ import (
 
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/deployment-operator/cmd/agent-bootstrap/args"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/agentrun"
-	agentrunv1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
-	agentrunenv "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/environment"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/federation"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	"github.com/pluralsh/plural/go/deployment-operator/cmd/agent-bootstrap/args"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/agentrun"
+	agentrunv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
+	agentrunenv "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/environment"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/federation"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 )
 
 func main() {

@@ -15,9 +15,9 @@ import (
 	"github.com/samber/lo"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/pluralsh/console/go/cloud-query/internal/proto/toolquery"
-	"github.com/pluralsh/console/go/cloud-query/internal/tools/client"
-	"github.com/pluralsh/console/go/cloud-query/internal/tools/datasource"
+	"github.com/pluralsh/plural/go/cloud-query/internal/proto/toolquery"
+	"github.com/pluralsh/plural/go/cloud-query/internal/tools/client"
+	"github.com/pluralsh/plural/go/cloud-query/internal/tools/datasource"
 )
 
 type AzureProvider struct {

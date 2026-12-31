@@ -14,8 +14,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/pluralsh/console/go/gateway-proxy/internal/fakegateway"
-	"github.com/pluralsh/console/go/gateway-proxy/internal/oauth"
+	"github.com/pluralsh/plural/go/gateway-proxy/internal/fakegateway"
+	"github.com/pluralsh/plural/go/gateway-proxy/internal/oauth"
 )
 
 const testAPIKey = "sk-proxy-test"

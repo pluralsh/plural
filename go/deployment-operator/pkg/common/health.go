@@ -21,7 +21,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/kubectl/pkg/util/podutils"
 
-	"github.com/pluralsh/console/go/deployment-operator/internal/utils"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/utils"
 )
 
 const (

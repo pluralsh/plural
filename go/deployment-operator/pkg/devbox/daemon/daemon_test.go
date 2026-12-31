@@ -29,12 +29,12 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/fakeacp"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/harness"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/idle"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/internal/clock"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/internal/gittest"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/fakeacp"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/harness"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/idle"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/internal/clock"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/internal/gittest"
 )
 
 func TestMain(m *testing.M) {

@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/plural"
-	"github.com/pluralsh/console/go/polly/algorithms"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/plural"
+	"github.com/pluralsh/plural/go/polly/algorithms"
 )
 
 func AuthorizeProxyUser(ctx context.Context, token, clusterId, pluralURL string, insecureSkipTLSVerify bool) (*AuthorizeProxyUserResponse, error) {

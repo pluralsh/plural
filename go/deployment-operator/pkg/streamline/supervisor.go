@@ -8,8 +8,8 @@ import (
 	"time"
 
 	cmap "github.com/orcaman/concurrent-map/v2"
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/polly/cache"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/polly/cache"
 	"github.com/samber/lo"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -18,13 +18,13 @@ import (
 	"k8s.io/client-go/util/workqueue"
 	"k8s.io/klog/v2"
 
-	smcommon "github.com/pluralsh/console/go/deployment-operator/pkg/streamline/common"
+	smcommon "github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/common"
 
-	"github.com/pluralsh/console/go/deployment-operator/internal/metrics"
-	discoverycache "github.com/pluralsh/console/go/deployment-operator/pkg/cache/discovery"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/common"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/store"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/metrics"
+	discoverycache "github.com/pluralsh/plural/go/deployment-operator/pkg/cache/discovery"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/common"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/store"
 )
 
 type Option func(*Supervisor)

@@ -17,7 +17,7 @@ import (
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/plural/consolepb"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/plural/consolepb"
 )
 
 type fakeJwksClient struct {

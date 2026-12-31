@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/pluralsh/console/go/nexus/internal/server"
+	"github.com/pluralsh/plural/go/nexus/internal/server"
 	"github.com/stretchr/testify/assert"
 )
 

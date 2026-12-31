@@ -7,7 +7,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	pb "github.com/pluralsh/console/go/deployment-operator/internal/proto/scm"
+	pb "github.com/pluralsh/plural/go/deployment-operator/internal/proto/scm"
 )
 
 func RegisterGRPCServer(registrar grpc.ServiceRegistrar, clientProvider func() Client) {

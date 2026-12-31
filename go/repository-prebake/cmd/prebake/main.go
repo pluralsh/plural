@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os"
 
-	prebake "github.com/pluralsh/console/go/repository-prebake"
+	prebake "github.com/pluralsh/plural/go/repository-prebake"
 )
 
 func main() {

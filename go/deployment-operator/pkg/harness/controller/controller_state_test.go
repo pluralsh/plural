@@ -13,13 +13,13 @@ import (
 	"testing"
 	"time"
 
-	gqlclient "github.com/pluralsh/console/go/client"
+	gqlclient "github.com/pluralsh/plural/go/client"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/require"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/federation"
-	harnesserrors "github.com/pluralsh/console/go/deployment-operator/pkg/harness/errors"
-	v1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/stackrun/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/federation"
+	harnesserrors "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/errors"
+	v1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/stackrun/v1"
 )
 
 // Exercise Terraform's actual HTTP lock protocol without providers or cloud resources.

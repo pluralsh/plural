@@ -26,8 +26,8 @@ services:
 
   cloud-query:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: cloud-query/Dockerfile
     container_name: cloud-query
     command:
       - "/usr/local/bin/cloud-query"

@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"testing"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/mcp"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/common"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/mcp"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/common"
 )
 
 //nolint:gocyclo

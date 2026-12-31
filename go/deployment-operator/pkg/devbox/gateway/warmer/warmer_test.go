@@ -13,12 +13,12 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/pluralsh/console/go/deployment-operator/api/v1alpha1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/actors"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/core"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/homes"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/substrate"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/substrate/ateapi"
+	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/actors"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/core"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/homes"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/substrate"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/substrate/ateapi"
 )
 
 const atespace = "devbox-large"
@@ -261,7 +261,7 @@ func TestWarmsANewTemplateOnExistingNodes(t *testing.T) {
 	mustPass(t, w)
 
 	r.Template, r.GoldenTag = "devbox-large-r3", "devbox-large-r3-golden"
-	r.Home.Storage = v1alpha1.DevboxHomeZeroFS
+	r.Home.Storage = v1alpha1.DevboxHomeBlock
 	f.place = func(int) string { return "node-a" }
 	mustPass(t, w)
 	if len(f.boots) != 1 || f.boots[0].Template != "devbox-large-r3" {
@@ -278,11 +278,11 @@ func TestWarmsANewTemplateOnExistingNodes(t *testing.T) {
 func TestWarmsTheCurrentRevisionThenOlderOnesInstancesStillRun(t *testing.T) {
 	f := &fakeActors{workers: []*ateapi.Worker{worker("node-a", 0, large)}, selector: large}
 	r := runner("devbox-large-r7")
-	r.Home.Storage = v1alpha1.DevboxHomeZeroFS
+	r.Home.Storage = v1alpha1.DevboxHomeBlock
 	r.Revisions = map[int64]core.RunnerRevision{
 		5: {Template: "devbox-large-r5", GoldenTag: "devbox-large-r5-golden"},
-		6: {Template: "devbox-large-r6", GoldenTag: "devbox-large-r6-golden", Home: core.Home{Storage: v1alpha1.DevboxHomeZeroFS}},
-		7: {Template: "devbox-large-r7", GoldenTag: "devbox-large-r7-golden", Home: core.Home{Storage: v1alpha1.DevboxHomeZeroFS}},
+		6: {Template: "devbox-large-r6", GoldenTag: "devbox-large-r6-golden", Home: core.Home{Storage: v1alpha1.DevboxHomeBlock}},
+		7: {Template: "devbox-large-r7", GoldenTag: "devbox-large-r7-golden", Home: core.Home{Storage: v1alpha1.DevboxHomeBlock}},
 	}
 	f.existing = []*ateapi.Actor{{
 		Metadata:      &ateapi.ResourceMetadata{Name: "dbx-instance"},

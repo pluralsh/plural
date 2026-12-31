@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
 )
 
 func waitFor(t *testing.T, what string, cond func() bool) {

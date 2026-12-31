@@ -2,7 +2,7 @@ package router
 
 import (
 	"github.com/maximhq/bifrost/core/schemas"
-	pb "github.com/pluralsh/console/go/nexus/internal/proto"
+	pb "github.com/pluralsh/plural/go/nexus/internal/proto"
 )
 
 // openAIAllowedRequests configures Bifrost operation gating to match deployment openai.method.

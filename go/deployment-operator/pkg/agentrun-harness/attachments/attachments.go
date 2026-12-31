@@ -11,9 +11,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/common"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/common"
 )
 
 // EnvDir overrides the canonical attachments directory. Used in tests.

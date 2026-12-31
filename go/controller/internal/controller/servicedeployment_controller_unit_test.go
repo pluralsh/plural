@@ -13,7 +13,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/event"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	"github.com/pluralsh/console/go/controller/api/v1alpha1"
+	"github.com/pluralsh/plural/go/controller/api/v1alpha1"
 )
 
 func importing(name string, stacks ...string) *v1alpha1.ServiceDeployment {

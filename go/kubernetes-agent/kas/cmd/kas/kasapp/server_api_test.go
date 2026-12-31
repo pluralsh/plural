@@ -17,11 +17,11 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/testing/protocmp"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modserver"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modshared"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/errz"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/prototool"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/testing/testhelpers"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modserver"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modshared"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/errz"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/prototool"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/testing/testhelpers"
 )
 
 var (

@@ -1,7 +1,7 @@
 package ansible
 
 import (
-	v1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/tool/v1"
+	v1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/tool/v1"
 )
 
 // Ansible implements tool.Tool interface.

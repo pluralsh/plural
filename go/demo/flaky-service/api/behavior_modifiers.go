@@ -7,7 +7,7 @@ import (
 	"runtime/debug"
 	"time"
 
-	"github.com/pluralsh/console/go/demo/flaky-service/metrics"
+	"github.com/pluralsh/plural/go/demo/flaky-service/metrics"
 )
 
 func HandleRequestDefault() http.HandlerFunc {

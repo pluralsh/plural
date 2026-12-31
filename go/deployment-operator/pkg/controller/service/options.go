@@ -3,7 +3,7 @@ package service
 import (
 	"time"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline"
 )
 
 type ServiceReconcilerOption func(*ServiceReconciler)

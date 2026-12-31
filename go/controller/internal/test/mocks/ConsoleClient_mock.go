@@ -5,11 +5,11 @@ package mocks
 import (
 	context "context"
 
-	client "github.com/pluralsh/console/go/client"
+	client "github.com/pluralsh/plural/go/client"
 
-	credentials "github.com/pluralsh/console/go/controller/internal/credentials"
+	credentials "github.com/pluralsh/plural/go/controller/internal/credentials"
 
-	internalclient "github.com/pluralsh/console/go/controller/internal/client"
+	internalclient "github.com/pluralsh/plural/go/controller/internal/client"
 
 	mock "github.com/stretchr/testify/mock"
 )

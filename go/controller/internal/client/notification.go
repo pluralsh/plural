@@ -6,8 +6,8 @@ import (
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 
-	console "github.com/pluralsh/console/go/client"
-	internalerror "github.com/pluralsh/console/go/controller/internal/errors"
+	console "github.com/pluralsh/plural/go/client"
+	internalerror "github.com/pluralsh/plural/go/controller/internal/errors"
 )
 
 func (c *client) UpsertNotificationSink(ctx context.Context, attr console.NotificationSinkAttributes) (*console.NotificationSinkFragment, error) {

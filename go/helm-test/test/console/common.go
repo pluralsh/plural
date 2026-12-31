@@ -6,7 +6,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/helm-test/internal/common"
+	"github.com/pluralsh/plural/go/helm-test/internal/common"
 )
 
 // Relative paths from this directory to the charts.

@@ -9,16 +9,16 @@ import (
 	"sync"
 	"time"
 
-	"github.com/pluralsh/console/go/controller/internal/credentials"
-	"github.com/pluralsh/console/go/controller/internal/federation"
-	pollyhttp "github.com/pluralsh/console/go/polly/http"
+	"github.com/pluralsh/plural/go/controller/internal/credentials"
+	"github.com/pluralsh/plural/go/controller/internal/federation"
+	pollyhttp "github.com/pluralsh/plural/go/polly/http"
 
 	"github.com/samber/lo"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/controller/internal/log"
-	"github.com/pluralsh/console/go/controller/internal/types"
-	"github.com/pluralsh/console/go/controller/internal/utils"
+	"github.com/pluralsh/plural/go/controller/internal/log"
+	"github.com/pluralsh/plural/go/controller/internal/types"
+	"github.com/pluralsh/plural/go/controller/internal/utils"
 )
 
 const (

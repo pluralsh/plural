@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/internal/gittest"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/guest"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/internal/gittest"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/guest"
 )
 
 func readyz(t *testing.T, addr string) int {

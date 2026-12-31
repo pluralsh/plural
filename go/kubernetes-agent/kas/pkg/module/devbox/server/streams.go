@@ -13,13 +13,13 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	devboxv1 "github.com/pluralsh/console/go/kubernetes-agent/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/devbox"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modserver"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/reverse_tunnel/tunnel"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/grpctool"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/httpz"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/logz"
+	devboxv1 "github.com/pluralsh/plural/go/kubernetes-agent/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/devbox"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modserver"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/reverse_tunnel/tunnel"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/grpctool"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/httpz"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/logz"
 )
 
 const (

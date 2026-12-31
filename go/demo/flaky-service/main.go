@@ -4,9 +4,9 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/pluralsh/console/go/demo/flaky-service/api"
-	"github.com/pluralsh/console/go/demo/flaky-service/args"
-	"github.com/pluralsh/console/go/demo/flaky-service/metrics"
+	"github.com/pluralsh/plural/go/demo/flaky-service/api"
+	"github.com/pluralsh/plural/go/demo/flaky-service/args"
+	"github.com/pluralsh/plural/go/demo/flaky-service/metrics"
 )
 
 func main() {

@@ -11,8 +11,8 @@ import (
 	"testing"
 
 	"github.com/maximhq/bifrost/core/schemas"
-	"github.com/pluralsh/console/go/nexus/internal/log"
-	pb "github.com/pluralsh/console/go/nexus/internal/proto"
+	"github.com/pluralsh/plural/go/nexus/internal/log"
+	pb "github.com/pluralsh/plural/go/nexus/internal/proto"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/require"
 )

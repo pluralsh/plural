@@ -12,12 +12,12 @@ import (
 
 	acpsdk "github.com/coder/acp-go-sdk"
 
-	console "github.com/pluralsh/console/go/client"
-	toolv1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/usage"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/common"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/exec"
-	stackv1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/stackrun/v1"
+	console "github.com/pluralsh/plural/go/client"
+	toolv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/usage"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/common"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/exec"
+	stackv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/stackrun/v1"
 )
 
 func TestTransportLaunchUsesACPAdapterAndClaudeEnvironment(t *testing.T) {

@@ -1,4 +1,4 @@
-// Package homes seeds the external homes (JuiceFS, ZeroFS) of devbox instances. Every revision's template names the
+// Package homes seeds the external (Block) homes of devbox instances. Every revision's template names the
 // runner's StorageClass, so instances move between revisions, but a new instance's home must start from its own
 // revision's golden home, which the golden memory snapshot expects. Claimer claims each golden actor's home for its
 // revision's seed while the golden boot runs, and Start creates new homes as copies of it before their first
@@ -14,9 +14,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/actors"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/probe"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/substrate/ateapi"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/actors"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/probe"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/substrate/ateapi"
 )
 
 // Volume is the template volume mounted at /home/dev.

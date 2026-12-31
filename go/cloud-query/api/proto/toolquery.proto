@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package toolquery;
 
-option go_package = "github.com/pluralsh/console/go/cloud-query/internal/proto/toolquery";
+option go_package = "github.com/pluralsh/plural/go/cloud-query/internal/proto/toolquery";
 
 import "cloudquery.proto";
 import "google/protobuf/timestamp.proto";

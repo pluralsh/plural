@@ -6,9 +6,9 @@ import (
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 
-	gqlclient "github.com/pluralsh/console/go/client"
+	gqlclient "github.com/pluralsh/plural/go/client"
 
-	internalerror "github.com/pluralsh/console/go/controller/internal/errors"
+	internalerror "github.com/pluralsh/plural/go/controller/internal/errors"
 )
 
 func (c *client) CreateStackDefinition(ctx context.Context, attributes gqlclient.StackDefinitionAttributes) (*gqlclient.StackDefinitionFragment, error) {

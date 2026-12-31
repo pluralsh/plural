@@ -820,7 +820,7 @@ defmodule Console.Deployments.ServicesTest do
       assert console.git.ref == "master"
       assert console.git.folder == "charts/console"
       %{repository: repo} = Console.Repo.preload(console, [:repository])
-      assert repo.url == "https://github.com/pluralsh/console.git"
+      assert repo.url == "https://github.com/pluralsh/plural.git"
 
       assert refetch(settings).self_managed
     end

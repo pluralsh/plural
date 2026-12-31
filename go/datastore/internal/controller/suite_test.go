@@ -16,7 +16,7 @@ import (
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 
-	dbsv1alpha1 "github.com/pluralsh/console/go/datastore/api/v1alpha1"
+	dbsv1alpha1 "github.com/pluralsh/plural/go/datastore/api/v1alpha1"
 	//+kubebuilder:scaffold:imports
 )
 

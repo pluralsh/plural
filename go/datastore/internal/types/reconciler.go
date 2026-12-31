@@ -3,10 +3,10 @@ package types
 import (
 	"fmt"
 
-	"github.com/pluralsh/console/go/datastore/internal/client/elasticsearch"
-	"github.com/pluralsh/console/go/datastore/internal/client/mysql"
-	"github.com/pluralsh/console/go/datastore/internal/client/postgres"
-	"github.com/pluralsh/console/go/datastore/internal/controller"
+	"github.com/pluralsh/plural/go/datastore/internal/client/elasticsearch"
+	"github.com/pluralsh/plural/go/datastore/internal/client/mysql"
+	"github.com/pluralsh/plural/go/datastore/internal/client/postgres"
+	"github.com/pluralsh/plural/go/datastore/internal/controller"
 	ctrl "sigs.k8s.io/controller-runtime"
 )
 

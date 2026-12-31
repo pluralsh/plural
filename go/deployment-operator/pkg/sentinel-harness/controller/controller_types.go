@@ -3,10 +3,10 @@ package controller
 import (
 	"context"
 
-	"github.com/pluralsh/console/go/client"
+	"github.com/pluralsh/plural/go/client"
 
-	console "github.com/pluralsh/console/go/deployment-operator/pkg/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/federation"
+	console "github.com/pluralsh/plural/go/deployment-operator/pkg/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/federation"
 )
 
 type Controller interface {

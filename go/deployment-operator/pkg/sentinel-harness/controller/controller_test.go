@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 )
 
 func TestBuildGotestsumRunArgs_Defaults(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/maximhq/bifrost/core/schemas"
-	pb "github.com/pluralsh/console/go/nexus/internal/proto"
+	pb "github.com/pluralsh/plural/go/nexus/internal/proto"
 	"github.com/samber/lo"
 	"go.uber.org/zap"
 )

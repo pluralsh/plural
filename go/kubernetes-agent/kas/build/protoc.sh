@@ -41,7 +41,7 @@ function plrl::protoc::generate() {
 # importing the deployment-operator module.
 function plrl::protoc::generate_devbox() {
   local protoDir="${ROOT_DIR}/proto"
-  local goPackage="github.com/pluralsh/console/go/kubernetes-agent/pkg/devbox/api/v1;devboxv1"
+  local goPackage="github.com/pluralsh/plural/go/kubernetes-agent/pkg/devbox/api/v1;devboxv1"
   local mappings=()
 
   for proto in "${protoDir}"/devbox/v1/*.proto; do
@@ -55,9 +55,9 @@ function plrl::protoc::generate_devbox() {
     --plugin=protoc-gen-go="${BINARIES_DIR}/protoc-gen-go" \
     --plugin=protoc-gen-go-grpc="${BINARIES_DIR}/protoc-gen-go-grpc" \
     --go_out="${KAS_DIR}" \
-    --go_opt=module=github.com/pluralsh/console/go/kubernetes-agent \
+    --go_opt=module=github.com/pluralsh/plural/go/kubernetes-agent \
     --go-grpc_out="${KAS_DIR}" \
-    --go-grpc_opt=module=github.com/pluralsh/console/go/kubernetes-agent \
+    --go-grpc_opt=module=github.com/pluralsh/plural/go/kubernetes-agent \
     "${mappings[@]}" \
     "${protoDir}"/devbox/v1/*.proto
 }
@@ -65,17 +65,17 @@ function plrl::protoc::generate_devbox() {
 # console.proto (plrl.PluralServer) lives in proto in the repository root too, KAS only uses it to fetch the jwt salt.
 function plrl::protoc::generate_console() {
   local protoDir="${ROOT_DIR}/proto"
-  local goPackage="github.com/pluralsh/console/go/kubernetes-agent/pkg/plural/consolepb;consolepb"
+  local goPackage="github.com/pluralsh/plural/go/kubernetes-agent/pkg/plural/consolepb;consolepb"
 
   ${PROTOC} \
     -I"${protoDir}" \
     --plugin=protoc-gen-go="${BINARIES_DIR}/protoc-gen-go" \
     --plugin=protoc-gen-go-grpc="${BINARIES_DIR}/protoc-gen-go-grpc" \
     --go_out="${KAS_DIR}" \
-    --go_opt=module=github.com/pluralsh/console/go/kubernetes-agent \
+    --go_opt=module=github.com/pluralsh/plural/go/kubernetes-agent \
     --go_opt=Mconsole.proto="${goPackage}" \
     --go-grpc_out="${KAS_DIR}" \
-    --go-grpc_opt=module=github.com/pluralsh/console/go/kubernetes-agent \
+    --go-grpc_opt=module=github.com/pluralsh/plural/go/kubernetes-agent \
     --go-grpc_opt=Mconsole.proto="${goPackage}" \
     "${protoDir}/console.proto"
 }

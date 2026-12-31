@@ -3,7 +3,7 @@ package pool
 import (
 	"time"
 
-	"github.com/pluralsh/console/go/cloud-query/internal/connection"
+	"github.com/pluralsh/plural/go/cloud-query/internal/connection"
 )
 
 type entry struct {

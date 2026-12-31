@@ -15,9 +15,9 @@ import (
 	"github.com/coder/websocket"
 	"go.uber.org/zap"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/kascfg"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/tlstool"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/wstunnel"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/kascfg"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/tlstool"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/wstunnel"
 )
 
 const (

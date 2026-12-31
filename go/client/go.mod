@@ -1,4 +1,4 @@
-module github.com/pluralsh/console/go/client
+module github.com/pluralsh/plural/go/client
 
 go 1.27.2
 

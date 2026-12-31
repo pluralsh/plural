@@ -7,8 +7,8 @@ import (
 	"github.com/samber/lo"
 	"go.uber.org/zap"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/plural"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/plural"
 )
 
 const (

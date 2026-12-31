@@ -4,13 +4,13 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/pluralsh/console/go/polly/algorithms"
+	"github.com/pluralsh/plural/go/polly/algorithms"
 	"github.com/samber/lo"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	ctrclient "sigs.k8s.io/controller-runtime/pkg/client"
 
-	controllercommon "github.com/pluralsh/console/go/deployment-operator/pkg/controller/common"
+	controllercommon "github.com/pluralsh/plural/go/deployment-operator/pkg/controller/common"
 )
 
 func ListResources(ctx context.Context, k8sClient ctrclient.Client, gvk schema.GroupVersionKind, opts []ctrclient.ListOption) *algorithms.Pager[unstructured.Unstructured] {

@@ -6,17 +6,17 @@ import (
 	"fmt"
 	"time"
 
-	gqlclient "github.com/pluralsh/console/go/client"
+	gqlclient "github.com/pluralsh/plural/go/client"
 	"github.com/samber/lo"
 	"k8s.io/klog/v2"
 
-	clienterrors "github.com/pluralsh/console/go/deployment-operator/internal/errors"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/environment"
-	harnesserrors "github.com/pluralsh/console/go/deployment-operator/pkg/harness/errors"
-	securityv1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/security/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/stackrun"
-	v1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/stackrun/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	clienterrors "github.com/pluralsh/plural/go/deployment-operator/internal/errors"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/environment"
+	harnesserrors "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/errors"
+	securityv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/security/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/stackrun"
+	v1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/stackrun/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 )
 
 var (

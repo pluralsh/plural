@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/pluralsh/console/go/nexus/internal/log"
+	"github.com/pluralsh/plural/go/nexus/internal/log"
 	"go.uber.org/zap"
 )
 

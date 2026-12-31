@@ -14,10 +14,10 @@ import (
 	"k8s.io/apimachinery/pkg/util/rand"
 	"sigs.k8s.io/yaml"
 
-	"github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/terratest/dns"
-	"github.com/pluralsh/console/go/deployment-operator/terratest/helpers"
-	"github.com/pluralsh/console/go/deployment-operator/terratest/types"
+	"github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/terratest/dns"
+	"github.com/pluralsh/plural/go/deployment-operator/terratest/helpers"
+	"github.com/pluralsh/plural/go/deployment-operator/terratest/types"
 )
 
 const filePathEnvVar = "TEST_CASES_FILE_PATH"

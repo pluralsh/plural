@@ -27,7 +27,7 @@ import (
 
 	"github.com/samber/lo"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 )
 
 func init() {

@@ -3,10 +3,10 @@ package agentrun
 import (
 	"context"
 
-	gqlclient "github.com/pluralsh/console/go/client"
+	gqlclient "github.com/pluralsh/plural/go/client"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/usage"
-	console "github.com/pluralsh/console/go/deployment-operator/pkg/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/usage"
+	console "github.com/pluralsh/plural/go/deployment-operator/pkg/client"
 )
 
 func StartAgentRun(client console.Client, id string, u *usage.Usage) error {

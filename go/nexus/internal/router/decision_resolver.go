@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/maximhq/bifrost/core/schemas"
-	pb "github.com/pluralsh/console/go/nexus/internal/proto"
+	pb "github.com/pluralsh/plural/go/nexus/internal/proto"
 )
 
 // AutoDecisionModel asks nexus to pick the decision model from the configured providers.

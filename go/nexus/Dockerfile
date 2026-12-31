@@ -20,9 +20,9 @@ ARG BUILD_TIME
 
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
     -ldflags="-w -s \
-      -X github.com/pluralsh/console/go/nexus/internal/version.Version=${VERSION} \
-      -X github.com/pluralsh/console/go/nexus/internal/version.GitCommit=${GIT_COMMIT} \
-      -X github.com/pluralsh/console/go/nexus/internal/version.BuildTime=${BUILD_TIME}" \
+      -X github.com/pluralsh/plural/go/nexus/internal/version.Version=${VERSION} \
+      -X github.com/pluralsh/plural/go/nexus/internal/version.GitCommit=${GIT_COMMIT} \
+      -X github.com/pluralsh/plural/go/nexus/internal/version.BuildTime=${BUILD_TIME}" \
     -o nexus \
     ./cmd/main.go
 
@@ -36,8 +36,8 @@ ARG VERSION=dev
 LABEL org.opencontainers.image.created="${BUILD_TIME}" \
       org.opencontainers.image.authors="Plural Labs, Inc." \
       org.opencontainers.image.url="https://www.plural.sh" \
-      org.opencontainers.image.documentation="https://github.com/pluralsh/console/tree/master/go/nexus" \
-      org.opencontainers.image.source="https://github.com/pluralsh/console/tree/master/go/nexus" \
+      org.opencontainers.image.documentation="https://github.com/pluralsh/plural/tree/master/go/nexus" \
+      org.opencontainers.image.source="https://github.com/pluralsh/plural/tree/master/go/nexus" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.ref.name="${VERSION}" \
       org.opencontainers.image.revision="${GIT_COMMIT}" \

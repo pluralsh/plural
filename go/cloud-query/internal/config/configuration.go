@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/pluralsh/console/go/cloud-query/internal/common"
+	"github.com/pluralsh/plural/go/cloud-query/internal/common"
 )
 
 type Configuration struct {

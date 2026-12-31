@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/pluralsh/console/go/observability-proxy/internal/console"
-	pb "github.com/pluralsh/console/go/observability-proxy/internal/proto"
+	"github.com/pluralsh/plural/go/observability-proxy/internal/console"
+	pb "github.com/pluralsh/plural/go/observability-proxy/internal/proto"
 )
 
 type refreshTestClient struct {

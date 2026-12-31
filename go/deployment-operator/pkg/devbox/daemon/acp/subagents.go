@@ -1,6 +1,6 @@
 package acp
 
-import devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
+import devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
 
 // Native subagent updates (claude-agent-acp and codex-acp, see AdvertiseNativeSubagents). Both arrive on the parent
 // session; the child's own updates then arrive on the child's session ID.

@@ -1,14 +1,14 @@
 package tool
 
 import (
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/tool/ansible"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/tool/pulumi"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/tool/terraform"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/tool/terragrunt"
-	v1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/tool/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/tool/ansible"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/tool/pulumi"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/tool/terraform"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/tool/terragrunt"
+	v1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/tool/v1"
 )
 
 // New creates a specific tool implementation structure based on the provided

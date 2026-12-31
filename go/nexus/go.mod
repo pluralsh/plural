@@ -1,4 +1,4 @@
-module github.com/pluralsh/console/go/nexus
+module github.com/pluralsh/plural/go/nexus
 
 go 1.27.2
 

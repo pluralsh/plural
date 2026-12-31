@@ -4,13 +4,13 @@ import (
 	"context"
 	"time"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/artifacts"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/usage"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/artifacts"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/usage"
 
-	v1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/exec"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/scm"
+	v1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/exec"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/scm"
 )
 
 const (

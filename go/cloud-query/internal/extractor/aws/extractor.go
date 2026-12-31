@@ -6,8 +6,8 @@ import (
 	"github.com/samber/lo"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/cloud-query/internal/extractor"
-	"github.com/pluralsh/console/go/cloud-query/internal/log"
+	"github.com/pluralsh/plural/go/cloud-query/internal/extractor"
+	"github.com/pluralsh/plural/go/cloud-query/internal/log"
 )
 
 const (

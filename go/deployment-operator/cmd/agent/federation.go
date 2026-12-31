@@ -7,10 +7,10 @@ import (
 
 	"k8s.io/client-go/kubernetes"
 
-	"github.com/pluralsh/console/go/deployment-operator/cmd/agent/args"
-	"github.com/pluralsh/console/go/deployment-operator/internal/controller"
-	"github.com/pluralsh/console/go/deployment-operator/internal/utils"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/federation"
+	"github.com/pluralsh/plural/go/deployment-operator/cmd/agent/args"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/controller"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/utils"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/federation"
 )
 
 // initFederationTimeout bounds how long the operator waits to be admitted by the console at boot.  Past it the operator

@@ -4,15 +4,15 @@ import (
 	"context"
 	"time"
 
-	gqlclient "github.com/pluralsh/console/go/client"
-	clienterrors "github.com/pluralsh/console/go/deployment-operator/internal/errors"
+	gqlclient "github.com/pluralsh/plural/go/client"
+	clienterrors "github.com/pluralsh/plural/go/deployment-operator/internal/errors"
 	"k8s.io/klog/v2"
 
-	console "github.com/pluralsh/console/go/deployment-operator/pkg/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/environment"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/errors"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/websocket"
+	console "github.com/pluralsh/plural/go/deployment-operator/pkg/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/environment"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/errors"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/websocket"
 )
 
 // stackRunNotification is the deployAgentNotification resource console publishes on stack run updates.

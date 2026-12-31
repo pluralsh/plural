@@ -10,15 +10,15 @@ import (
 
 	"k8s.io/klog/v2"
 
-	gqlclient "github.com/pluralsh/console/go/client"
-	internalerrors "github.com/pluralsh/console/go/deployment-operator/pkg/harness/errors"
+	gqlclient "github.com/pluralsh/plural/go/client"
+	internalerrors "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/errors"
 
-	operatorctrl "github.com/pluralsh/console/go/deployment-operator/internal/controller"
-	"github.com/pluralsh/console/go/deployment-operator/internal/helpers"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/environment"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/exec"
-	v1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/stackrun/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	operatorctrl "github.com/pluralsh/plural/go/deployment-operator/internal/controller"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/helpers"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/environment"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/exec"
+	v1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/stackrun/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 )
 
 const bootstrapScriptPath = "/bootstrap/bootstrap.sh"

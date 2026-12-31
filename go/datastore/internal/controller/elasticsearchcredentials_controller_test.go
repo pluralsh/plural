@@ -16,10 +16,10 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	"github.com/pluralsh/console/go/datastore/api/v1alpha1"
-	"github.com/pluralsh/console/go/datastore/internal/controller"
-	"github.com/pluralsh/console/go/datastore/internal/test/common"
-	"github.com/pluralsh/console/go/datastore/internal/test/mocks"
+	"github.com/pluralsh/plural/go/datastore/api/v1alpha1"
+	"github.com/pluralsh/plural/go/datastore/internal/controller"
+	"github.com/pluralsh/plural/go/datastore/internal/test/common"
+	"github.com/pluralsh/plural/go/datastore/internal/test/mocks"
 )
 
 var _ = Describe("ElasticsearchCredentials Controller", func() {

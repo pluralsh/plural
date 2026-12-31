@@ -7,7 +7,7 @@ import (
 	"io"
 	"net/http"
 
-	e "github.com/pluralsh/console/go/datastore/internal/client/elasticsearch"
+	e "github.com/pluralsh/plural/go/datastore/internal/client/elasticsearch"
 	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 )

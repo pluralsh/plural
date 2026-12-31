@@ -12,15 +12,15 @@ import (
 	"path/filepath"
 	"strings"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 	"github.com/samber/lo"
 	"gotest.tools/gotestsum/cmd"
 	"k8s.io/klog/v2"
 	"sigs.k8s.io/yaml"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/manifests"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/sentinel-harness/environment"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/manifests"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/sentinel-harness/environment"
 )
 
 const (

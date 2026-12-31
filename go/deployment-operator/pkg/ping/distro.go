@@ -3,7 +3,7 @@ package ping
 import (
 	"strings"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 )
 
 var (

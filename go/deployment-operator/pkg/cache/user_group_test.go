@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	pollycache "github.com/pluralsh/console/go/polly/cache"
+	pollycache "github.com/pluralsh/plural/go/polly/cache"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/require"
 )

@@ -31,8 +31,8 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/block"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/podcert"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/block"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/podcert"
 )
 
 // version is set with -ldflags "-X main.version=...".

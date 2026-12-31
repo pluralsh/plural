@@ -7,8 +7,8 @@ import (
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 
-	console "github.com/pluralsh/console/go/client"
-	internalerror "github.com/pluralsh/console/go/controller/internal/errors"
+	console "github.com/pluralsh/plural/go/client"
+	internalerror "github.com/pluralsh/plural/go/controller/internal/errors"
 )
 
 // GetTemporaryCredential fetches a temporary credential by id, or by name if no id is given.

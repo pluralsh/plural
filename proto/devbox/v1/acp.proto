@@ -6,7 +6,7 @@ syntax = "proto3";
 // the agent sends is ever flattened or dropped.
 package devbox.v1;
 
-option go_package = "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1;devboxv1";
+option go_package = "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1;devboxv1";
 
 import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";

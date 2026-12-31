@@ -11,9 +11,9 @@ import (
 	"sync"
 	"testing"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/gitutil"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/internal/gittest"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/gitutil"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/internal/gittest"
 )
 
 func repo(name, remote string) RepoInfo {

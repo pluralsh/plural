@@ -6,12 +6,14 @@ on:
     paths:
       - ".github/workflows/cloud-query-ci.yaml"
       - "go/cloud-query/**"
+      - "go/polly/**"
   pull_request:
     branches:
       - "**"
     paths:
       - ".github/workflows/cloud-query-ci.yaml"
       - "go/cloud-query/**"
+      - "go/polly/**"
 permissions:
   contents: read
 env:

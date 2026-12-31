@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/pluralsh/console/go/datastore/internal/client/postgres"
-	"github.com/pluralsh/console/go/datastore/internal/utils"
-	"github.com/pluralsh/console/go/polly/containers"
+	"github.com/pluralsh/plural/go/datastore/internal/client/postgres"
+	"github.com/pluralsh/plural/go/datastore/internal/utils"
+	"github.com/pluralsh/plural/go/polly/containers"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/meta"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -17,7 +17,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
 
-	"github.com/pluralsh/console/go/datastore/api/v1alpha1"
+	"github.com/pluralsh/plural/go/datastore/api/v1alpha1"
 	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"

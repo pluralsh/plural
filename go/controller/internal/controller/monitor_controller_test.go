@@ -17,11 +17,11 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	gqlclient "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/controller/api/v1alpha1"
-	"github.com/pluralsh/console/go/controller/internal/controller"
-	common "github.com/pluralsh/console/go/controller/internal/test/common"
-	"github.com/pluralsh/console/go/controller/internal/test/mocks"
+	gqlclient "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/controller/api/v1alpha1"
+	"github.com/pluralsh/plural/go/controller/internal/controller"
+	common "github.com/pluralsh/plural/go/controller/internal/test/common"
+	"github.com/pluralsh/plural/go/controller/internal/test/mocks"
 )
 
 var _ = Describe("Monitor Controller", Ordered, func() {

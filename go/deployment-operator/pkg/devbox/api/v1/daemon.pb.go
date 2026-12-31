@@ -1847,7 +1847,7 @@ const file_devbox_v1_daemon_proto_rawDesc = "" +
 	"GetBrowser\x12\x1c.devbox.v1.GetBrowserRequest\x1a\x16.devbox.v1.BrowserInfo\x12V\n" +
 	"\tSetLeases\x12#.devbox.v1.SetInstanceLeasesRequest\x1a$.devbox.v1.SetInstanceLeasesResponse\x12D\n" +
 	"\fGetIdleState\x12\x1e.devbox.v1.GetIdleStateRequest\x1a\x14.devbox.v1.IdleState\x12U\n" +
-	"\x0ePushCredential\x12 .devbox.v1.PushCredentialRequest\x1a!.devbox.v1.PushCredentialResponseBOZMgithub.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1;devboxv1b\x06proto3"
+	"\x0ePushCredential\x12 .devbox.v1.PushCredentialRequest\x1a!.devbox.v1.PushCredentialResponseBNZLgithub.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1;devboxv1b\x06proto3"
 
 var (
 	file_devbox_v1_daemon_proto_rawDescOnce sync.Once

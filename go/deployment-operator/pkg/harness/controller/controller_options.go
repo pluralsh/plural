@@ -1,11 +1,11 @@
 package controller
 
 import (
-	"github.com/pluralsh/console/go/deployment-operator/internal/helpers"
-	console "github.com/pluralsh/console/go/deployment-operator/pkg/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/exec"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/sink"
-	stackrunv1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/stackrun/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/helpers"
+	console "github.com/pluralsh/plural/go/deployment-operator/pkg/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/exec"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/sink"
+	stackrunv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/stackrun/v1"
 )
 
 func WithStackRun(id string) Option {

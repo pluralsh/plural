@@ -1,10 +1,10 @@
-module github.com/pluralsh/console/go/kubernetes-agent
+module github.com/pluralsh/plural/go/kubernetes-agent
 
 go 1.27.2
 
 replace (
-	github.com/pluralsh/console/go/client => ../../client
-	github.com/pluralsh/console/go/polly => ../../polly
+	github.com/pluralsh/plural/go/client => ../../client
+	github.com/pluralsh/plural/go/polly => ../../polly
 )
 
 require (
@@ -19,8 +19,8 @@ require (
 	github.com/gqlgo/gqlgenc v0.38.2
 	github.com/grpc-ecosystem/go-grpc-middleware/providers/prometheus v1.1.0
 	github.com/grpc-ecosystem/go-grpc-middleware/v2 v2.3.3
-	github.com/pluralsh/console/go/client v1.56.0
-	github.com/pluralsh/console/go/polly v0.0.0-00010101000000-000000000000
+	github.com/pluralsh/plural/go/client v1.56.0
+	github.com/pluralsh/plural/go/polly v0.0.0-00010101000000-000000000000
 	github.com/prometheus/client_golang v1.23.2
 	github.com/redis/rueidis v1.0.68
 	github.com/redis/rueidis/mock v1.0.68

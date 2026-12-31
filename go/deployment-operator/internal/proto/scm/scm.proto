@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package babysit;
 
-option go_package = "github.com/pluralsh/console/go/deployment-operator/internal/proto/scm";
+option go_package = "github.com/pluralsh/plural/go/deployment-operator/internal/proto/scm";
 
 service ScmService {
   rpc GetPRDetails(GetPRDetailsRequest) returns (GetPRDetailsResponse);

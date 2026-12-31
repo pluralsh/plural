@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/pluralsh/console/go/controller/api/v1alpha1"
-	"github.com/pluralsh/console/go/controller/internal/test/mocks"
+	"github.com/pluralsh/plural/go/controller/api/v1alpha1"
+	"github.com/pluralsh/plural/go/controller/internal/test/mocks"
 )
 
 func TestIgnoreClustersPreservesExplicitEmptyList(t *testing.T) {

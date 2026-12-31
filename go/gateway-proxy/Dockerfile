@@ -13,7 +13,7 @@ FROM dhi.io/static:20250419-debian13
 
 LABEL org.opencontainers.image.authors="Plural Labs, Inc." \
       org.opencontainers.image.url="https://www.plural.sh" \
-      org.opencontainers.image.source="https://github.com/pluralsh/console/tree/master/go/gateway-proxy" \
+      org.opencontainers.image.source="https://github.com/pluralsh/plural/tree/master/go/gateway-proxy" \
       org.opencontainers.image.vendor="Plural" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.title="gateway-proxy" \

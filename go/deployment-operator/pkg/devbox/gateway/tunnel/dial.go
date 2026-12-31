@@ -19,7 +19,7 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/keepalive"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/utf8safe"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/utf8safe"
 )
 
 const (

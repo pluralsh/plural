@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/fakeacp"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/fakeacp"
 )
 
 // TestMain doubles as the fake ACP agent (daemon/fakeacp) when the manager re-executes this binary.

@@ -11,9 +11,9 @@ import (
 	"golang.org/x/oauth2/google"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/ai-proxy/api"
-	"github.com/pluralsh/console/go/ai-proxy/api/openai"
-	"github.com/pluralsh/console/go/ai-proxy/api/vertex"
+	"github.com/pluralsh/plural/go/ai-proxy/api"
+	"github.com/pluralsh/plural/go/ai-proxy/api/openai"
+	"github.com/pluralsh/plural/go/ai-proxy/api/vertex"
 )
 
 const (

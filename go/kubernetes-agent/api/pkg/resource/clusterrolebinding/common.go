@@ -15,7 +15,7 @@
 package clusterrolebinding
 
 import (
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/dataselect"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/dataselect"
 )
 
 // The code below allows to perform complex data section on []ClusterRoleBinding

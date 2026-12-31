@@ -15,7 +15,7 @@ Global settings that affect the entire fleet (including default agent Helm value
 
 ## API reference
 
-Agent-scoped CRDs are documented in the {% doclink to="overview_agent_api_reference" %}Agent API Reference{% /doclink %}. Go types live in the [deployment-operator API](https://github.com/pluralsh/console/tree/master/go/deployment-operator/api/v1alpha1).
+Agent-scoped CRDs are documented in the {% doclink to="overview_agent_api_reference" %}Agent API Reference{% /doclink %}. Go types live in the [deployment-operator API](https://github.com/pluralsh/plural/tree/master/go/deployment-operator/api/v1alpha1).
 
 ## Full working example
 

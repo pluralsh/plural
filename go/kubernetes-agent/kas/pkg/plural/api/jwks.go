@@ -13,7 +13,7 @@ import (
 
 	"google.golang.org/grpc"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/plural/consolepb"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/plural/consolepb"
 )
 
 const (

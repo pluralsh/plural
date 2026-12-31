@@ -9,10 +9,10 @@ import (
 	"github.com/go-chi/chi/v5"
 	bifrostcore "github.com/maximhq/bifrost/core"
 	"github.com/maximhq/bifrost/core/schemas"
-	"github.com/pluralsh/console/go/nexus/internal/console"
-	"github.com/pluralsh/console/go/nexus/internal/log"
-	"github.com/pluralsh/console/go/nexus/internal/tokenexchange"
-	"github.com/pluralsh/console/go/nexus/internal/usage"
+	"github.com/pluralsh/plural/go/nexus/internal/console"
+	"github.com/pluralsh/plural/go/nexus/internal/log"
+	"github.com/pluralsh/plural/go/nexus/internal/tokenexchange"
+	"github.com/pluralsh/plural/go/nexus/internal/usage"
 	"go.uber.org/zap"
 )
 

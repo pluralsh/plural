@@ -11,7 +11,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/egress/credproviderv1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/egress/credproviderv1"
 )
 
 // secretRef is a parsed ate-secret://plural.sh/instances/<id>/<kind>[/<host>] URI.

@@ -7,8 +7,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/pluralsh/console/go/polly/luautils"
 	monty "github.com/pluralsh/gomonty"
+	"github.com/pluralsh/plural/go/polly/luautils"
 )
 
 // valueToGo converts a sandbox value into plain Go data (maps, slices, and

@@ -6,11 +6,11 @@ import (
 	grpc_auth "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/auth"
 	"go.uber.org/zap"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/api"
-	fake "github.com/pluralsh/console/go/kubernetes-agent/pkg/fake/api"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/gitlab"
-	modserver2 "github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modserver"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/cache"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/api"
+	fake "github.com/pluralsh/plural/go/kubernetes-agent/pkg/fake/api"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/gitlab"
+	modserver2 "github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modserver"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/cache"
 )
 
 type ServerAgentRpcApi struct {

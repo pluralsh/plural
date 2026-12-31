@@ -16,7 +16,7 @@ syntax = "proto3";
 //   * ListCommands on a suspended instance is answered by console from its index, never forwarded.
 package devbox.v1;
 
-option go_package = "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1;devboxv1";
+option go_package = "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1;devboxv1";
 
 import "google/protobuf/timestamp.proto";
 import "devbox/v1/common.proto";

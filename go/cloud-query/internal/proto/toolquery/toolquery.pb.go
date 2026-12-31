@@ -7,7 +7,7 @@
 package toolquery
 
 import (
-	cloudquery "github.com/pluralsh/console/go/cloud-query/internal/proto/cloudquery"
+	cloudquery "github.com/pluralsh/plural/go/cloud-query/internal/proto/cloudquery"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -4244,7 +4244,7 @@ const file_toolquery_proto_rawDesc = "" +
 	"\x06Traces\x12\x1b.toolquery.TracesQueryInput\x1a\x1c.toolquery.TracesQueryOutput\"\x00\x12J\n" +
 	"\vTraceFacets\x12\x1b.toolquery.TraceFacetsInput\x1a\x1c.toolquery.TraceFacetsOutput\"\x00\x12M\n" +
 	"\fInvokeLambda\x12\x1c.toolquery.InvokeLambdaInput\x1a\x1d.toolquery.InvokeLambdaOutput\"\x00\x12;\n" +
-	"\x06RunLua\x12\x16.toolquery.RunLuaInput\x1a\x17.toolquery.RunLuaOutput\"\x00BEZCgithub.com/pluralsh/console/go/cloud-query/internal/proto/toolqueryb\x06proto3"
+	"\x06RunLua\x12\x16.toolquery.RunLuaInput\x1a\x17.toolquery.RunLuaOutput\"\x00BDZBgithub.com/pluralsh/plural/go/cloud-query/internal/proto/toolqueryb\x06proto3"
 
 var (
 	file_toolquery_proto_rawDescOnce sync.Once

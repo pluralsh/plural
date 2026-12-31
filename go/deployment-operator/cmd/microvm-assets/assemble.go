@@ -17,7 +17,7 @@ import (
 	"strings"
 
 	"github.com/klauspost/compress/zstd"
-	"github.com/pluralsh/console/go/polly/fs"
+	"github.com/pluralsh/plural/go/polly/fs"
 	"k8s.io/klog/v2"
 )
 

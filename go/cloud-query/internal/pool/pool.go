@@ -10,11 +10,11 @@ import (
 	cmap "github.com/orcaman/concurrent-map/v2"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/cloud-query/cmd/args"
-	"github.com/pluralsh/console/go/cloud-query/internal/common"
-	"github.com/pluralsh/console/go/cloud-query/internal/config"
-	"github.com/pluralsh/console/go/cloud-query/internal/connection"
-	"github.com/pluralsh/console/go/cloud-query/internal/log"
+	"github.com/pluralsh/plural/go/cloud-query/cmd/args"
+	"github.com/pluralsh/plural/go/cloud-query/internal/common"
+	"github.com/pluralsh/plural/go/cloud-query/internal/config"
+	"github.com/pluralsh/plural/go/cloud-query/internal/connection"
+	"github.com/pluralsh/plural/go/cloud-query/internal/log"
 )
 
 type ConnectionPool struct {

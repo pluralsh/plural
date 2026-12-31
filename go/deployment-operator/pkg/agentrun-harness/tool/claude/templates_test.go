@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/mcp"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/mcp"
 )
 
 type renderedSettings struct {

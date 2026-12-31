@@ -3,7 +3,7 @@ package server
 import (
 	"context"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/agent_tracker"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/agent_tracker"
 )
 
 type module struct{}

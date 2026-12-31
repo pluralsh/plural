@@ -3,7 +3,7 @@ package helpers
 import (
 	"net/http"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/federation"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/federation"
 )
 
 type AuthorizationTokenTransport struct {

@@ -99,7 +99,7 @@ After the init container copies that tree, the harness sees:
   "version": 1,
   "repositories": [
     {
-      "url": "https://github.com/pluralsh/console.git",
+      "url": "https://github.com/pluralsh/plural.git",
       "path": "console",
       "defaultBranch": "master"
     }
@@ -223,7 +223,7 @@ RUN mix deps.get && MIX_ENV=test mix compile \
 
 ## Console image
 
-The in-tree [`repository-prebake/console`](https://github.com/pluralsh/console/tree/master/repository-prebake/console) Dockerfile extends the published base: `COPY` this checkout to `/data/console`, `RUN prebake` (Console plus `plural-cli`, `plural`, and authed `plrl-up-demos` extra context), then runs the ordered repository/language scripts in `console/precompile/`, including Plural's Elixir and JavaScript dependency trees. CI builds it as `docker.io/pluralsh/console-repos`. Pass `GIT_ACCESS_TOKEN` as a BuildKit secret so `prebake` can clone the private repo.
+The in-tree [`repository-prebake/console`](https://github.com/pluralsh/plural/tree/master/repository-prebake/console) Dockerfile extends the published base: `COPY` this checkout to `/data/console`, `RUN prebake` (Plural plus `plural-cli` and authed `plrl-up-demos` extra context), then runs the ordered repository/language scripts in `console/precompile/`. CI builds it as `docker.io/pluralsh/console-repos`. Pass `GIT_ACCESS_TOKEN` as a BuildKit secret so `prebake` can clone the private repo.
 
 Locally, from the Console repository root, build the base image first:
 

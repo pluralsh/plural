@@ -6,13 +6,13 @@ import (
 	"net"
 	"os"
 
-	"github.com/pluralsh/console/go/observability-proxy/internal/logging"
+	"github.com/pluralsh/plural/go/observability-proxy/internal/logging"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"k8s.io/klog/v2"
 
-	pb "github.com/pluralsh/console/go/observability-proxy/internal/proto"
+	pb "github.com/pluralsh/plural/go/observability-proxy/internal/proto"
 )
 
 type server struct {

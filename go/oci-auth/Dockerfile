@@ -18,7 +18,7 @@ COPY oci-auth/main.go ./
 # was called. For example, if we call make docker-build in a local env which has the Apple Silicon M1 SO
 # the docker BUILDPLATFORM arg will be linux/arm64 when for Apple x86 it will be linux/amd64. Therefore,
 # by leaving it empty we can ensure that the container and binary shipped on it will have the same platform.
-RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -ldflags '-s -w -X github.com/pluralsh/console/go/oci-auth/internal/environment.Version=${VERSION} -X github.com/pluralsh/console/go/oci-auth/internal/environment.Commit=${GIT_COMMIT}' -a -o oci-auth .
+RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -ldflags '-s -w -X github.com/pluralsh/plural/go/oci-auth/internal/environment.Version=${VERSION} -X github.com/pluralsh/plural/go/oci-auth/internal/environment.Commit=${GIT_COMMIT}' -a -o oci-auth .
 
 # Use distroless as minimal base image to package the oci-auth binary
 # Refer to https://github.com/GoogleContainerTools/distroless for more details

@@ -8,7 +8,7 @@ import (
 	bifrostcore "github.com/maximhq/bifrost/core"
 	"github.com/maximhq/bifrost/core/providers/gemini"
 	"github.com/maximhq/bifrost/core/schemas"
-	"github.com/pluralsh/console/go/nexus/internal/log"
+	"github.com/pluralsh/plural/go/nexus/internal/log"
 	"go.uber.org/zap"
 )
 

@@ -162,7 +162,7 @@ Some runner fields use Substrate preview features. The chart turns on the gates 
 
 To add gates of your own, list them in the chart's `previewGates`. Gate names must match exactly: Substrate doesn't start with a gate it doesn't know. With `GoldenEgressPolicy` off (an older chart, say), a runner that sets any of its fields gets no new revision: its `TemplateReady` condition reports `actor_template.golden_egress_policy: Forbidden`, and instances keep using the previous revision.
 
-See the chart's [values.yaml](https://github.com/pluralsh/console/blob/master/charts/agent-substrate/values.yaml) for every setting.
+See the chart's [values.yaml](https://github.com/pluralsh/plural/blob/master/charts/agent-substrate/values.yaml) for every setting.
 
 ## Next step
 

@@ -1,7 +1,7 @@
 package v1
 
 import (
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 )
 
 // Prepare implements [Tool] interface.

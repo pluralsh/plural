@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/pluralsh/console/go/cloud-query/internal/config"
-	"github.com/pluralsh/console/go/cloud-query/internal/proto/cloudquery"
-	"github.com/pluralsh/console/go/cloud-query/internal/tools"
+	"github.com/pluralsh/plural/go/cloud-query/internal/config"
+	"github.com/pluralsh/plural/go/cloud-query/internal/proto/cloudquery"
+	"github.com/pluralsh/plural/go/cloud-query/internal/tools"
 )
 
 type InvocationInput struct {

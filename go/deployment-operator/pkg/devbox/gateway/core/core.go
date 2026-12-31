@@ -18,11 +18,11 @@ import (
 	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/pluralsh/console/go/deployment-operator/api/v1alpha1"
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/actors"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/egress"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/homes"
+	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/actors"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/egress"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/homes"
 )
 
 // Router reaches daemons through atenet-router (see package router).
@@ -41,12 +41,6 @@ type Egress interface {
 type CredentialService interface {
 	VerifyActorJWT(ctx context.Context, raw string) (*egress.Caller, error)
 	InstanceCredential(ctx context.Context, instanceID string, sel *devboxv1.CredentialSelector) (*devboxv1.InstanceCredential, error)
-}
-
-// Seeds saves the JuiceFS homes of snapshotted instances (homedriver.Client).
-type Seeds interface {
-	SaveSeed(ctx context.Context, seedID, volumeID string) error
-	DeleteSeed(ctx context.Context, seedID string) error
 }
 
 // Config tunes the core. Zero values take the defaults below.
@@ -152,8 +146,6 @@ type Deps struct {
 	Egress Egress
 	// Credentials is optional; SandboxCredentials needs it.
 	Credentials CredentialService
-	// Seeds is optional; without it snapshots of JuiceFS homes keep no copy of the home.
-	Seeds Seeds
 	// Homes are the drivers that seed external homes from their revision's golden home, by storage
 	// (homedriver.Client); instances of a runner whose storage has none can't start.
 	Homes map[v1alpha1.DevboxHomeStorage]homes.Driver
@@ -518,12 +510,6 @@ func ActorName(instanceID string) string {
 		n = strings.TrimRight(n[:63], "-")
 	}
 	return n
-}
-
-// SnapshotSeedID is the JuiceFS seed holding a snapshot's home. Seeds are global, so it carries the atespace, and
-// its "tag" segment keeps it apart from the operator's <atespace>.<template> golden seeds.
-func SnapshotSeedID(tag actors.Ref) string {
-	return tag.Atespace + ".tag." + tag.Name
 }
 
 // SnapshotTagName is the Substrate tag of a snapshot.

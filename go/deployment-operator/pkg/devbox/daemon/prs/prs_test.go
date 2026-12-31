@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
 )
 
 func git(t *testing.T, dir string, args ...string) string {

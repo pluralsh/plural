@@ -16,7 +16,7 @@ import (
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 
-	deploymentsv1alpha1 "github.com/pluralsh/console/go/controller/api/v1alpha1"
+	deploymentsv1alpha1 "github.com/pluralsh/plural/go/controller/api/v1alpha1"
 )
 
 var cfg *rest.Config

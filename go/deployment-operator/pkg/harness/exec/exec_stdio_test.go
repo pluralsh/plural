@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	stackv1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/stackrun/v1"
+	stackv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/stackrun/v1"
 	"github.com/stretchr/testify/require"
 )
 

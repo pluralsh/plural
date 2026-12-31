@@ -19,7 +19,7 @@ import (
 
 	"github.com/emicklei/go-restful/v3"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/errors"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/errors"
 )
 
 func handleDownload(response *restful.Response, result io.ReadCloser) {

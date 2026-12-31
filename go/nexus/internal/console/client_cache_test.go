@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	pb "github.com/pluralsh/console/go/nexus/internal/proto"
+	pb "github.com/pluralsh/plural/go/nexus/internal/proto"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 )

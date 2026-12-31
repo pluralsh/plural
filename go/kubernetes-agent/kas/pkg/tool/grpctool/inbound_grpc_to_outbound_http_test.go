@@ -20,13 +20,13 @@ import (
 	"google.golang.org/protobuf/testing/protocmp"
 	"google.golang.org/protobuf/types/known/anypb"
 
-	grpctool2 "github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/grpctool"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/httpz"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/prototool"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/testing/matcher"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/testing/mock_rpc"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/testing/mock_stdlib"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/testing/testhelpers"
+	grpctool2 "github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/grpctool"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/httpz"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/prototool"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/testing/matcher"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/testing/mock_rpc"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/testing/mock_stdlib"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/testing/testhelpers"
 )
 
 const (

@@ -18,9 +18,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/pluralsh/console/go/gateway-proxy/internal/app"
-	"github.com/pluralsh/console/go/gateway-proxy/internal/config"
-	"github.com/pluralsh/console/go/gateway-proxy/internal/fakegateway"
+	"github.com/pluralsh/plural/go/gateway-proxy/internal/app"
+	"github.com/pluralsh/plural/go/gateway-proxy/internal/config"
+	"github.com/pluralsh/plural/go/gateway-proxy/internal/fakegateway"
 )
 
 const (

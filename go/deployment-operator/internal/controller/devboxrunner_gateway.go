@@ -19,12 +19,12 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/api/v1alpha1"
-	"github.com/pluralsh/console/go/deployment-operator/internal/utils"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/common"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/substrate"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/federation"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/utils"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/common"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/substrate"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/federation"
 )
 
 const (
@@ -54,12 +54,8 @@ const (
 	gatewayServiceDNSMount   = "/run/servicedns.podcert.ate.dev"
 	gatewayServiceDNSCAMount = "/run/servicedns-ca.podcert.ate.dev"
 
-	// devboxJuiceFSService and devboxZeroFSService are the agent-substrate chart's CSI controllers of external
-	// homes, both on devboxHomeDriverPort; devboxBlockService is the block driver's, on devboxBlockDriverPort.
-	devboxJuiceFSService  = "devbox-juicefs"
-	devboxZeroFSService   = "devbox-zerofs"
+	// devboxBlockService is the agent-substrate chart's CSI controller of Block homes, on devboxBlockDriverPort.
 	devboxBlockService    = "devbox-block"
-	devboxHomeDriverPort  = 9820
 	devboxBlockDriverPort = 9830
 )
 
@@ -242,24 +238,13 @@ func (r *DevboxRunnerReconciler) gatewayEnv(ctx context.Context) ([]corev1.EnvVa
 		{Name: "DEVBOX_GATEWAY_HOST", Value: r.gatewayHost(devboxGatewayName)},
 		{Name: "DEVBOX_EGRESS_AUTHZ_HOST", Value: r.gatewayHost(devboxEgressAuthzName)},
 	}
-	// Only set once the agent-substrate chart installs the driver: with an address, the gateway seeds new homes
-	// through it, and with JuiceFS's, deleting any snapshot first deletes its JuiceFS seed, and fails while the
-	// controller is unreachable.
-	for _, driver := range []struct {
-		service, envVar string
-		port            int
-	}{
-		{devboxJuiceFSService, "DEVBOX_JUICEFS_ADDRESS", devboxHomeDriverPort},
-		{devboxZeroFSService, "DEVBOX_ZEROFS_ADDRESS", devboxHomeDriverPort},
-		{devboxBlockService, "DEVBOX_BLOCK_ADDRESS", devboxBlockDriverPort},
-	} {
-		err := r.Get(ctx, client.ObjectKey{Name: driver.service, Namespace: r.Config.SubstrateNamespace}, &corev1.Service{})
-		switch {
-		case err == nil:
-			env = append(env, corev1.EnvVar{Name: driver.envVar, Value: fmt.Sprintf("%s.%s.svc:%d", driver.service, r.Config.SubstrateNamespace, driver.port)})
-		case !apierrors.IsNotFound(err):
-			return nil, fmt.Errorf("checking for the %s controller: %w", driver.service, err)
-		}
+	// Only set once the agent-substrate chart installs the driver: with an address, the gateway seeds new homes through it.
+	err := r.Get(ctx, client.ObjectKey{Name: devboxBlockService, Namespace: r.Config.SubstrateNamespace}, &corev1.Service{})
+	switch {
+	case err == nil:
+		env = append(env, corev1.EnvVar{Name: "DEVBOX_BLOCK_ADDRESS", Value: fmt.Sprintf("%s.%s.svc:%d", devboxBlockService, r.Config.SubstrateNamespace, devboxBlockDriverPort)})
+	case !apierrors.IsNotFound(err):
+		return nil, fmt.Errorf("checking for the %s controller: %w", devboxBlockService, err)
 	}
 	return env, nil
 }

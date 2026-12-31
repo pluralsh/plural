@@ -15,11 +15,11 @@ import {
   hasSession,
   saveRefreshedToken,
   SESSION_CHANGED,
+  sessionVersion,
   setToken,
   wipeSession,
 } from './auth'
 import {
-  clearServiceAccountImpersonation,
   getImpersonatedEmail,
   stopServiceAccountImpersonation,
 } from './impersonation'
@@ -27,9 +27,11 @@ import { authlessClient } from './client'
 
 const RETURN_TO_KEY = 'plural-return-to'
 
-let refreshInFlight: Promise<string | undefined> | undefined
+type Refresh = { session: string | null; jwt: Promise<string | undefined> }
 
-const performTokenRefresh = async () => {
+let refreshInFlight: Refresh | undefined
+
+const performTokenRefresh = async (session: string | null) => {
   if (!hasSession()) return undefined
 
   const token = await currentRefreshToken()
@@ -46,6 +48,7 @@ const performTokenRefresh = async () => {
       throw err
     })
 
+  ensureSession(session)
   const jwt = data?.refresh?.jwt
   if (!jwt) return undefined
   await saveRefreshedToken(data.refresh?.refreshToken?.token, token)
@@ -70,11 +73,16 @@ const impersonate = async (email: string, jwt: string) => {
     if (!isGqlError(err)) throw err
   }
 
-  // no longer allowed, so return to the original user's own session
+  // no longer allowed, so return to the original user's own session. Whatever needed this jwt mustn't go on as them
   stopServiceAccountImpersonation()
   ;(window as Window).location.reload()
+  throw new Error(`No longer allowed to impersonate ${email}`)
+}
 
-  return jwt
+// throws if someone logged in or out, or changed who's impersonated, since `session`
+const ensureSession = (session: string | null) => {
+  if (sessionVersion() !== session)
+    throw new Error('The session changed while refreshing it')
 }
 
 const isGqlError = (err: unknown): err is ApolloError =>
@@ -88,19 +96,25 @@ const isSessionOver = (err: unknown) =>
 // Gets this window a new jwt, of the impersonated service account if there is one. There is none once the session is
 // over, and it throws if we couldn't tell.
 export const getRefreshedToken = () => {
-  if (!refreshInFlight) {
-    refreshInFlight = performTokenRefresh()
+  const session = sessionVersion()
+  if (refreshInFlight?.session === session) return refreshInFlight.jwt
+
+  const refresh: Refresh = {
+    session,
+    jwt: performTokenRefresh(session)
       .then((jwt) => {
+        ensureSession(session)
         if (jwt) setToken(jwt)
 
         return jwt
       })
       .finally(() => {
-        refreshInFlight = undefined
-      })
+        if (refreshInFlight === refresh) refreshInFlight = undefined
+      }),
   }
+  refreshInFlight = refresh
 
-  return refreshInFlight
+  return refresh.jwt
 }
 
 // Makes sure this window has a jwt if there's a session, as it starts out without one
@@ -110,12 +124,16 @@ export const restoreSession = async () => {
   if (!(await getRefreshedToken())) wipeSession()
 }
 
-// another window logged in, logged out or changed who it impersonates, so our jwt may be someone else's
+// Another window logged in, logged out or changed who it impersonates. Our caches and sockets are still the prior user's,
+// so start over.
 window.addEventListener('storage', ({ key }) => {
   // null is a cleared storage
   if (key !== SESSION_CHANGED && key !== null) return
+  // nobody was or is logged in here, eg on the login page
+  if (!fetchToken() && !hasSession()) return
+
   setToken(null)
-  restoreSession().catch(console.error)
+  ;(window as Window).location.reload()
 })
 
 export const onErrorHandler: ErrorHandler = ({
@@ -175,7 +193,6 @@ export function logoutWithReturnTo() {
   const returnPath = window.location.pathname + window.location.search
   if (returnPath) localStorage.setItem(RETURN_TO_KEY, returnPath)
 
-  clearServiceAccountImpersonation()
   wipeSession()
   ;(window as Window).location = '/login'
 }

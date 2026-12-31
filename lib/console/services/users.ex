@@ -332,26 +332,32 @@ defmodule Console.Services.Users do
   @spec authorize_refresh(binary) :: user_resp
   def authorize_refresh(token) when is_binary(token) do
     ip = Audits.client_ip()
-    with %RefreshToken{} = rt <- get_refresh_token(token),
-         true <- RefreshToken.reused_elsewhere?(rt, ip) do
-      Logger.warning("ending a session of user #{rt.user_id}: its refresh token was replaced for #{rt.replaced_ip}, then used from #{ip}")
-      RefreshToken.for_family(rt)
-      |> Repo.delete_all()
-      {:error, "could not fetch refresh token"}
-    else
-      _ -> replace_refresh_token(token, ip)
+    case replace_refresh_token(token, ip) do
+      {:error, {:reused, %RefreshToken{} = rt}} ->
+        Logger.warning("ending a session of user #{rt.user_id}: its refresh token was replaced for #{rt.replaced_ip}, then used from #{ip}")
+        with {:ok, _} <- delete_refresh_tokens(rt.user_id, RefreshToken.for_family(rt)),
+          do: {:error, "could not fetch refresh token"}
+      result -> result
     end
   end
   def authorize_refresh(_), do: {:error, "no refresh token provided"}
 
   defp replace_refresh_token(token, ip) do
     start_transaction()
+    |> add_operation(:lock, fn _ ->
+      case get_refresh_token(token) do
+        %RefreshToken{user_id: user_id} -> lock_sessions(user_id)
+        _ -> {:error, "could not fetch refresh token"}
+      end
+    end)
+    # read again, as it could have been replaced or deleted while waiting for the lock
     |> add_operation(:token, fn _ ->
-      case Repo.preload(get_refresh_token(token), [:user]) do
-        %RefreshToken{user: %User{}} = rt ->
-          if RefreshToken.expired?(rt),
-            do: {:error, "could not fetch refresh token"},
-            else: {:ok, rt}
+      with %RefreshToken{user: %User{}} = rt <- Repo.preload(get_refresh_token(token), [:user]),
+           {:reused, false} <- {:reused, RefreshToken.reused_elsewhere?(rt, ip) && rt},
+           false <- RefreshToken.expired?(rt) do
+        {:ok, rt}
+      else
+        {:reused, rt} -> {:error, {:reused, rt}}
         _ -> {:error, "could not fetch refresh token"}
       end
     end)
@@ -363,6 +369,22 @@ defmodule Console.Services.Users do
       |> Repo.update()
     end)
     |> execute(extract: :hydrated)
+  end
+
+  defp delete_refresh_tokens(user_id, query) do
+    start_transaction()
+    |> add_operation(:lock, fn _ -> lock_sessions(user_id) end)
+    |> add_operation(:delete, fn _ -> {:ok, Repo.delete_all(query)} end)
+    |> execute(extract: :delete)
+  end
+
+  # Held while replacing or deleting a user's refresh tokens, or a refresh that's underway could add a token to a session
+  # that's being ended
+  defp lock_sessions(user_id) do
+    User.for_ids([user_id])
+    |> User.with_lock()
+    |> Repo.one()
+    |> ok()
   end
 
   @doc """
@@ -878,9 +900,8 @@ defmodule Console.Services.Users do
   """
   @spec logout_user(User.t) :: user_resp
   def logout_user(%User{} = user) do
-    RefreshToken.for_user(user.id)
-    |> Repo.delete_all()
-    {:ok, user}
+    with {:ok, _} <- delete_refresh_tokens(user.id, RefreshToken.for_user(user.id)),
+      do: {:ok, user}
   end
 
   @doc """

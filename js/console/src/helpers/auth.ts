@@ -21,6 +21,9 @@ export const SESSION_CHANGED = 'session-changed'
 // how long the server still accepts a replaced refresh token (RefreshToken.replacement_expiry)
 const REPLACED_TOKEN_GRACE_MS = 2 * 60 * 60 * 1000
 
+// The service account being impersonated, see ./impersonation
+export const IMPERSONATION_KEY = 'impersonated-service-account'
+
 // where older frontends stored their jwts. TODO: remove once no window can still be running one
 const LEGACY_STORAGE_KEYS = [
   'auth-token-v3',
@@ -132,9 +135,13 @@ export function wipeSession() {
 
 function resetSession() {
   setToken(null)
+  localStorage.removeItem(IMPERSONATION_KEY)
   wipeReadableTokens()
   localStorage.removeItem(REFRESH_COOKIE_SINCE)
 }
+
+// identifies who this browser currently is, to tell whether that changed in the meantime
+export const sessionVersion = () => localStorage.getItem(SESSION_CHANGED)
 
 export function announceSessionChange() {
   localStorage.setItem(SESSION_CHANGED, `${Date.now()}-${Math.random()}`)

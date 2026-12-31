@@ -1,5 +1,4 @@
 import { fetchToken, wipeSession } from 'helpers/auth'
-import { clearServiceAccountImpersonation } from 'helpers/impersonation'
 import { jwtDecode } from 'jwt-decode'
 import {
   ComponentProps,
@@ -64,7 +63,6 @@ export function useCloudSetupUnfinished() {
 }
 
 function completeLogout() {
-  clearServiceAccountImpersonation()
   wipeSession()
   ;(window as Window).location = '/login'
 }

@@ -1,8 +1,7 @@
-import { announceSessionChange } from './auth'
+import { announceSessionChange, IMPERSONATION_KEY } from './auth'
 
 // Only who is impersonated is stored. The service account's jwt is minted with the original user's session, which stays
 // in place, whenever a window needs one (see `getRefreshedToken`).
-const IMPERSONATION_KEY = 'impersonated-service-account'
 
 type Impersonation = { email: string; originalUserLabel?: Nullable<string> }
 
@@ -37,10 +36,6 @@ export function startServiceAccountImpersonation(
 }
 
 export function stopServiceAccountImpersonation() {
-  clearServiceAccountImpersonation()
-  announceSessionChange()
-}
-
-export function clearServiceAccountImpersonation() {
   localStorage.removeItem(IMPERSONATION_KEY)
+  announceSessionChange()
 }

@@ -35,8 +35,13 @@ import {
   startServiceAccountImpersonation,
   stopServiceAccountImpersonation,
 } from './impersonation'
-import { getRefreshedToken, restoreSession } from './refreshToken'
+import {
+  getRefreshedToken,
+  onErrorHandler,
+  restoreSession,
+} from './refreshToken'
 
+const reloadPage = vi.fn()
 const storage = new Map<string, string>()
 const localStorageMock = {
   clear: () => storage.clear(),
@@ -65,6 +70,12 @@ describe('session', () => {
   beforeEach(() => {
     vi.useRealTimers()
     vi.stubGlobal('localStorage', localStorageMock)
+    vi.stubGlobal('location', {
+      pathname: '/',
+      search: '',
+      reload: reloadPage,
+    })
+    reloadPage.mockReset()
     storage.clear()
     cookies.clear()
     setToken(null)
@@ -212,30 +223,65 @@ describe('session', () => {
     expect(fetchToken()).toBe('jwt-2')
   })
 
-  it('returns to the original user once impersonation is refused', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
+  it('returns to the original user once impersonation is refused, without going on as them', async () => {
     startSession({ jwt: 'jwt', refreshToken: null })
     startServiceAccountImpersonation('sa@example.com')
-    reload()
     respond()
     mutate.mockRejectedValue(refuse('forbidden'))
 
-    await restoreSession()
+    // a request the service account made just before
+    const forward = vi.fn()
+    const error = await new Promise((resolve) =>
+      onErrorHandler({
+        graphQLErrors: [new GraphQLError('unauthenticated')],
+        operation: { operationName: 'DeleteService', setContext: vi.fn() },
+        forward,
+      } as any)?.subscribe({ error: resolve })
+    )
+    expect(error).toBeInstanceOf(Error)
+    expect(forward).not.toHaveBeenCalled()
     expect(isImpersonatingServiceAccount()).toBe(false)
-    expect(fetchToken()).toBe('jwt-2')
+    expect(hasSession()).toBe(true)
+    expect(reloadPage).toHaveBeenCalled()
   })
 
-  it('gets a new jwt when another window changes the session, and none when it logged out', async () => {
+  it('stops impersonating when a new session starts', () => {
     startSession({ jwt: 'jwt', refreshToken: null })
-    respond()
+    startServiceAccountImpersonation('sa@example.com')
+    startSession({ jwt: 'other-jwt', refreshToken: null })
 
-    window.dispatchEvent(new StorageEvent('storage', { key: SESSION_CHANGED }))
-    expect(fetchToken()).toBeUndefined()
-    await vi.waitFor(() => expect(fetchToken()).toBe('jwt-2'))
+    expect(isImpersonatingServiceAccount()).toBe(false)
+  })
 
-    storage.clear()
-    window.dispatchEvent(new StorageEvent('storage', { key: SESSION_CHANGED }))
-    await restoreSession()
+  it('discards a refresh of a session that was replaced in the meantime', async () => {
+    startSession({ jwt: 'user-a', refreshToken: null })
+    let answer: (value: unknown) => void = () => {}
+    query.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const outdated = getRefreshedToken()
+    await vi.waitFor(() => expect(query).toHaveBeenCalledOnce())
+
+    startSession({ jwt: 'user-b', refreshToken: null })
+    // it isn't joined by those of the new session either
+    respond(null, 'user-b-2')
+    await expect(getRefreshedToken()).resolves.toBe('user-b-2')
+
+    answer({ data: { refresh: { jwt: 'user-a-2', refreshToken: null } } })
+    await expect(outdated).rejects.toThrow('session changed')
+    expect(fetchToken()).toBe('user-b-2')
+  })
+
+  it('starts over when another window changes the session, unless nobody is logged in', () => {
+    const change = () =>
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: SESSION_CHANGED })
+      )
+
+    change()
+    expect(reloadPage).not.toHaveBeenCalled()
+
+    startSession({ jwt: 'jwt', refreshToken: null })
+    change()
+    expect(reloadPage).toHaveBeenCalledOnce()
     expect(fetchToken()).toBeUndefined()
   })
 })

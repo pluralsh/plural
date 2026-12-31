@@ -11,7 +11,7 @@ import {
   useMeQuery,
   useOidcConsentQuery,
 } from '../../generated/graphql'
-import { clearLocalStorage } from '../../helpers/localStorage.ts'
+import { wipeSession } from '../../helpers/auth'
 import { GqlError } from '../utils/Alert'
 import { FullPageLoadingIndicator } from '../utils/LoadingIndicator'
 import { PLURAL_MARK, PLURAL_MARK_WHITE } from './constants'
@@ -73,7 +73,7 @@ export function OAuthConsent() {
   })
 
   const logout = useCallback(() => {
-    clearLocalStorage()
+    wipeSession()
     navigate('/login')
   }, [navigate])
 

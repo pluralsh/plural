@@ -1,19 +1,27 @@
-import { FetchResult, Observable } from '@apollo/client'
-import { NetworkError } from '@apollo/client/errors'
+import { ApolloError, FetchResult, Observable } from '@apollo/client'
 import { ErrorHandler } from '@apollo/client/link/error'
-import { RefreshQuery } from 'generated/graphql'
-import { RefreshDocument } from 'generated/graphql-documents'
+import {
+  ImpersonateServiceAccountMutation,
+  RefreshQuery,
+} from 'generated/graphql'
+import {
+  ImpersonateServiceAccountDocument,
+  RefreshDocument,
+} from 'generated/graphql-documents'
 
 import {
   fetchRefreshToken,
+  fetchToken,
   hasRefreshCookie,
+  hasSession,
   saveRefreshedToken,
+  SESSION_CHANGED,
   setToken,
   wipeSession,
 } from './auth'
 import {
   clearServiceAccountImpersonation,
-  isImpersonatingServiceAccount,
+  getImpersonatedEmail,
   stopServiceAccountImpersonation,
 } from './impersonation'
 import { authlessClient } from './client'
@@ -22,37 +30,94 @@ const RETURN_TO_KEY = 'plural-return-to'
 
 let refreshInFlight: Promise<string | undefined> | undefined
 
-// the HttpOnly cookie stays the original user's while impersonating, so it can't renew that session
-const canRefresh = () =>
-  !!fetchRefreshToken() ||
-  (hasRefreshCookie() && !isImpersonatingServiceAccount())
-
 const performTokenRefresh = async () => {
-  if (!canRefresh()) return undefined
+  if (!hasSession()) return undefined
 
-  // a blank token has the server use its cookie
-  const refreshToken = hasRefreshCookie() ? '' : fetchRefreshToken()
-  const refreshResolverResponse = await authlessClient.query<RefreshQuery>({
-    query: RefreshDocument,
-    variables: { token: refreshToken },
-    fetchPolicy: 'no-cache',
-  })
+  const { data } = await authlessClient
+    .query<RefreshQuery>({
+      query: RefreshDocument,
+      // a blank token has the server use its cookie
+      variables: { token: hasRefreshCookie() ? '' : fetchRefreshToken() },
+      fetchPolicy: 'no-cache',
+      // outlives the page, or leaving it while the token is replaced would lose the new one
+      context: { fetchOptions: { keepalive: true } },
+    })
+    .catch((err) => {
+      if (isSessionOver(err)) return { data: undefined }
+      throw err
+    })
 
-  const user = refreshResolverResponse?.data?.refresh
-  if (user?.jwt) saveRefreshedToken(user.refreshToken?.token)
+  const jwt = data?.refresh?.jwt
+  if (!jwt) return undefined
+  saveRefreshedToken(data.refresh?.refreshToken?.token)
 
-  return user?.jwt ?? undefined
+  const email = getImpersonatedEmail()
+
+  return email ? impersonate(email, jwt) : jwt
 }
 
+const impersonate = async (email: string, jwt: string) => {
+  try {
+    const { data } =
+      await authlessClient.mutate<ImpersonateServiceAccountMutation>({
+        mutation: ImpersonateServiceAccountDocument,
+        variables: { email },
+        context: { headers: { authorization: `Bearer ${jwt}` } },
+        fetchPolicy: 'no-cache',
+      })
+    const impersonated = data?.impersonateServiceAccount?.jwt
+    if (impersonated) return impersonated
+  } catch (err) {
+    if (!isGqlError(err)) throw err
+  }
+
+  // no longer allowed, so return to the original user's own session
+  stopServiceAccountImpersonation()
+  ;(window as Window).location.reload()
+
+  return jwt
+}
+
+const isGqlError = (err: unknown): err is ApolloError =>
+  err instanceof ApolloError && err.graphQLErrors.length > 0
+
+// the server refusing the refresh token, any other error (eg its database being down) says nothing about the session
+const isSessionOver = (err: unknown) =>
+  isGqlError(err) &&
+  err.graphQLErrors.some((e) => e.message === 'could not fetch refresh token')
+
+// Gets this window a new jwt, of the impersonated service account if there is one. There is none once the session is
+// over, and it throws if we couldn't tell.
 export const getRefreshedToken = () => {
   if (!refreshInFlight) {
-    refreshInFlight = performTokenRefresh().finally(() => {
-      refreshInFlight = undefined
-    })
+    refreshInFlight = performTokenRefresh()
+      .then((jwt) => {
+        if (jwt) setToken(jwt)
+
+        return jwt
+      })
+      .finally(() => {
+        refreshInFlight = undefined
+      })
   }
 
   return refreshInFlight
 }
+
+// Makes sure this window has a jwt if there's a session, as it starts out without one
+export const restoreSession = async () => {
+  if (fetchToken() || !hasSession()) return
+
+  if (!(await getRefreshedToken())) wipeSession()
+}
+
+// another window logged in, logged out or changed who it impersonates, so our jwt may be someone else's
+window.addEventListener('storage', ({ key }) => {
+  // null is a cleared storage
+  if (key !== SESSION_CHANGED && key !== null) return
+  setToken(null)
+  restoreSession().catch(console.error)
+})
 
 export const onErrorHandler: ErrorHandler = ({
   graphQLErrors,
@@ -66,9 +131,8 @@ export const onErrorHandler: ErrorHandler = ({
       err.message === 'unauthenticated' || err.message === 'invalid_token'
   )
 
-  // Attempt to refresh jwt if we have a refresh token (or the server does) and the request is
-  // unauthenticated
-  if ((is401 || isUnauthenticated) && canRefresh()) {
+  // Attempt to refresh the jwt if there's a session and the request is unauthenticated
+  if ((is401 || isUnauthenticated) && hasSession()) {
     // Allow Refresh to fail without retrying
     if (operation.operationName === 'Refresh') {
       return
@@ -79,11 +143,7 @@ export const onErrorHandler: ErrorHandler = ({
         try {
           const jwt = await getRefreshedToken()
 
-          if (!jwt) {
-            logoutWithReturnTo()
-          } else {
-            setToken(jwt)
-          }
+          if (!jwt) logoutWithReturnTo()
 
           operation.setContext(({ headers = {} }) => ({
             headers: {
@@ -100,25 +160,11 @@ export const onErrorHandler: ErrorHandler = ({
 
           forward(operation).subscribe(subscriber)
         } catch (err) {
+          // we couldn't tell whether the session is over, so don't log out
           observer.error(err)
-          // Prevent logout if refresh endpoint is just unreachable
-          if (
-            (err as Nullable<{ networkError?: Nullable<NetworkError> }>)
-              ?.networkError?.message === 'Failed to fetch'
-          ) {
-            return
-          }
-          logoutWithReturnTo()
         }
       })()
     })
-  }
-
-  if ((is401 || isUnauthenticated) && isImpersonatingServiceAccount()) {
-    stopServiceAccountImpersonation()
-    ;(window as Window).location.reload()
-
-    return
   }
 
   if (is401) {

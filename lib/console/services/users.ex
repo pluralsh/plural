@@ -345,6 +345,21 @@ defmodule Console.Services.Users do
   end
   def authorize_refresh(_), do: {:error, "no refresh token provided"}
 
+  @doc """
+  Like `authorize_refresh/1`, but keeps using the token while it's fresh, so the user then comes back without a new one.
+  Browsers do this on every page load, which shouldn't each create a token.
+  """
+  @spec renew_session(binary) :: user_resp
+  def renew_session(token) when is_binary(token) do
+    with %RefreshToken{} = rt <- get_refresh_token(token),
+         true <- RefreshToken.fresh?(rt),
+         %RefreshToken{user: %User{} = user} <- Repo.preload(rt, [:user]) do
+      {:ok, user}
+    else
+      _ -> authorize_refresh(token)
+    end
+  end
+
   def create_service_account(attrs) do
     %User{service_account: true}
     |> User.changeset(attrs)

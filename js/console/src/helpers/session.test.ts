@@ -1,0 +1,225 @@
+import { ApolloError } from '@apollo/client'
+import { GraphQLError } from 'graphql'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+// The session's tokens, with only the network and the browser's cookies faked
+const { cookies, query, mutate } = vi.hoisted(() => ({
+  cookies: new Map<string, string>(),
+  query: vi.fn(),
+  mutate: vi.fn(),
+}))
+
+vi.mock('js-cookie', () => ({
+  default: {
+    get: (key: string) => cookies.get(key),
+    set: (key: string, value: string) => cookies.set(key, value),
+    remove: (key: string) => cookies.delete(key),
+  },
+}))
+vi.mock('./client', () => ({ authlessClient: { query, mutate } }))
+
+import {
+  fetchRefreshToken,
+  fetchToken,
+  hasRefreshCookie,
+  hasSession,
+  REFRESH_TOKEN,
+  SESSION_CHANGED,
+  setToken,
+  startSession,
+  wipeSession,
+} from './auth'
+import {
+  getOriginalUserLabel,
+  isImpersonatingServiceAccount,
+  startServiceAccountImpersonation,
+  stopServiceAccountImpersonation,
+} from './impersonation'
+import { getRefreshedToken, restoreSession } from './refreshToken'
+
+const storage = new Map<string, string>()
+const localStorageMock = {
+  clear: () => storage.clear(),
+  getItem: (key: string) => storage.get(key) ?? null,
+  key: (index: number) => Array.from(storage.keys())[index] ?? null,
+  get length() {
+    return storage.size
+  },
+  removeItem: (key: string) => storage.delete(key),
+  setItem: (key: string, value: string) => storage.set(key, value),
+} as Storage
+
+const HOUR = 60 * 60 * 1000
+
+const respond = (token: string | null = null, jwt = 'jwt-2') =>
+  query.mockResolvedValue({
+    data: { refresh: { jwt, refreshToken: token ? { token } : null } },
+  })
+const refuse = (message: string) =>
+  new ApolloError({ graphQLErrors: [new GraphQLError(message)] })
+const sentToken = () => query.mock.lastCall?.[0].variables.token
+// a page load starts without a jwt
+const reload = () => setToken(null)
+
+describe('session', () => {
+  beforeEach(() => {
+    vi.useRealTimers()
+    vi.stubGlobal('localStorage', localStorageMock)
+    storage.clear()
+    cookies.clear()
+    setToken(null)
+    query.mockReset()
+    mutate.mockReset()
+  })
+
+  it('stores neither token, and restores the session on load', async () => {
+    startSession({ jwt: 'secret-jwt', refreshToken: null })
+    expect(fetchToken()).toBe('secret-jwt')
+    expect([...storage.values()].join()).not.toContain('secret-jwt')
+    expect(cookies.size).toBe(0)
+
+    reload()
+    respond()
+    await restoreSession()
+    expect(sentToken()).toBe('')
+    expect(fetchToken()).toBe('jwt-2')
+
+    await restoreSession()
+    expect(query).toHaveBeenCalledOnce()
+  })
+
+  it('shares one refresh between concurrent callers', async () => {
+    startSession({ jwt: 'jwt', refreshToken: null })
+    respond()
+
+    await expect(
+      Promise.all([getRefreshedToken(), getRefreshedToken()])
+    ).resolves.toEqual(['jwt-2', 'jwt-2'])
+    expect(query).toHaveBeenCalledOnce()
+
+    await getRefreshedToken()
+    expect(query).toHaveBeenCalledTimes(2)
+  })
+
+  it('asks nothing of the server without a session', async () => {
+    await restoreSession()
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it('ends a session the server refuses, but not when it only fails', async () => {
+    startSession({ jwt: 'jwt', refreshToken: null })
+    reload()
+
+    for (const err of [
+      new ApolloError({ networkError: new Error('Failed to fetch') }),
+      refuse('unknown error (check the logs for more details)'),
+    ]) {
+      query.mockRejectedValue(err)
+      await expect(restoreSession()).rejects.toBe(err)
+      expect(hasSession()).toBe(true)
+    }
+
+    query.mockRejectedValue(refuse('could not fetch refresh token'))
+    await restoreSession()
+    expect(hasSession()).toBe(false)
+    expect(fetchToken()).toBeUndefined()
+  })
+
+  it('keeps using a returned token with a server that has no cookie support', async () => {
+    startSession({ jwt: 'jwt', refreshToken: { token: 'refresh-1' } })
+    expect(hasRefreshCookie()).toBe(false)
+
+    respond('refresh-2')
+    await getRefreshedToken()
+    expect(sentToken()).toBe('refresh-1')
+    expect(fetchRefreshToken()).toBe('refresh-2')
+    expect(hasRefreshCookie()).toBe(false)
+  })
+
+  it('moves an existing session over, leaving its tokens to older windows for their grace period', async () => {
+    vi.useFakeTimers()
+    cookies.set(REFRESH_TOKEN, 'refresh-1')
+    storage.set('auth-token-v3', 'encrypted')
+    respond()
+
+    await getRefreshedToken()
+    expect(sentToken()).toBe('refresh-1')
+    expect(hasRefreshCookie()).toBe(true)
+
+    vi.advanceTimersByTime(HOUR)
+    await getRefreshedToken()
+    expect(sentToken()).toBe('')
+    expect(fetchRefreshToken()).toBe('refresh-1')
+
+    vi.advanceTimersByTime(HOUR + 1)
+    await getRefreshedToken()
+    expect(fetchRefreshToken()).toBeUndefined()
+    expect(storage.has('auth-token-v3')).toBe(false)
+    expect(hasRefreshCookie()).toBe(true)
+  })
+
+  it('drops the tokens of the previous session when a new one starts', () => {
+    cookies.set(REFRESH_TOKEN, 'refresh-1')
+    startSession({ jwt: 'jwt', refreshToken: null })
+    expect(fetchRefreshToken()).toBeUndefined()
+  })
+
+  it("doesn't log back in with the server's cookie after a logout", async () => {
+    startSession({ jwt: 'jwt', refreshToken: null })
+    wipeSession()
+
+    await restoreSession()
+    expect(fetchToken()).toBeUndefined()
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it('gets a jwt for the impersonated service account until impersonation stops', async () => {
+    startSession({ jwt: 'jwt', refreshToken: null })
+    respond()
+    mutate.mockResolvedValue({
+      data: { impersonateServiceAccount: { jwt: 'service-account-jwt' } },
+    })
+
+    startServiceAccountImpersonation('sa@example.com', 'user@example.com')
+    reload()
+    await restoreSession()
+    expect(fetchToken()).toBe('service-account-jwt')
+    expect(getOriginalUserLabel()).toBe('user@example.com')
+    expect(mutate.mock.lastCall?.[0]).toMatchObject({
+      variables: { email: 'sa@example.com' },
+      context: { headers: { authorization: 'Bearer jwt-2' } },
+    })
+
+    stopServiceAccountImpersonation()
+    reload()
+    await restoreSession()
+    expect(fetchToken()).toBe('jwt-2')
+  })
+
+  it('returns to the original user once impersonation is refused', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    startSession({ jwt: 'jwt', refreshToken: null })
+    startServiceAccountImpersonation('sa@example.com')
+    reload()
+    respond()
+    mutate.mockRejectedValue(refuse('forbidden'))
+
+    await restoreSession()
+    expect(isImpersonatingServiceAccount()).toBe(false)
+    expect(fetchToken()).toBe('jwt-2')
+  })
+
+  it('gets a new jwt when another window changes the session, and none when it logged out', async () => {
+    startSession({ jwt: 'jwt', refreshToken: null })
+    respond()
+
+    window.dispatchEvent(new StorageEvent('storage', { key: SESSION_CHANGED }))
+    expect(fetchToken()).toBeUndefined()
+    await vi.waitFor(() => expect(fetchToken()).toBe('jwt-2'))
+
+    storage.clear()
+    window.dispatchEvent(new StorageEvent('storage', { key: SESSION_CHANGED }))
+    await restoreSession()
+    expect(fetchToken()).toBeUndefined()
+  })
+})

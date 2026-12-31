@@ -26,7 +26,7 @@ import fragments from '../generated/fragments.json'
 import { fetchToken, REFRESH_COOKIE_HEADERS } from './auth'
 import { sudoHeaders } from './sudo'
 
-import { onErrorHandler } from './refreshToken'
+import { onErrorHandler, restoreSession } from './refreshToken'
 import { shouldRetryRequest } from './retryPolicy'
 
 import customFetch from './uploadLink'
@@ -170,7 +170,8 @@ export function buildClient(
     headers: REFRESH_COOKIE_HEADERS,
   })
 
-  const authLink = setContext(({ operationName }, { headers }) => {
+  const authLink = setContext(async ({ operationName }, { headers }) => {
+    await restoreSession()
     const authorization = currentAuthorization()
     const authHeaders = authorization ? { authorization } : {}
 
@@ -202,7 +203,8 @@ export function buildClient(
     createClient({
       url: gqlwsUrl,
       lazy: true,
-      connectionParams: () => {
+      connectionParams: async () => {
+        await restoreSession().catch(console.error)
         const authorization = currentAuthorization()
         return authorization ? { token: authorization } : {}
       },

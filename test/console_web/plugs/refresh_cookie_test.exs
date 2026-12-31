@@ -18,6 +18,8 @@ defmodule ConsoleWeb.Plugs.RefreshCookieTest do
     }
   """
 
+  @link "mutation Link($key: String!) { loginLink(key: $key) { id refreshToken { token } } }"
+
   @logout "mutation { logout { id } }"
 
   setup do
@@ -61,7 +63,21 @@ defmodule ConsoleWeb.Plugs.RefreshCookieTest do
       refute resp.resp_body =~ token
     end
 
-    test "a blank token refreshes with the cookie and rotates it", %{conn: conn, user: user, token: token} do
+    test "page loads reuse the token in the cookie rather than each creating one", %{conn: conn, user: user, token: token} do
+      for _ <- 1..3 do
+        resp = conn |> opt_in() |> put_req_cookie(@cookie, token) |> gql(@refresh, %{token: ""})
+
+        assert %{"id" => id, "refreshToken" => nil, "jwt" => jwt} = data(resp, "refresh")
+        assert id == user.id
+        assert is_binary(jwt)
+        refute resp.resp_cookies[@cookie]
+      end
+
+      assert [%{expires_at: nil}] = tokens(user)
+    end
+
+    test "an older token is replaced", %{conn: conn, user: user, token: token} do
+      age(token, days: -2)
       resp = conn |> opt_in() |> put_req_cookie(@cookie, token) |> gql(@refresh, %{token: ""})
 
       assert %{"id" => id, "refreshToken" => nil, "jwt" => _} = data(resp, "refresh")
@@ -72,7 +88,8 @@ defmodule ConsoleWeb.Plugs.RefreshCookieTest do
       refute Users.get_refresh_token(rotated).expires_at
     end
 
-    test "windows racing with the same cookie can all refresh", %{conn: conn, token: token} do
+    test "windows racing to replace the same cookie can all refresh", %{conn: conn, token: token} do
+      age(token, days: -2)
       rotated = for _ <- 1..3 do
         resp = conn |> opt_in() |> put_req_cookie(@cookie, token) |> gql(@refresh, %{token: ""})
         assert %{"jwt" => _} = data(resp, "refresh")
@@ -113,19 +130,21 @@ defmodule ConsoleWeb.Plugs.RefreshCookieTest do
       assert %{max_age: 0} = resp.resp_cookies[@cookie]
     end
 
-    test "a login without a refresh token drops the cookie of whoever was logged in before", %{conn: conn, token: token} do
+    test "a login link replaces the cookie of whoever was logged in before", %{conn: conn, token: token} do
       link = Map.new(Console.conf(:login_link))
       user = insert(:user, email: link.email)
 
-      resp =
-        conn
-        |> opt_in()
-        |> put_req_cookie(@cookie, token)
-        |> gql("mutation Link($key: String!) { loginLink(key: $key) { id refreshToken { token } } }", %{key: link.key})
+      resp = conn |> opt_in() |> put_req_cookie(@cookie, token) |> gql(@link, %{key: link.key})
 
       assert %{"id" => id, "refreshToken" => nil} = data(resp, "loginLink")
       assert id == user.id
-      assert %{max_age: 0} = resp.resp_cookies[@cookie]
+      assert Users.get_refresh_token(resp.resp_cookies[@cookie].value).user_id == user.id
+    end
+
+    test "a login that comes without a refresh token drops a prior cookie", %{user: user, token: token} do
+      res = %Absinthe.Resolution{value: %{user | refresh_token: nil}, context: %{refresh_cookie: %{token: token}}}
+
+      assert %{context: %{refresh_cookie: %{write: :delete}}} = Console.Middleware.RefreshCookie.call(res, [])
     end
 
     test "other requests leave the cookie alone", %{conn: conn, user: user} do
@@ -134,6 +153,14 @@ defmodule ConsoleWeb.Plugs.RefreshCookieTest do
       assert data(resp, "me")["id"] == user.id
       refute resp.resp_cookies[@cookie]
     end
+  end
+
+  defp tokens(user), do: Console.Schema.RefreshToken.for_user(user.id) |> Console.Repo.all()
+
+  defp age(token, shift) do
+    Users.get_refresh_token(token)
+    |> Ecto.Changeset.change(inserted_at: Timex.shift(DateTime.utc_now(), shift))
+    |> Console.Repo.update!()
   end
 
   defp opt_in(conn), do: put_req_header(conn, RefreshCookie.header(), "true")

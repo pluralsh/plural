@@ -22,6 +22,11 @@ defmodule Console.Schema.RefreshToken do
   def expired?(%__MODULE__{expires_at: %DateTime{} = at}), do: Timex.before?(at, Timex.now())
   def expired?(_), do: false
 
+  @doc "Whether a token is new enough to keep using as is: not yet replaced, and with most of its lifetime left"
+  def fresh?(%__MODULE__{expires_at: nil, inserted_at: at}),
+    do: Timex.after?(at, Timex.shift(Timex.now(), seconds: -div(max_age(), 7)))
+  def fresh?(_), do: false
+
   def replacement_expiry(), do: Timex.now() |> Timex.shift(hours: 2)
 
   def retire(%__MODULE__{} = model) do

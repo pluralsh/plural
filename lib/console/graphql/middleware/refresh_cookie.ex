@@ -1,6 +1,6 @@
 defmodule Console.Middleware.RefreshCookie do
   @moduledoc """
-  Runs after a resolver that starts, renews or (with `:logout`) ends a session, and moves its refresh token from the
+  Runs after a resolver that starts, renews (`:refresh`) or (with `:logout`) ends a session, and moves its refresh token from the
   response into the `HttpOnly` cookie for clients that opted into it, see `ConsoleWeb.Plugs.RefreshCookie`.
   """
   @behaviour Absinthe.Middleware
@@ -11,6 +11,9 @@ defmodule Console.Middleware.RefreshCookie do
 
   def call(%{context: %{refresh_cookie: _}, value: %User{refresh_token: %RefreshToken{} = token} = user} = res, _),
     do: write(%{res | value: %{user | refresh_token: nil}}, {:set, TokenHash.reveal(token)})
+
+  # the token in the cookie is still good
+  def call(res, :refresh), do: res
 
   # a session without a refresh token must not be renewed with the cookie of whoever was logged in before
   def call(%{context: %{refresh_cookie: _}, value: %User{}} = res, _), do: write(res, :delete)

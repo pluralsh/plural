@@ -600,7 +600,7 @@ defmodule Console.GraphQl.Users do
       arg :token, non_null(:string), description: "the refresh token, blank to use the one in the refresh cookie (needs the x-plural-refresh-cookie header)"
 
       resolve &User.refresh/2
-      middleware RefreshCookie
+      middleware RefreshCookie, :refresh
     end
   end
 

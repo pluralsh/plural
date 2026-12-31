@@ -33,9 +33,13 @@ defmodule Console.GraphQl.Resolvers.User do
     |> Map.new()
     |> case do
       %{key: ^k, email: email} when is_binary(email) ->
-        Users.get_user_by_email(email)
-        |> ok()
-        |> with_jwt()
+        with %User{} = user <- Users.get_user_by_email(email),
+             # browsers only keep the jwt in memory, so without one a reload would end the session
+             {:ok, token} <- Users.create_refresh_token(user) do
+          with_jwt({:ok, %{user | refresh_token: token}})
+        else
+          _ -> {:error, "unauthorized"}
+        end
       _ -> {:error, "unauthorized"}
     end
   end
@@ -105,8 +109,10 @@ defmodule Console.GraphQl.Resolvers.User do
   def logout(_, %{context: %{current_user: user}}), do: Users.logout_user(user)
 
   # a blank token means the one in the session's cookie, only there for clients that opted into it
-  def refresh(%{token: ""}, %{context: %{refresh_cookie: %{token: token}}}) when is_binary(token) and token != "",
-    do: refresh(%{token: token}, %{})
+  def refresh(%{token: ""}, %{context: %{refresh_cookie: %{token: token}}}) when is_binary(token) and token != "" do
+    Users.renew_session(token)
+    |> with_jwt()
+  end
   def refresh(%{token: token}, _) do
     Users.authorize_refresh(token)
     |> with_jwt()

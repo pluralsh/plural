@@ -23,6 +23,7 @@ import {
 
 vi.mock('./auth', () => ({
   fetchToken: () => null,
+  hasSession: () => false,
   REFRESH_COOKIE_HEADERS: { 'x-plural-refresh-cookie': 'true' },
 }))
 

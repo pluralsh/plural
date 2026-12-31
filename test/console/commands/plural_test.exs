@@ -1,5 +1,6 @@
 defmodule Console.Commands.PluralTest do
   use ExUnit.Case, async: false
+  import ExUnit.CaptureIO
   alias Console.Commands.{Plural, Tee}
 
   test "templates don't run with the console's environment" do
@@ -14,7 +15,8 @@ defmodule Console.Commands.PluralTest do
       System.delete_env("TEMPLATE_TEST_SECRET")
     end)
 
-    {:ok, tee} = Plural.template("conf.yaml", bin, nil, [{"HTTPS_PROXY", "http://proxy"}])
+    # the tee echoes to stdout, which would print this environment in the ci logs
+    {{:ok, tee}, _} = with_io(fn -> Plural.template("conf.yaml", bin, nil, [{"HTTPS_PROXY", "http://proxy"}]) end)
     out = Tee.output(tee)
 
     refute out =~ "TEMPLATE_TEST_SECRET"

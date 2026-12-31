@@ -253,7 +253,7 @@ func main() {
 }
 ```
 
-The token is exchanged on first use and renewed at 80% of its lifetime. `SubjectTokenFile` reads the file again for each exchange, so it follows Kubernetes' own token rotation.
+The token is exchanged on first use, and renewed in the background at 80% of its lifetime. `SubjectTokenFile` reads the file again for each exchange, so it follows Kubernetes' own token rotation.
 
 For any other source, pass your own function. It's called for every exchange, so return a fresh token each time:
 
@@ -272,7 +272,7 @@ token, err := source.Token(ctx) // the current token, renewed if needed
 httpClient := source.HTTPClient() // adds the token to requests to Plural, and to no other host
 ```
 
-To trust a private CA, pass your own `http.Client` with `client.WithFederationHTTPClient`.
+To trust a private CA, pass your own `http.Client` with `client.WithFederationHTTPClient`. The console URL must use HTTPS, unless it's a loopback address. If you have to use plain HTTP, such as inside the cluster, `client.WithInsecureHTTP()` allows it.
 
 ## Terraform
 

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -21,6 +22,10 @@ const (
 	tokenExchangeMaxBytes = 1 << 20
 	// used when the expiry of the console's token can't be read
 	fallbackTokenLifetime = 10 * time.Minute
+	// how long to wait after a failed renewal before trying again, while the current token still works
+	renewalRetryDelay = 15 * time.Second
+	// a token this close to expiring is renewed before it's handed out, as it might not outlive the request it's for
+	minTokenLifetime = 30 * time.Second
 )
 
 // SubjectTokenFunc yields the OIDC token of the external identity to exchange. It is called again for every exchange, so it
@@ -40,9 +45,12 @@ func SubjectTokenFile(path string) SubjectTokenFunc {
 }
 
 // FederatedTokenSource exchanges an external OIDC token for a short lived console token through a FederatedCredential, and
-// renews it at 80% of its lifetime. It is safe for concurrent use.
+// renews it at 80% of its lifetime. It is safe for concurrent use: callers share a single exchange, and only wait for it when
+// there's no working token to use meanwhile.
 type FederatedTokenSource struct {
-	base    *url.URL
+	base     *url.URL
+	insecure bool
+
 	email   string
 	subject SubjectTokenFunc
 	client  *http.Client
@@ -52,6 +60,14 @@ type FederatedTokenSource struct {
 	token   string
 	renewAt time.Time
 	expires time.Time
+	pending *pendingExchange
+}
+
+// pendingExchange is an exchange in progress. Its result may only be read once done is closed.
+type pendingExchange struct {
+	done  chan struct{}
+	token string
+	err   error
 }
 
 // FederationOption configures a FederatedTokenSource.
@@ -63,8 +79,14 @@ func WithFederationHTTPClient(client *http.Client) FederationOption {
 	return func(s *FederatedTokenSource) { s.client = client }
 }
 
+// WithInsecureHTTP allows a plain http console URL, which sends tokens unencrypted. Only use it on a network you trust, eg for
+// the console's service within its own cluster. Loopback addresses don't need it.
+func WithInsecureHTTP() FederationOption {
+	return func(s *FederatedTokenSource) { s.insecure = true }
+}
+
 // NewFederatedTokenSource creates a source of tokens for the console user with `email`, given any of the console's URLs (the
-// bare host or its `/gql` endpoint). The user must have a FederatedCredential matching the tokens `subject` returns.
+// bare host or its `/gql` endpoint). It has to be https, unless it's a loopback address or WithInsecureHTTP is set. The user must have a FederatedCredential matching the tokens `subject` returns.
 func NewFederatedTokenSource(consoleURL, email string, subject SubjectTokenFunc, opts ...FederationOption) (*FederatedTokenSource, error) {
 	base, err := url.Parse(strings.TrimSuffix(strings.TrimSuffix(strings.TrimSuffix(consoleURL, "/"), "/gql"), "/"))
 	if err != nil {
@@ -84,7 +106,19 @@ func NewFederatedTokenSource(consoleURL, email string, subject SubjectTokenFunc,
 	for _, opt := range opts {
 		opt(s)
 	}
+
+	switch {
+	case base.Scheme == "https":
+	case base.Scheme == "http" && (s.insecure || isLoopback(base.Hostname())):
+	default:
+		return nil, fmt.Errorf("invalid console url %q: it must use https, or WithInsecureHTTP to send tokens unencrypted", consoleURL)
+	}
 	return s, nil
+}
+
+func isLoopback(host string) bool {
+	ip := net.ParseIP(host)
+	return host == "localhost" || (ip != nil && ip.IsLoopback())
 }
 
 // NewFederatedClient creates a ConsoleClient authenticated by a FederatedCredential, see NewFederatedTokenSource.
@@ -96,31 +130,63 @@ func NewFederatedClient(consoleURL, email string, subject SubjectTokenFunc, opts
 	return New(source.HTTPClient(), source.base.JoinPath("gql").String(), nil), nil
 }
 
-// Token returns the current console token, exchanging for a new one when it is due for renewal.
+// Token returns the current console token. One due for renewal is renewed in the background while it still works, so this only
+// waits for an exchange, until ctx ends, when there's no token to use.
 func (s *FederatedTokenSource) Token(ctx context.Context) (string, error) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	if s.token != "" && s.now().Before(s.renewAt) {
+	now := s.now()
+	if s.token != "" && now.Before(s.renewAt) {
+		defer s.mu.Unlock()
 		return s.token, nil
 	}
 
+	if s.pending == nil {
+		s.pending = &pendingExchange{done: make(chan struct{})}
+		// detached from the caller, whose cancellation shouldn't fail everyone else waiting on it
+		go s.renew(context.WithoutCancel(ctx), s.pending)
+	}
+	if s.token != "" && now.Before(s.expires.Add(-minTokenLifetime)) {
+		defer s.mu.Unlock()
+		return s.token, nil
+	}
+	pending := s.pending
+	s.mu.Unlock()
+
+	select {
+	case <-pending.done:
+		return pending.token, pending.err
+	case <-ctx.Done():
+		return "", ctx.Err()
+	}
+}
+
+func (s *FederatedTokenSource) renew(ctx context.Context, pending *pendingExchange) {
+	ctx, cancel := context.WithTimeout(ctx, tokenExchangeTimeout)
+	defer cancel()
 	token, err := s.exchange(ctx)
-	if err != nil {
-		// a failed renewal isn't fatal while the current token is still valid
-		if s.token != "" && s.now().Before(s.expires) {
-			return s.token, nil
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := s.now()
+	switch {
+	case err == nil:
+		lifetime := fallbackTokenLifetime
+		if exp, ok := tokenExpiry(token); ok && exp.After(now) {
+			lifetime = exp.Sub(now)
 		}
-		return "", err
+		s.token, s.expires, s.renewAt = token, now.Add(lifetime), now.Add(lifetime*8/10)
+	case s.token != "" && now.Before(s.expires):
+		// a failed renewal isn't fatal while the current token still works, but don't retry it on every call, nor past its expiry
+		token, err = s.token, nil
+		s.renewAt = now.Add(renewalRetryDelay)
+		if s.renewAt.After(s.expires) {
+			s.renewAt = s.expires
+		}
 	}
 
-	now := s.now()
-	lifetime := fallbackTokenLifetime
-	if exp, ok := tokenExpiry(token); ok && exp.After(now) {
-		lifetime = exp.Sub(now)
-	}
-	s.token, s.expires, s.renewAt = token, now.Add(lifetime), now.Add(lifetime*8/10)
-	return token, nil
+	pending.token, pending.err = token, err
+	s.pending = nil
+	close(pending.done)
 }
 
 // HTTPClient returns an http client which authenticates its requests to the console, for the REST API or a ConsoleClient of

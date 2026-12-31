@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -63,24 +64,54 @@ func newTestSource(t *testing.T, url, email string, subject SubjectTokenFunc) *F
 	return source
 }
 
-func TestFederatedTokenSourceCachesAndRenews(t *testing.T) {
-	console := newFakeConsole(t)
-	source := newTestSource(t, console.URL+"/gql", "bot@example.com", staticSubject)
-	now := time.Now()
-	source.now = func() time.Time { return now }
+// testClock is a clock tests can move while a renewal reads it in the background.
+type testClock struct{ offset atomic.Int64 }
 
-	first, err := source.Token(t.Context())
+func (c *testClock) now() time.Time          { return time.Now().Add(time.Duration(c.offset.Load())) }
+func (c *testClock) advance(d time.Duration) { c.offset.Add(int64(d)) }
+
+// waitRenewal waits for the renewal in progress, if there is one.
+func waitRenewal(t *testing.T, source *FederatedTokenSource) {
+	t.Helper()
+	source.mu.Lock()
+	pending := source.pending
+	source.mu.Unlock()
+	if pending == nil {
+		return
+	}
+	select {
+	case <-pending.done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the renewal never finished")
+	}
+}
+
+func mustToken(t *testing.T, source *FederatedTokenSource) string {
+	t.Helper()
+	token, err := source.Token(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if again, _ := source.Token(t.Context()); again != first {
+	return token
+}
+
+func TestFederatedTokenSourceCachesAndRenews(t *testing.T) {
+	console, clock := newFakeConsole(t), &testClock{}
+	source := newTestSource(t, console.URL+"/gql", "bot@example.com", staticSubject)
+	source.now = clock.now
+
+	first := mustToken(t, source)
+	if mustToken(t, source) != first {
 		t.Fatal("expected the token to be reused")
 	}
 
-	now = now.Add(49 * time.Minute)
-	renewed, err := source.Token(t.Context())
-	if err != nil || renewed == first {
-		t.Fatalf("expected a renewed token, err: %v", err)
+	clock.advance(49 * time.Minute)
+	if mustToken(t, source) != first {
+		t.Fatal("expected the still valid token during its renewal")
+	}
+	waitRenewal(t, source)
+	if mustToken(t, source) == first {
+		t.Fatal("expected a renewed token")
 	}
 	if n := console.exchanges.Load(); n != 2 {
 		t.Fatalf("expected 2 exchanges, got %d", n)
@@ -88,25 +119,88 @@ func TestFederatedTokenSourceCachesAndRenews(t *testing.T) {
 }
 
 func TestFederatedTokenSourceSurvivesFailedRenewalUntilExpiry(t *testing.T) {
-	console := newFakeConsole(t)
-	source := newTestSource(t, console.URL, "bot@example.com", staticSubject)
-	now := time.Now()
-	source.now = func() time.Time { return now }
-
-	first, err := source.Token(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
+	console, clock := newFakeConsole(t), &testClock{}
+	var attempts atomic.Int32
+	source := newTestSource(t, console.URL, "bot@example.com", func(context.Context) (string, error) {
+		attempts.Add(1)
+		return "subject", nil
+	})
+	source.now = clock.now
+	first := mustToken(t, source)
 
 	console.fail.Store(true)
-	now = now.Add(50 * time.Minute)
-	if token, err := source.Token(t.Context()); err != nil || token != first {
-		t.Fatalf("expected the still valid token, err: %v", err)
+	clock.advance(50 * time.Minute)
+	for range 5 {
+		if mustToken(t, source) != first {
+			t.Fatal("expected the still valid token")
+		}
+		waitRenewal(t, source)
+	}
+	if n := attempts.Load(); n != 2 {
+		t.Fatalf("expected a single renewal attempt before the retry delay, got %d", n-1)
 	}
 
-	now = now.Add(11 * time.Minute)
+	clock.advance(renewalRetryDelay + time.Second)
+	mustToken(t, source)
+	waitRenewal(t, source)
+	if n := attempts.Load(); n != 3 {
+		t.Fatalf("expected a retry after the delay, got %d", n-1)
+	}
+
+	clock.advance(11 * time.Minute)
 	if _, err := source.Token(t.Context()); err == nil {
 		t.Fatal("expected an error once the token expired")
+	}
+}
+
+func TestFederatedTokenSourceDoesNotStallCallers(t *testing.T) {
+	console, clock := newFakeConsole(t), &testClock{}
+	var slow atomic.Bool
+	var attempts atomic.Int32
+	release := make(chan struct{})
+	source := newTestSource(t, console.URL, "bot@example.com", func(context.Context) (string, error) {
+		attempts.Add(1)
+		if slow.Load() {
+			<-release
+		}
+		return "subject", nil
+	})
+	source.now = clock.now
+	first := mustToken(t, source)
+	slow.Store(true)
+
+	// a renewal which hangs doesn't hold up anyone while the token works
+	clock.advance(50 * time.Minute)
+	for range 5 {
+		if mustToken(t, source) != first {
+			t.Fatal("expected the still valid token")
+		}
+	}
+
+	// once it has expired callers wait, but no longer than their context
+	clock.advance(11 * time.Minute)
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Millisecond)
+	defer cancel()
+	if _, err := source.Token(ctx); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("expected the caller's deadline, got %v", err)
+	}
+
+	// and they all share the exchange already in progress
+	tokens := make(chan string, 5)
+	for range cap(tokens) {
+		go func() {
+			token, _ := source.Token(t.Context())
+			tokens <- token
+		}()
+	}
+	close(release)
+	for range cap(tokens) {
+		if token := <-tokens; token == "" {
+			t.Fatal("expected a renewed token")
+		}
+	}
+	if n := attempts.Load(); n > 3 {
+		t.Fatalf("expected callers to share an exchange, got %d", n)
 	}
 }
 
@@ -170,9 +264,25 @@ func TestNewFederatedClient(t *testing.T) {
 	}
 }
 
-func TestNewFederatedTokenSourceNeedsAnAbsoluteURL(t *testing.T) {
-	if _, err := NewFederatedTokenSource("console.example.com", "bot@example.com", staticSubject); err == nil {
-		t.Fatal("expected an error")
+func TestNewFederatedTokenSourceValidatesTheURL(t *testing.T) {
+	for url, valid := range map[string]bool{
+		"https://console.example.com":     true,
+		"https://console.example.com/gql": true,
+		"http://localhost:4000":           true,
+		"http://127.0.0.1:4000":           true,
+		"http://[::1]:4000":               true,
+		"http://console.example.com":      false,
+		"http://localhost.example.com":    false,
+		"ftp://localhost":                 false,
+		"console.example.com":             false,
+	} {
+		if _, err := NewFederatedTokenSource(url, "bot@example.com", staticSubject); (err == nil) != valid {
+			t.Errorf("%s: unexpected result: %v", url, err)
+		}
+	}
+
+	if _, err := NewFederatedTokenSource("http://console.plrl-console:4000", "bot@example.com", staticSubject, WithInsecureHTTP()); err != nil {
+		t.Errorf("expected WithInsecureHTTP to allow http: %v", err)
 	}
 }
 

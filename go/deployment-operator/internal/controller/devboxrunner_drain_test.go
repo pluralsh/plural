@@ -17,9 +17,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
-	"github.com/pluralsh/console/go/deployment-operator/api/v1alpha1"
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/substrate/ateapi"
+	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/substrate/ateapi"
 )
 
 // instanceRecordConfigMap is a gateway instance record as core.KubeRecords writes it.

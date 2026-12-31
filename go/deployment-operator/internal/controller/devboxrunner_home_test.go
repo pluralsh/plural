@@ -16,10 +16,10 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	"github.com/pluralsh/console/go/deployment-operator/api/v1alpha1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/block"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/guest"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/substrate/ateapi"
+	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/block"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/guest"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/substrate/ateapi"
 )
 
 func TestDevboxHomeVolumeSource(t *testing.T) {

@@ -1,4 +1,4 @@
-module github.com/pluralsh/console/utils/ai
+module github.com/pluralsh/plural/utils/ai
 
 go 1.27.1
 

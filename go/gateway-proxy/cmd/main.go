@@ -13,8 +13,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/pluralsh/console/go/gateway-proxy/internal/app"
-	"github.com/pluralsh/console/go/gateway-proxy/internal/config"
+	"github.com/pluralsh/plural/go/gateway-proxy/internal/app"
+	"github.com/pluralsh/plural/go/gateway-proxy/internal/config"
 )
 
 func main() {

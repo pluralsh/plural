@@ -9,7 +9,7 @@ import (
 	"google.golang.org/grpc/encoding"
 	"google.golang.org/protobuf/testing/protocmp"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/grpctool/test"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/grpctool/test"
 )
 
 var (

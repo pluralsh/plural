@@ -21,8 +21,8 @@ import (
 	"github.com/go-jose/go-jose/v4/jwt"
 	"github.com/go-logr/logr"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/scm"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/scm"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 

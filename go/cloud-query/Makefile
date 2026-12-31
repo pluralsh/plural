@@ -17,7 +17,7 @@ build:
 .PHONY: image
 image: ## build the Docker image
 	@echo "Building cloud-query docker image..."
-	docker build --no-cache -t cloud-query:latest .
+	docker build --no-cache -t cloud-query:latest -f Dockerfile ..
 	@echo "Building cloud-query-db docker image..."
 	docker build --no-cache -t cloud-query-db:latest -f db.Dockerfile .
 
@@ -45,9 +45,9 @@ proto: --tool install-protoc ## generate gRPC client and server code
         --plugin=protoc-gen-go=$(BINARIES_DIR)/protoc-gen-go \
         --plugin=protoc-gen-go-grpc=$(BINARIES_DIR)/protoc-gen-go-grpc \
 		--go_out=. \
-		--go_opt=module=github.com/pluralsh/console/go/cloud-query \
+		--go_opt=module=github.com/pluralsh/plural/go/cloud-query \
 		--go-grpc_out=. \
-		--go-grpc_opt=module=github.com/pluralsh/console/go/cloud-query \
+		--go-grpc_opt=module=github.com/pluralsh/plural/go/cloud-query \
         --proto_path=api/proto \
         api/proto/*.proto
 

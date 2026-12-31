@@ -3,15 +3,15 @@ package client
 import (
 	"fmt"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/polly/containers"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/polly/containers"
 	"github.com/samber/lo"
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/klog/v2"
 
-	internalerrors "github.com/pluralsh/console/go/deployment-operator/internal/errors"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	internalerrors "github.com/pluralsh/plural/go/deployment-operator/internal/errors"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 )
 
 const (

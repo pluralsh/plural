@@ -6,14 +6,14 @@ import (
 	"strings"
 	"time"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 	"github.com/samber/lo"
 	"k8s.io/apimachinery/pkg/version"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/insightpriority"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/scraper"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/insights"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/insightpriority"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/scraper"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/insights"
 )
 
 func (p *Pinger) pingAttributes(info *version.Info, distro console.ClusterDistro, minKubeletVersion, openShiftVersion *string, podCount *int64) (console.ClusterPing, error) {

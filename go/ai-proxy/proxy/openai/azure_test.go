@@ -7,8 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/pluralsh/console/go/ai-proxy/api"
-	"github.com/pluralsh/console/go/ai-proxy/internal/helpers"
+	"github.com/pluralsh/plural/go/ai-proxy/api"
+	"github.com/pluralsh/plural/go/ai-proxy/internal/helpers"
 )
 
 func TestOpenAIProxyRoutesMatchingModelsToAzure(t *testing.T) {

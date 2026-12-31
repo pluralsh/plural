@@ -24,8 +24,8 @@ import (
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/pluralsh/console/go/controller/internal/identity"
-	"github.com/pluralsh/console/go/controller/internal/test/mocks"
+	"github.com/pluralsh/plural/go/controller/internal/identity"
+	"github.com/pluralsh/plural/go/controller/internal/test/mocks"
 	"k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/rest"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -33,7 +33,7 @@ import (
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 
-	deploymentsv1alpha1 "github.com/pluralsh/console/go/controller/api/v1alpha1"
+	deploymentsv1alpha1 "github.com/pluralsh/plural/go/controller/api/v1alpha1"
 )
 
 // These tests use Ginkgo (BDD-style Go testing framework). Refer to

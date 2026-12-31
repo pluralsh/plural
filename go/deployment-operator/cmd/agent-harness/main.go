@@ -7,20 +7,20 @@ import (
 	"os"
 	"time"
 
-	gqlclient "github.com/pluralsh/console/go/client"
+	gqlclient "github.com/pluralsh/plural/go/client"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/deployment-operator/cmd/agent-harness/args"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/agentrun"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/controller"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/environment"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/events"
-	agentsignals "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/signals"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/common"
-	internalerrors "github.com/pluralsh/console/go/deployment-operator/pkg/harness/errors"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/signals"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	"github.com/pluralsh/plural/go/deployment-operator/cmd/agent-harness/args"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/agentrun"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/controller"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/environment"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/events"
+	agentsignals "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/signals"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/common"
+	internalerrors "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/errors"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/signals"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 )
 
 // statusResyncInterval bounds how long a missed status push can go unnoticed.

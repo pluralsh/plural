@@ -25,7 +25,7 @@ models:
   GateJobAttributes:
     fields:
       containers:
-        type: "*[]*github.com/pluralsh/console/go/client.ContainerAttributes"
+        type: "*[]*github.com/pluralsh/plural/go/client.ContainerAttributes"
   # Preserve omitted versus explicitly empty ignore cluster lists so controllers can clear this field.
   GlobalServiceAttributes:
     fields:

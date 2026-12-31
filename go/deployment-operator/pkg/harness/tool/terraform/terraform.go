@@ -10,16 +10,16 @@ import (
 	"strings"
 
 	tfjson "github.com/hashicorp/terraform-json"
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/polly/algorithms"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/polly/algorithms"
 	"github.com/samber/lo"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/deployment-operator/internal/helpers"
-	securityv1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/security/v1"
-	tfapi "github.com/pluralsh/console/go/deployment-operator/pkg/harness/tool/terraform/api"
-	v1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/tool/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/helpers"
+	securityv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/security/v1"
+	tfapi "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/tool/terraform/api"
+	v1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/tool/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 )
 
 // State implements [v1.Tool] interface.

@@ -9,9 +9,9 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/devbox"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modserver"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/grpctool"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/devbox"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modserver"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/grpctool"
 )
 
 // rawStreamDesc is used for every forwarded call: all methods are proxied as raw bidi streams, which also

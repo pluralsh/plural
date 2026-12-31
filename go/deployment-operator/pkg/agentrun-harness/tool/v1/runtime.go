@@ -8,10 +8,10 @@ import (
 	"strings"
 	"sync"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/artifacts"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/usage"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/exec"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/artifacts"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/usage"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/exec"
 )
 
 // Runtime composes an Agent with a transport and presents the existing Tool

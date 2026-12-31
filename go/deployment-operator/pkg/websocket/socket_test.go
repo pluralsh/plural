@@ -13,7 +13,7 @@ import (
 
 	graphql "github.com/hasura/go-graphql-client"
 	cmap "github.com/orcaman/concurrent-map/v2"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/federation"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/federation"
 )
 
 func TestNewClosedStartsWithoutClientConnection(t *testing.T) {

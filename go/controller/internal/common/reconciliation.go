@@ -1,8 +1,8 @@
 package common
 
 import (
-	"github.com/pluralsh/console/go/controller/api/v1alpha1"
-	"github.com/pluralsh/console/go/controller/internal/utils"
+	"github.com/pluralsh/plural/go/controller/api/v1alpha1"
+	"github.com/pluralsh/plural/go/controller/internal/utils"
 	"github.com/samber/lo"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"

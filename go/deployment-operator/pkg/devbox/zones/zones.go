@@ -7,7 +7,7 @@ package zones
 import (
 	"sort"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/substrate/ateapi"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/substrate/ateapi"
 )
 
 const (

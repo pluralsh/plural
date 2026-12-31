@@ -3,8 +3,8 @@ package plural
 import (
 	"context"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/api"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/uuid"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/api"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/uuid"
 )
 
 func GetAgentInfo(ctx context.Context, agentToken api.AgentToken, pluralURL string, insecureSkipTLSVerify bool) (*api.AgentInfo, error) {

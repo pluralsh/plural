@@ -7,11 +7,11 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	gqlclient "github.com/pluralsh/console/go/client"
-	agentrunv1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
-	toolv1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/scm"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/test/mocks"
+	gqlclient "github.com/pluralsh/plural/go/client"
+	agentrunv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
+	toolv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/scm"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/test/mocks"
 )
 
 func TestResolveBabysitPRURLsPrefersCreatedPR(t *testing.T) {

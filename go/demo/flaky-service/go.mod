@@ -1,4 +1,4 @@
-module github.com/pluralsh/console/go/demo/flaky-service
+module github.com/pluralsh/plural/go/demo/flaky-service
 
 go 1.27.2
 

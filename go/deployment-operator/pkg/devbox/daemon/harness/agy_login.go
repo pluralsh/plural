@@ -6,7 +6,7 @@ import (
 	"os/exec"
 	"time"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/proc"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/proc"
 )
 
 // AgySignedIn checks the same private home as ACP. Never capture account details.

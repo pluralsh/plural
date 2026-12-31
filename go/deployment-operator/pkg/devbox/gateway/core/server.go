@@ -10,11 +10,11 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	sessionarchive "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/artifacts/session"
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/actors"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gitremote"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/substrate"
+	sessionarchive "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/artifacts/session"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/actors"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gitremote"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/substrate"
 )
 
 // ---- instance lifecycle ----

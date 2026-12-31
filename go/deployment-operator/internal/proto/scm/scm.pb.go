@@ -397,7 +397,7 @@ const file_internal_proto_scm_scm_proto_rawDesc = "" +
 	"\adetails\x18\x01 \x01(\v2\x12.babysit.PRDetailsR\adetails2Y\n" +
 	"\n" +
 	"ScmService\x12K\n" +
-	"\fGetPRDetails\x12\x1c.babysit.GetPRDetailsRequest\x1a\x1d.babysit.GetPRDetailsResponseBGZEgithub.com/pluralsh/console/go/deployment-operator/internal/proto/scmb\x06proto3"
+	"\fGetPRDetails\x12\x1c.babysit.GetPRDetailsRequest\x1a\x1d.babysit.GetPRDetailsResponseBFZDgithub.com/pluralsh/plural/go/deployment-operator/internal/proto/scmb\x06proto3"
 
 var (
 	file_internal_proto_scm_scm_proto_rawDescOnce sync.Once

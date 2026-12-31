@@ -9,20 +9,20 @@ import (
 
 	"k8s.io/klog/v2"
 
-	gqlclient "github.com/pluralsh/console/go/client"
+	gqlclient "github.com/pluralsh/plural/go/client"
 
-	agentrunv1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/environment"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/output"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool"
-	toolv1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/usage"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/common"
-	internalerrors "github.com/pluralsh/console/go/deployment-operator/pkg/harness/errors"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/exec"
-	v1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/stackrun/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/scm"
+	agentrunv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/environment"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/output"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool"
+	toolv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/usage"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/common"
+	internalerrors "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/errors"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/exec"
+	v1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/stackrun/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/scm"
 )
 
 // Start starts the manager and waits indefinitely.

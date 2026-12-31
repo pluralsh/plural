@@ -19,11 +19,11 @@ import (
 	"google.golang.org/grpc/status"
 	"k8s.io/apimachinery/pkg/api/resource"
 
-	"github.com/pluralsh/console/go/deployment-operator/api/v1alpha1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/homedriver"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/podcert"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/substrate"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/substrate/ateapi"
+	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/homedriver"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/podcert"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/substrate"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/substrate/ateapi"
 )
 
 // TestDevboxJuiceFSHomesOnSubstrate checks instance updates of JuiceFS homes (external volumes) against a real

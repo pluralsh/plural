@@ -3,14 +3,14 @@ package controller_test
 import (
 	"context"
 
-	"github.com/pluralsh/console/go/datastore/api/v1alpha1"
+	"github.com/pluralsh/plural/go/datastore/api/v1alpha1"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	"github.com/pluralsh/console/go/datastore/internal/controller"
-	"github.com/pluralsh/console/go/datastore/internal/test/common"
-	"github.com/pluralsh/console/go/datastore/internal/test/mocks"
+	"github.com/pluralsh/plural/go/datastore/internal/controller"
+	"github.com/pluralsh/plural/go/datastore/internal/test/common"
+	"github.com/pluralsh/plural/go/datastore/internal/test/mocks"
 	"github.com/stretchr/testify/mock"
 	v1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/errors"

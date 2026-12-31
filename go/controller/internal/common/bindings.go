@@ -1,9 +1,9 @@
 package common
 
 import (
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/controller/api/v1alpha1"
-	"github.com/pluralsh/console/go/controller/internal/identity"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/controller/api/v1alpha1"
+	"github.com/pluralsh/plural/go/controller/internal/identity"
 	"github.com/samber/lo"
 )
 

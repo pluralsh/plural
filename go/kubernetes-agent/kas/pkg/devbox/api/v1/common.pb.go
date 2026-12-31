@@ -1795,7 +1795,7 @@ const file_devbox_v1_common_proto_rawDesc = "" +
 	"\x18REBASE_STATE_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18REBASE_STATE_IN_PROGRESS\x10\x01\x12\x1a\n" +
 	"\x16REBASE_STATE_SUCCEEDED\x10\x02\x12\x17\n" +
-	"\x13REBASE_STATE_FAILED\x10\x03BOZMgithub.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1;devboxv1b\x06proto3"
+	"\x13REBASE_STATE_FAILED\x10\x03BNZLgithub.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1;devboxv1b\x06proto3"
 
 var (
 	file_devbox_v1_common_proto_rawDescOnce sync.Once

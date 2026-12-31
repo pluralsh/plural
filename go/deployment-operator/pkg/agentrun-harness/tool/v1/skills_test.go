@@ -8,7 +8,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	agentrunv1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
+	agentrunv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
 )
 
 func TestConfigureSkillsWritesSkillFiles(t *testing.T) {

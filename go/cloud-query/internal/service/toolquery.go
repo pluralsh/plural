@@ -13,11 +13,11 @@ import (
 	"google.golang.org/grpc/status"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/cloud-query/internal/log"
-	"github.com/pluralsh/console/go/cloud-query/internal/proto/toolquery"
-	"github.com/pluralsh/console/go/cloud-query/internal/tools"
-	lambdatools "github.com/pluralsh/console/go/cloud-query/internal/tools/lambda"
-	luatools "github.com/pluralsh/console/go/cloud-query/internal/tools/lua"
+	"github.com/pluralsh/plural/go/cloud-query/internal/log"
+	"github.com/pluralsh/plural/go/cloud-query/internal/proto/toolquery"
+	"github.com/pluralsh/plural/go/cloud-query/internal/tools"
+	lambdatools "github.com/pluralsh/plural/go/cloud-query/internal/tools/lambda"
+	luatools "github.com/pluralsh/plural/go/cloud-query/internal/tools/lua"
 )
 
 // ToolQueryService implements the toolquery.ToolQueryServer interface.

@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/insightpriority"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/insightpriority"
 )
 
 func TestCompile(t *testing.T) {

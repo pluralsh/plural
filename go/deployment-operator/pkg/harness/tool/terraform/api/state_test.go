@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	tfjson "github.com/hashicorp/terraform-json"
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/tool/terraform/api"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/tool/terraform/api"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
 )

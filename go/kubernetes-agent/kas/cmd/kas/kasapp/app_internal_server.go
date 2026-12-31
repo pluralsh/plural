@@ -11,9 +11,9 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modserver"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/observability"
-	grpctool2 "github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/grpctool"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modserver"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/observability"
+	grpctool2 "github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/grpctool"
 )
 
 type internalServer struct {

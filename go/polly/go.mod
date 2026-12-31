@@ -1,4 +1,4 @@
-module github.com/pluralsh/console/go/polly
+module github.com/pluralsh/plural/go/polly
 
 go 1.27.2
 

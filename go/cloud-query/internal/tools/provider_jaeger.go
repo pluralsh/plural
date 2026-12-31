@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/pluralsh/console/go/cloud-query/internal/proto/toolquery"
-	"github.com/pluralsh/console/go/cloud-query/internal/tools/client"
-	"github.com/pluralsh/console/go/cloud-query/internal/tools/datasource"
+	"github.com/pluralsh/plural/go/cloud-query/internal/proto/toolquery"
+	"github.com/pluralsh/plural/go/cloud-query/internal/tools/client"
+	"github.com/pluralsh/plural/go/cloud-query/internal/tools/datasource"
 )
 
 type JaegerProvider struct {

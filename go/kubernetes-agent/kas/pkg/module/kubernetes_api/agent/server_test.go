@@ -13,8 +13,8 @@ import (
 	"k8s.io/client-go/transport"
 	cmdtesting "k8s.io/kubectl/pkg/cmd/testing"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/kubernetes_api/rpc"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modagent"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/kubernetes_api/rpc"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modagent"
 )
 
 var (

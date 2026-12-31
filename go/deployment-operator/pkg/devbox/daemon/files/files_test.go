@@ -11,9 +11,9 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/derr"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/internal/gittest"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/derr"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/internal/gittest"
 )
 
 type checkouts []string

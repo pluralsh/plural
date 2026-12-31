@@ -13,16 +13,16 @@ import (
 	"github.com/samber/lo"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/polly/fs"
+	"github.com/pluralsh/plural/go/polly/fs"
 
-	"github.com/pluralsh/console/go/deployment-operator/internal/controller"
-	"github.com/pluralsh/console/go/deployment-operator/internal/helpers"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/prebake"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/common"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/exec"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/controller"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/helpers"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/prebake"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/common"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/exec"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 
-	types "github.com/pluralsh/console/go/deployment-operator/pkg/harness/environment"
+	types "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/environment"
 )
 
 // gitSigningKeyPath is the mount path for the SSH signing key inside the container.

@@ -1,10 +1,10 @@
 package identity
 
 import (
-	"github.com/pluralsh/console/go/controller/cmd/args"
-	"github.com/pluralsh/console/go/controller/internal/client"
-	"github.com/pluralsh/console/go/controller/internal/log"
-	pollycache "github.com/pluralsh/console/go/polly/cache"
+	"github.com/pluralsh/plural/go/controller/cmd/args"
+	"github.com/pluralsh/plural/go/controller/internal/client"
+	"github.com/pluralsh/plural/go/controller/internal/log"
+	pollycache "github.com/pluralsh/plural/go/polly/cache"
 	"github.com/samber/lo"
 	"k8s.io/klog/v2"
 )

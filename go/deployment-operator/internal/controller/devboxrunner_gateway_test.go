@@ -10,7 +10,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/common"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/common"
 )
 
 func TestDevboxGatewayRequiresPodCertificates(t *testing.T) {

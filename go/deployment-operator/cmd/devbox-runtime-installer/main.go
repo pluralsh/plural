@@ -20,7 +20,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/runtimemanifest"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/runtimemanifest"
 )
 
 // version is set with -ldflags "-X main.version=...".

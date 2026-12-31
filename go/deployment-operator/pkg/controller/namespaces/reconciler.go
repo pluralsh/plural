@@ -7,9 +7,9 @@ import (
 	"reflect"
 	"time"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/polly/algorithms"
-	"github.com/pluralsh/console/go/polly/cache"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/polly/algorithms"
+	"github.com/pluralsh/plural/go/polly/cache"
 	v1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -18,12 +18,12 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	clienterrors "github.com/pluralsh/console/go/deployment-operator/internal/errors"
-	"github.com/pluralsh/console/go/deployment-operator/internal/utils"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/client"
-	agentcommon "github.com/pluralsh/console/go/deployment-operator/pkg/common"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/controller/common"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/websocket"
+	clienterrors "github.com/pluralsh/plural/go/deployment-operator/internal/errors"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/utils"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/client"
+	agentcommon "github.com/pluralsh/plural/go/deployment-operator/pkg/common"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/controller/common"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/websocket"
 )
 
 const (

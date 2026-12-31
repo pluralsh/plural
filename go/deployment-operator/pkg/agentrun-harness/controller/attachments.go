@@ -10,10 +10,10 @@ import (
 
 	"k8s.io/klog/v2"
 
-	gqlclient "github.com/pluralsh/console/go/client"
+	gqlclient "github.com/pluralsh/plural/go/client"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/attachments"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/attachments"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 )
 
 var attachmentsHTTPClient = &http.Client{Timeout: 5 * time.Minute}

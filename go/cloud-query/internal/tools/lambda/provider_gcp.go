@@ -15,8 +15,8 @@ import (
 	"google.golang.org/api/option"
 	runv2 "google.golang.org/api/run/v2"
 
-	"github.com/pluralsh/console/go/cloud-query/internal/proto/cloudquery"
-	"github.com/pluralsh/console/go/cloud-query/internal/tools"
+	"github.com/pluralsh/plural/go/cloud-query/internal/proto/cloudquery"
+	"github.com/pluralsh/plural/go/cloud-query/internal/tools"
 )
 
 type GCPProvider struct {

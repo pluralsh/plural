@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/mitchellh/mapstructure"
-	"github.com/pluralsh/console/go/polly/luautils"
+	"github.com/pluralsh/plural/go/polly/luautils"
 	"github.com/stretchr/testify/assert"
 	lua "github.com/yuin/gopher-lua"
 	"gopkg.in/yaml.v2"

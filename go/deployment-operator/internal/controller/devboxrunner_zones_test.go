@@ -14,9 +14,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	"github.com/pluralsh/console/go/deployment-operator/api/v1alpha1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/substrate/ateapi"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/zones"
+	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/substrate/ateapi"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/zones"
 )
 
 func TestPlanZonalWorkers(t *testing.T) {

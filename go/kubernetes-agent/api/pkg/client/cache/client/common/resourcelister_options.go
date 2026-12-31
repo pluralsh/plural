@@ -19,7 +19,7 @@ import (
 
 	"github.com/gobuffalo/flect"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/types"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/types"
 )
 
 type Option[T any] func(*CachedResourceLister[T])

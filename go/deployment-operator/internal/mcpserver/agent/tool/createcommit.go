@@ -8,9 +8,9 @@ import (
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/environment"
-	console "github.com/pluralsh/console/go/deployment-operator/pkg/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/exec"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/environment"
+	console "github.com/pluralsh/plural/go/deployment-operator/pkg/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/exec"
 )
 
 // CreateCommit is an MCP tool that stages all changes, commits them with the

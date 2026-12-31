@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/pluralsh/console/go/observability-proxy/internal/logging"
-	pb "github.com/pluralsh/console/go/observability-proxy/internal/proto"
+	"github.com/pluralsh/plural/go/observability-proxy/internal/logging"
+	pb "github.com/pluralsh/plural/go/observability-proxy/internal/proto"
 	"golang.org/x/sync/singleflight"
 	"k8s.io/klog/v2"
 )

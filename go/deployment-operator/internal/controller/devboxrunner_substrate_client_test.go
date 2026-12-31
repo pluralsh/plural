@@ -25,7 +25,7 @@ import (
 
 	. "github.com/onsi/gomega"
 
-	"github.com/pluralsh/console/go/deployment-operator/api/v1alpha1"
+	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
 )
 
 func testCAPEM(t *testing.T, cn string) string {

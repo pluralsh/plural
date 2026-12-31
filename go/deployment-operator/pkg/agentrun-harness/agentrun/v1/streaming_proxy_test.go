@@ -4,8 +4,8 @@ import (
 	"os"
 	"testing"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/internal/controller"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/controller"
 )
 
 func TestAgentRun_IsStreamingProxyEnabled(t *testing.T) {

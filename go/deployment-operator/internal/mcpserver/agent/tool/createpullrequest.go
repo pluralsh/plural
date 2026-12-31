@@ -9,11 +9,11 @@ import (
 
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
-	"github.com/pluralsh/console/go/client"
+	"github.com/pluralsh/plural/go/client"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/environment"
-	console "github.com/pluralsh/console/go/deployment-operator/pkg/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/exec"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/environment"
+	console "github.com/pluralsh/plural/go/deployment-operator/pkg/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/exec"
 )
 
 func (in *CreatePullRequest) Install(server *server.MCPServer) {

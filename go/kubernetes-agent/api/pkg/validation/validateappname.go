@@ -21,8 +21,8 @@ import (
 	client "k8s.io/client-go/kubernetes"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/args"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/errors"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/args"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/errors"
 )
 
 // AppNameValiditySpec is a specification for application name validation request.

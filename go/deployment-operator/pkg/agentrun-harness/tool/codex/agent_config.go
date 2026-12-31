@@ -5,10 +5,10 @@ import (
 
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/dind"
-	mcpcfg "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/mcp"
-	toolv1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/common"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/dind"
+	mcpcfg "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/mcp"
+	toolv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/common"
 )
 
 // These names are the shell environment variables allowed by native Codex

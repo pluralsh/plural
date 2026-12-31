@@ -9,8 +9,8 @@ import (
 
 	"github.com/samber/lo"
 
-	consoleclient "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/environment"
+	consoleclient "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/environment"
 )
 
 type agentRunFetcherStub struct {

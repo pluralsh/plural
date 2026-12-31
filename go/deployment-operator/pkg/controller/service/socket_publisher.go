@@ -1,12 +1,12 @@
 package service
 
 import (
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/polly/cache"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/polly/cache"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/manifests"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/manifests"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline"
 
 	"k8s.io/client-go/util/workqueue"
 )

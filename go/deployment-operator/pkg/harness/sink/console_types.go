@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/pluralsh/console/go/deployment-operator/internal/helpers"
-	console "github.com/pluralsh/console/go/deployment-operator/pkg/client"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/helpers"
+	console "github.com/pluralsh/plural/go/deployment-operator/pkg/client"
 )
 
 const (

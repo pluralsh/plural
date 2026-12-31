@@ -10,12 +10,12 @@ import (
 	"k8s.io/kubectl/pkg/cmd/util"
 	ctrclient "sigs.k8s.io/controller-runtime/pkg/client"
 
-	"github.com/pluralsh/console/go/deployment-operator/internal/utils"
-	discoverycache "github.com/pluralsh/console/go/deployment-operator/pkg/cache/discovery"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/insightpriority"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/store"
-	"github.com/pluralsh/console/go/polly/containers"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/utils"
+	discoverycache "github.com/pluralsh/plural/go/deployment-operator/pkg/cache/discovery"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/insightpriority"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/store"
+	"github.com/pluralsh/plural/go/polly/containers"
 )
 
 // defaultInsightGracePeriod is how long a recovered component is still reported unless configured otherwise.

@@ -17,10 +17,10 @@ package service
 import (
 	client "k8s.io/client-go/kubernetes"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/errors"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/common"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/dataselect"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/ingress"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/errors"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/common"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/dataselect"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/ingress"
 )
 
 func GetServiceIngressList(client client.Interface, dsQuery *dataselect.DataSelectQuery,

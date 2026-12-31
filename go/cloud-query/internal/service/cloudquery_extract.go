@@ -5,11 +5,11 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/pluralsh/console/go/cloud-query/internal/config"
-	"github.com/pluralsh/console/go/cloud-query/internal/connection"
-	"github.com/pluralsh/console/go/cloud-query/internal/extractor"
-	"github.com/pluralsh/console/go/cloud-query/internal/extractor/aws"
-	"github.com/pluralsh/console/go/cloud-query/internal/proto/cloudquery"
+	"github.com/pluralsh/plural/go/cloud-query/internal/config"
+	"github.com/pluralsh/plural/go/cloud-query/internal/connection"
+	"github.com/pluralsh/plural/go/cloud-query/internal/extractor"
+	"github.com/pluralsh/plural/go/cloud-query/internal/extractor/aws"
+	"github.com/pluralsh/plural/go/cloud-query/internal/proto/cloudquery"
 )
 
 // Extract implements the cloudquery.CloudQueryServer interface

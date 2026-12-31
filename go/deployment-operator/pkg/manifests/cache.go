@@ -9,9 +9,9 @@ import (
 	"time"
 
 	cmap "github.com/orcaman/concurrent-map/v2"
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/internal/utils"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/cache/persist"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/utils"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/cache/persist"
 	"k8s.io/klog/v2/textlogger"
 )
 

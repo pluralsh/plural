@@ -4,14 +4,14 @@ import (
 	"fmt"
 	"testing"
 
-	gqlclient "github.com/pluralsh/console/go/client"
+	gqlclient "github.com/pluralsh/plural/go/client"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	harnesserrors "github.com/pluralsh/console/go/deployment-operator/pkg/harness/errors"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/exec"
-	stackrunv1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/stackrun/v1"
-	toolv1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/tool/v1"
+	harnesserrors "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/errors"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/exec"
+	stackrunv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/stackrun/v1"
+	toolv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/tool/v1"
 )
 
 func TestValidateStartStatus(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	operatorctrl "github.com/pluralsh/console/go/deployment-operator/internal/controller"
+	operatorctrl "github.com/pluralsh/plural/go/deployment-operator/internal/controller"
 )
 
 func TestRunMiseBootstrap_MissingBinaryContinues(t *testing.T) {

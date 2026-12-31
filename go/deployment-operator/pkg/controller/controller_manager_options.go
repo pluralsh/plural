@@ -3,9 +3,9 @@ package controller
 import (
 	"time"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/federation"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/websocket"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/federation"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/websocket"
 )
 
 type ControllerManagerOption func(*Manager) error

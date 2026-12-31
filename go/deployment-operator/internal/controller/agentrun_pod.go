@@ -10,12 +10,12 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/api/v1alpha1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/dind"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/common"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/federation"
-	"github.com/pluralsh/console/go/polly/algorithms"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/dind"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/common"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/federation"
+	"github.com/pluralsh/plural/go/polly/algorithms"
 )
 
 const (

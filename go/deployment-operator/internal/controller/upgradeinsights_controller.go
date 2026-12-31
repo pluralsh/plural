@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 	"github.com/samber/lo"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -15,9 +15,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	"github.com/pluralsh/console/go/deployment-operator/api/v1alpha1"
-	"github.com/pluralsh/console/go/deployment-operator/internal/utils"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/client"
+	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/utils"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/client"
 )
 
 // UpgradeInsightsController reconciler a v1alpha1.UpgradeInsights resource.

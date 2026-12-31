@@ -19,7 +19,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/polly/luautils"
+	"github.com/pluralsh/plural/go/polly/luautils"
 
 	"github.com/pkg/errors"
 	"github.com/samber/lo"
@@ -37,12 +37,12 @@ import (
 	"k8s.io/client-go/util/homedir"
 	"sigs.k8s.io/yaml"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/cmd/agent/args"
-	discoverycache "github.com/pluralsh/console/go/deployment-operator/pkg/cache/discovery"
-	loglevel "github.com/pluralsh/console/go/deployment-operator/pkg/log"
-	pythonruntime "github.com/pluralsh/console/go/deployment-operator/pkg/python"
-	"github.com/pluralsh/console/go/polly/algorithms"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/cmd/agent/args"
+	discoverycache "github.com/pluralsh/plural/go/deployment-operator/pkg/cache/discovery"
+	loglevel "github.com/pluralsh/plural/go/deployment-operator/pkg/log"
+	pythonruntime "github.com/pluralsh/plural/go/deployment-operator/pkg/python"
+	"github.com/pluralsh/plural/go/polly/algorithms"
 )
 
 var repoFileMutex sync.Mutex

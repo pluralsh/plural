@@ -4,14 +4,14 @@ import (
 	"context"
 	"time"
 
-	gqlclient "github.com/pluralsh/console/go/client"
+	gqlclient "github.com/pluralsh/plural/go/client"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/environment"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/events"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/errors"
-	types "github.com/pluralsh/console/go/deployment-operator/pkg/harness/signals"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/environment"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/events"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/errors"
+	types "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/signals"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 )
 
 const (

@@ -16,7 +16,7 @@ import (
 	"k8s.io/klog/v2"
 	ctrl "sigs.k8s.io/controller-runtime"
 
-	internaltypes "github.com/pluralsh/console/go/controller/internal/types"
+	internaltypes "github.com/pluralsh/plural/go/controller/internal/types"
 )
 
 const (

@@ -22,7 +22,7 @@ package substrate.ateapi.v1;
 import "google/protobuf/descriptor.proto";
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/substrate/ateapi;ateapi";
+option go_package = "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/substrate/ateapi;ateapi";
 
 // Control is the primary RPC interface for Agentic Substrate.
 service Control {

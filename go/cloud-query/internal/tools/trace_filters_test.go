@@ -10,7 +10,7 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/pluralsh/console/go/cloud-query/internal/proto/toolquery"
+	"github.com/pluralsh/plural/go/cloud-query/internal/proto/toolquery"
 )
 
 func testTraceFilters() *toolquery.TraceFilters {

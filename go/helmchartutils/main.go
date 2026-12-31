@@ -4,9 +4,9 @@ import (
 	"log"
 	"strings"
 
-	"github.com/pluralsh/console/go/helmchartutils/args"
-	"github.com/pluralsh/console/go/helmchartutils/fileutils"
-	"github.com/pluralsh/console/go/helmchartutils/yaml"
+	"github.com/pluralsh/plural/go/helmchartutils/args"
+	"github.com/pluralsh/plural/go/helmchartutils/fileutils"
+	"github.com/pluralsh/plural/go/helmchartutils/yaml"
 )
 
 func main() {

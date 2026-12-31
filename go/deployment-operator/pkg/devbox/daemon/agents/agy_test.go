@@ -19,11 +19,11 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/acp"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/fakeacp"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/harness"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/transcript"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/acp"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/fakeacp"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/harness"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/transcript"
 )
 
 const agy = devboxv1.AgentType_AGENT_TYPE_AGY

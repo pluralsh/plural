@@ -12,8 +12,8 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/deployment-operator/internal/metrics"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/insights"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/metrics"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/insights"
 )
 
 // Cluster is what scripts are told about the cluster as a whole.

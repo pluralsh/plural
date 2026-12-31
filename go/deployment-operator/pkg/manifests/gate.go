@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/pluralsh/console/go/deployment-operator/internal/utils"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/utils"
 )
 
 const (

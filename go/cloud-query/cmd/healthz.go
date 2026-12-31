@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/pluralsh/console/go/cloud-query/cmd/args"
-	"github.com/pluralsh/console/go/cloud-query/internal/common"
+	"github.com/pluralsh/plural/go/cloud-query/cmd/args"
+	"github.com/pluralsh/plural/go/cloud-query/internal/common"
 )
 
 func checkDatabaseHealth(ctx context.Context) error {

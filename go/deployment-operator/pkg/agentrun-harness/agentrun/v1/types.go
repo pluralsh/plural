@@ -6,9 +6,9 @@ import (
 
 	"github.com/samber/lo"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/internal/controller"
-	"github.com/pluralsh/console/go/deployment-operator/internal/helpers"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/controller"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/helpers"
 )
 
 const (

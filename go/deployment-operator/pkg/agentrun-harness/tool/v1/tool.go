@@ -6,14 +6,14 @@ import (
 	"path"
 	"strings"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/artifacts"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/artifacts"
 
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/deployment-operator/internal/helpers"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/prebake"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/helpers"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/prebake"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 )
 
 const (

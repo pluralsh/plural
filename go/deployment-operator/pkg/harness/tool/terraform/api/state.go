@@ -6,8 +6,8 @@ import (
 
 	tfjson "github.com/hashicorp/terraform-json"
 	"github.com/mitchellh/copystructure"
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/polly/algorithms"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/polly/algorithms"
 	"github.com/samber/lo"
 	"k8s.io/klog/v2"
 )

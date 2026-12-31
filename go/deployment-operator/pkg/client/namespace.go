@@ -3,7 +3,7 @@ package client
 import (
 	"errors"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 )
 
 func (c *client) GetNamespace(id string) (*console.ManagedNamespaceFragment, error) {

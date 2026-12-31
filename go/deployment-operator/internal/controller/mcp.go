@@ -7,9 +7,9 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/pluralsh/console/go/deployment-operator/api/v1alpha1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/mcp"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/common"
+	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/mcp"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/common"
 )
 
 func mcpServersPayload(servers []mcp.Server) string {

@@ -3,7 +3,7 @@ package kasapp
 import (
 	"google.golang.org/grpc/metadata"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/grpctool"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/grpctool"
 )
 
 func (x *GatewayKasResponse_Header) Metadata() metadata.MD {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -13,7 +13,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	"github.com/pluralsh/console/go/controller/api/v1alpha1"
+	"github.com/pluralsh/plural/go/controller/api/v1alpha1"
 )
 
 func TestLoggingSettingsLokiAttributes(t *testing.T) {

@@ -3,11 +3,11 @@ package trivy
 import (
 	ftypes "github.com/aquasecurity/trivy/pkg/fanal/types"
 	"github.com/aquasecurity/trivy/pkg/types"
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/polly/algorithms"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/polly/algorithms"
 	"github.com/samber/lo"
 
-	v1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/security/v1"
+	v1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/security/v1"
 )
 
 // Scanner is a scanner implementation for trivy.

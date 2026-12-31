@@ -18,9 +18,9 @@ import (
 	k8sClient "k8s.io/client-go/kubernetes"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/errors"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/common"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/dataselect"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/errors"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/common"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/dataselect"
 )
 
 func GetEventList(client k8sClient.Interface, nsQuery *common.NamespaceQuery,

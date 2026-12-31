@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	stackrunv1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/stackrun/v1"
-	v1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/tool/v1"
+	stackrunv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/stackrun/v1"
+	v1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/tool/v1"
 )
 
 const mockTerraformOutputEnv = "MOCK_TERRAFORM_OUTPUT"

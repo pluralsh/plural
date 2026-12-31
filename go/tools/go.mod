@@ -1,4 +1,4 @@
-module github.com/pluralsh/console/go/tools
+module github.com/pluralsh/plural/go/tools
 
 go 1.27.2
 

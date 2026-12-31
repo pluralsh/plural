@@ -16,9 +16,9 @@ import (
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest"
 
-	pluralapi "github.com/pluralsh/console/go/kubernetes-agent/pkg/plural/api"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/cache"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/testing/mock_modserver"
+	pluralapi "github.com/pluralsh/plural/go/kubernetes-agent/pkg/plural/api"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/cache"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/testing/mock_modserver"
 )
 
 const (

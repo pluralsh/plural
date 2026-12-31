@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/egress/rules"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/egress/rules"
 )
 
 const (

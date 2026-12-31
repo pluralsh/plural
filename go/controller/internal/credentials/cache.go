@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	pollyhttp "github.com/pluralsh/console/go/polly/http"
+	pollyhttp "github.com/pluralsh/plural/go/polly/http"
 
 	cmap "github.com/orcaman/concurrent-map/v2"
-	"github.com/pluralsh/console/go/controller/internal/utils"
+	"github.com/pluralsh/plural/go/controller/internal/utils"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
@@ -17,7 +17,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
-	"github.com/pluralsh/console/go/controller/api/v1alpha1"
+	"github.com/pluralsh/plural/go/controller/api/v1alpha1"
 )
 
 const (

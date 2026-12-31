@@ -5,8 +5,8 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"testing"
 
-	console "github.com/pluralsh/console/go/client"
-	proxymodel "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/model"
+	console "github.com/pluralsh/plural/go/client"
+	proxymodel "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/model"
 	"github.com/samber/lo"
 )
 

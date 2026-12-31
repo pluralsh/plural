@@ -3,8 +3,8 @@ package agents
 import (
 	"unicode/utf8"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/acp"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/acp"
 )
 
 // metaTerminalLocked turns Zed's ACP terminal extension into a TERMINAL entity. codex-acp reports a command's output

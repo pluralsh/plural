@@ -3590,7 +3590,7 @@ const file_devbox_v1_workspace_proto_rawDesc = "" +
 	"\x14CHANGE_STATUS_COPIED\x10\x05\x12\x1b\n" +
 	"\x17CHANGE_STATUS_UNTRACKED\x10\x06\x12\x1c\n" +
 	"\x18CHANGE_STATUS_CONFLICTED\x10\a\x12\x1e\n" +
-	"\x1aCHANGE_STATUS_TYPE_CHANGED\x10\bBOZMgithub.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1;devboxv1b\x06proto3"
+	"\x1aCHANGE_STATUS_TYPE_CHANGED\x10\bBNZLgithub.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1;devboxv1b\x06proto3"
 
 var (
 	file_devbox_v1_workspace_proto_rawDescOnce sync.Once

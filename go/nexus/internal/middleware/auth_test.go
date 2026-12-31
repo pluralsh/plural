@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/pluralsh/console/go/nexus/internal/console"
+	"github.com/pluralsh/plural/go/nexus/internal/console"
 )
 
 // mockAuthenticator is a mock implementation of ConsoleAuthenticator for testing

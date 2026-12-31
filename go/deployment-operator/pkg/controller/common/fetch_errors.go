@@ -5,7 +5,7 @@ import (
 	"net"
 	"net/http"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/manifests"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/manifests"
 )
 
 func IsRateLimitError(err error) bool {

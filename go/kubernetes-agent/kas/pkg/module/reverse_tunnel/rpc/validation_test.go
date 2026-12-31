@@ -5,7 +5,7 @@ import (
 
 	"google.golang.org/genproto/googleapis/rpc/status"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/testing/testhelpers"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/testing/testhelpers"
 )
 
 func TestValidation_Valid(t *testing.T) {

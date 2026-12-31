@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/pluralsh/console/go/cloud-query/internal/tools"
+	"github.com/pluralsh/plural/go/cloud-query/internal/tools"
 )
 
 func TestParseAzureFunctionIdentifier(t *testing.T) {

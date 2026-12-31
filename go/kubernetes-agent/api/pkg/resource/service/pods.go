@@ -22,12 +22,12 @@ import (
 	"k8s.io/apimachinery/pkg/labels"
 	k8sClient "k8s.io/client-go/kubernetes"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/errors"
-	metricapi "github.com/pluralsh/console/go/kubernetes-agent/api/pkg/integration/metric/api"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/common"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/dataselect"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/event"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/pod"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/errors"
+	metricapi "github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/integration/metric/api"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/common"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/dataselect"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/event"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/pod"
 )
 
 // GetServicePods gets list of pods targeted by given label selector in given namespace.

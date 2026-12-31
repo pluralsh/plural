@@ -28,7 +28,7 @@ release: ## create and push a tag with new polly version
 
 .PHONY: gen-docs
 gen-docs: ## generates docs for registered liquid template functions
-	go run github.com/pluralsh/console/go/polly/internal/template
+	go run github.com/pluralsh/plural/go/polly/internal/template
 
 ##@ Docker Compose
 

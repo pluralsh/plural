@@ -20,18 +20,18 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/pluralsh/console/go/controller/internal/common"
-	"github.com/pluralsh/console/go/controller/internal/plural"
+	"github.com/pluralsh/plural/go/controller/internal/common"
+	"github.com/pluralsh/plural/go/controller/internal/plural"
 	"github.com/samber/lo"
 	"k8s.io/apimachinery/pkg/types"
 	ctrl "sigs.k8s.io/controller-runtime"
 
 	v1 "k8s.io/api/core/v1"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 
-	"github.com/pluralsh/console/go/controller/api/v1alpha1"
-	"github.com/pluralsh/console/go/controller/internal/utils"
+	"github.com/pluralsh/plural/go/controller/api/v1alpha1"
+	"github.com/pluralsh/plural/go/controller/internal/utils"
 )
 
 func (r *PipelineReconciler) pipelineAttributes(ctx context.Context, p *v1alpha1.Pipeline, projectID *string) (*console.PipelineAttributes, *ctrl.Result, error) {

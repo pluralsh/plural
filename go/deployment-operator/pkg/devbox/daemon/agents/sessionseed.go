@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	sessionarchive "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/artifacts/session"
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/harness"
+	sessionarchive "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/artifacts/session"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/harness"
 )
 
 // SeedAgentSession plants a session archive the gateway already downloaded into this instance's agent home.

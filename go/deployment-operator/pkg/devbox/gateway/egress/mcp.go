@@ -14,13 +14,13 @@ import (
 	"github.com/go-logr/logr"
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
-	"github.com/pluralsh/console/go/client"
+	"github.com/pluralsh/plural/go/client"
 
-	"github.com/pluralsh/console/go/deployment-operator/internal/mcpserver/agent/tool"
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/egress/scmpath"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gitremote"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/scm"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/mcpserver/agent/tool"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/egress/scmpath"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gitremote"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/scm"
 )
 
 // MCPPath is where the devbox MCP serves streamable HTTP. The daemon's per-thread MCP entry points at

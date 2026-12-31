@@ -12,11 +12,11 @@ import (
 	acpsdk "github.com/coder/acp-go-sdk"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/attachments"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/mcp"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/prebake"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/exec"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/attachments"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/mcp"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/prebake"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/exec"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 )
 
 type sessionAttempt struct {

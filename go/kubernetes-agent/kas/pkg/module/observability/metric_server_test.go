@@ -13,9 +13,9 @@ import (
 	"go.uber.org/mock/gomock"
 	"go.uber.org/zap/zaptest"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modshared"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/observability"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/testing/mock_modserver"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modshared"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/observability"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/testing/mock_modserver"
 )
 
 func TestMetricServer(t *testing.T) {

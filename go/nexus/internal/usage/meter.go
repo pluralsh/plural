@@ -11,9 +11,9 @@ import (
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 
-	"github.com/pluralsh/console/go/nexus/internal/console"
-	"github.com/pluralsh/console/go/nexus/internal/log"
-	pb "github.com/pluralsh/console/go/nexus/internal/proto"
+	"github.com/pluralsh/plural/go/nexus/internal/console"
+	"github.com/pluralsh/plural/go/nexus/internal/log"
+	pb "github.com/pluralsh/plural/go/nexus/internal/proto"
 )
 
 // DefaultInterval is how often aggregated usage is reported to Console

@@ -5,8 +5,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/pluralsh/console/go/nexus/internal/log"
-	pb "github.com/pluralsh/console/go/nexus/internal/proto"
+	"github.com/pluralsh/plural/go/nexus/internal/log"
+	pb "github.com/pluralsh/plural/go/nexus/internal/proto"
 	"go.uber.org/zap"
 )
 

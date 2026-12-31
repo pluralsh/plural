@@ -7,9 +7,9 @@ import (
 
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
-	"github.com/pluralsh/console/go/client"
+	"github.com/pluralsh/plural/go/client"
 
-	console "github.com/pluralsh/console/go/deployment-operator/pkg/client"
+	console "github.com/pluralsh/plural/go/deployment-operator/pkg/client"
 )
 
 const maxReviewComments = 3

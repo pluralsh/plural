@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/pluralsh/console/go/nexus/internal/config"
+	"github.com/pluralsh/plural/go/nexus/internal/config"
 )
 
 func TestDefaults(t *testing.T) {

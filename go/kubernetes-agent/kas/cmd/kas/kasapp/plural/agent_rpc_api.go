@@ -3,10 +3,10 @@ package plural
 import (
 	"context"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/api"
-	modserver2 "github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modserver"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/plural"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/cache"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/api"
+	modserver2 "github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modserver"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/plural"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/cache"
 
 	grpc_auth "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/auth"
 	"go.uber.org/zap"

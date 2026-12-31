@@ -8,9 +8,9 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/internal/fsutil"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/workspace"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/internal/fsutil"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/workspace"
 )
 
 // mentionTag is console's file mention in prompt text; the path group is what gets remapped.

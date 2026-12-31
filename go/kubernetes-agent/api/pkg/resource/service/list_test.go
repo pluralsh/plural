@@ -22,12 +22,12 @@ import (
 	metaV1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes/fake"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/endpoint"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/pod"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/types"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/endpoint"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/pod"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/types"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/common"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/resource/dataselect"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/common"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/resource/dataselect"
 )
 
 func TestGetServiceList(t *testing.T) {

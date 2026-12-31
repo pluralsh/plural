@@ -1,7 +1,7 @@
 package insights
 
 import (
-	"github.com/pluralsh/console/go/client"
+	"github.com/pluralsh/plural/go/client"
 	"github.com/samber/lo"
 )
 

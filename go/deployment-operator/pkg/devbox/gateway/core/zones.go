@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/substrate/ateapi"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/zones"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/substrate/ateapi"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/zones"
 )
 
 // instanceZone is the zone a new instance's home goes to, kept in its record so a retried provision reuses it.

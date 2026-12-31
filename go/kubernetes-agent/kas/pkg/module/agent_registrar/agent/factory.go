@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/agent_registrar"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/agent_registrar/rpc"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modagent"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modshared"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/retry"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/agent_registrar"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/agent_registrar/rpc"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modagent"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modshared"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/retry"
 )
 
 const (

@@ -1,8 +1,8 @@
 package restore
 
 import (
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/polly/cache"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/polly/cache"
 	"k8s.io/client-go/util/workqueue"
 )
 

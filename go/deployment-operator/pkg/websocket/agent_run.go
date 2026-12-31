@@ -7,10 +7,10 @@ import (
 	"github.com/hasura/go-graphql-client/pkg/jsonutil"
 	"k8s.io/klog/v2"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/federation"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/federation"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 )
 
 // StatusSocket streams the status of a single agent run.

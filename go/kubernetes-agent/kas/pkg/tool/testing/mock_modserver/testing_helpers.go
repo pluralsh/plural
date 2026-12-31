@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/entity"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modserver"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/testing/testhelpers"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/entity"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modserver"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/testing/testhelpers"
 
 	"go.uber.org/zap/zaptest"
 )

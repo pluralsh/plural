@@ -8,8 +8,8 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 
-	"github.com/pluralsh/console/go/helm-test/internal/common"
-	"github.com/pluralsh/console/go/helm-test/test/console"
+	"github.com/pluralsh/plural/go/helm-test/internal/common"
+	"github.com/pluralsh/plural/go/helm-test/test/console"
 )
 
 var _ = Describe("Security Context", func() {

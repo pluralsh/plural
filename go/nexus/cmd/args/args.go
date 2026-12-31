@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/pluralsh/console/go/nexus/internal/config"
-	"github.com/pluralsh/console/go/nexus/internal/log"
+	"github.com/pluralsh/plural/go/nexus/internal/config"
+	"github.com/pluralsh/plural/go/nexus/internal/log"
 )
 
 var (

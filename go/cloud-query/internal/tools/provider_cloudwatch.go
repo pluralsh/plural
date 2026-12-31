@@ -19,8 +19,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/sts"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/pluralsh/console/go/cloud-query/internal/proto/toolquery"
-	"github.com/pluralsh/console/go/cloud-query/internal/tools/series"
+	"github.com/pluralsh/plural/go/cloud-query/internal/proto/toolquery"
+	"github.com/pluralsh/plural/go/cloud-query/internal/tools/series"
 )
 
 type CloudwatchProvider struct {

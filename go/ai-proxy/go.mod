@@ -1,8 +1,8 @@
-module github.com/pluralsh/console/go/ai-proxy
+module github.com/pluralsh/plural/go/ai-proxy
 
 go 1.27.2
 
-replace github.com/pluralsh/console/go/polly => ../polly
+replace github.com/pluralsh/plural/go/polly => ../polly
 
 require (
 	github.com/andybalholm/brotli v1.2.0
@@ -12,7 +12,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/mux v1.8.1
 	github.com/ollama/ollama v0.21.1
-	github.com/pluralsh/console/go/polly v0.0.0-00010101000000-000000000000
+	github.com/pluralsh/plural/go/polly v0.0.0-00010101000000-000000000000
 	github.com/prometheus/sigv4 v0.4.1
 	github.com/samber/lo v1.53.0
 	github.com/spf13/pflag v1.0.10

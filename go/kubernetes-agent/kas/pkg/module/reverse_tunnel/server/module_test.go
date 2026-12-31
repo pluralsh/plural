@@ -1,7 +1,7 @@
 package server
 
 import (
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modserver"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modserver"
 )
 
 var (

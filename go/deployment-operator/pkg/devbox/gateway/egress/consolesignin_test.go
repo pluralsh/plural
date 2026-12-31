@@ -7,7 +7,7 @@ import (
 	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
 	extprocv3 "github.com/envoyproxy/go-control-plane/envoy/service/ext_proc/v3"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/harness"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/harness"
 )
 
 func consoleSignInInstance(enabled bool) *InstanceInfo {

@@ -16,7 +16,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/dm"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/dm"
 )
 
 // fakeRaw maps devices onto slots by their minor number, and links a device once its path is in devices.

@@ -3,8 +3,8 @@ package agents
 import (
 	"testing"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/acp"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/acp"
 )
 
 // A Codex thread resumed on the proxy still names its ChatGPT-plan model, which the proxy doesn't serve.

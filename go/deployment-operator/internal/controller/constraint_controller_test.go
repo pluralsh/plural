@@ -12,7 +12,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/test/mocks"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/test/mocks"
 )
 
 var _ = Describe("ConstraintPodStatus Controller", Ordered, func() {

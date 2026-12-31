@@ -1,4 +1,4 @@
-module github.com/pluralsh/console/go/helm-test
+module github.com/pluralsh/plural/go/helm-test
 
 go 1.27.2
 

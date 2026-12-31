@@ -8,7 +8,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"go.uber.org/zap"
 
-	"github.com/pluralsh/console/go/nexus/internal/log"
+	"github.com/pluralsh/plural/go/nexus/internal/log"
 )
 
 // RequestLogger returns a middleware that logs HTTP requests

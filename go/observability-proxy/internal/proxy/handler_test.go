@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/pluralsh/console/go/observability-proxy/internal/console"
+	"github.com/pluralsh/plural/go/observability-proxy/internal/console"
 )
 
 type staticProvider struct {

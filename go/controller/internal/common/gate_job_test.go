@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"testing"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/controller/api/v1alpha1"
-	"github.com/pluralsh/console/go/controller/internal/common"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/controller/api/v1alpha1"
+	"github.com/pluralsh/plural/go/controller/internal/common"
 )
 
 func TestGateJobAttributesContainers(t *testing.T) {

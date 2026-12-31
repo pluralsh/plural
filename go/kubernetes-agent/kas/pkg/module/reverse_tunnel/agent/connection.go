@@ -12,11 +12,11 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/reverse_tunnel/info"
-	rpc2 "github.com/pluralsh/console/go/kubernetes-agent/pkg/module/reverse_tunnel/rpc"
-	grpctool2 "github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/grpctool"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/logz"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/retry"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/reverse_tunnel/info"
+	rpc2 "github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/reverse_tunnel/rpc"
+	grpctool2 "github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/grpctool"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/logz"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/retry"
 )
 
 const (

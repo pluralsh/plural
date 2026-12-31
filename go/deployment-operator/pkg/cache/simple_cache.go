@@ -5,7 +5,7 @@ import (
 	"time"
 
 	cmap "github.com/orcaman/concurrent-map/v2"
-	"github.com/pluralsh/console/go/deployment-operator/internal/utils"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/utils"
 )
 
 type ExportedLine[T any] struct {

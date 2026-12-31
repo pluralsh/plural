@@ -11,14 +11,14 @@ import (
 	"k8s.io/client-go/dynamic"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/polly/containers"
+	"github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/polly/containers"
 
-	"github.com/pluralsh/console/go/deployment-operator/internal/helpers"
-	discoverycache "github.com/pluralsh/console/go/deployment-operator/pkg/cache/discovery"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
-	smcommon "github.com/pluralsh/console/go/deployment-operator/pkg/streamline/common"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/store"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/helpers"
+	discoverycache "github.com/pluralsh/plural/go/deployment-operator/pkg/cache/discovery"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
+	smcommon "github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/common"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/store"
 )
 
 type Applier struct {

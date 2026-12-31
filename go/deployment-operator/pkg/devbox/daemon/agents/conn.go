@@ -15,11 +15,11 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/acp"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/derr"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/harness"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/proc"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/acp"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/derr"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/harness"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/proc"
 )
 
 // initializeTimeout bounds the harness's `initialize` handshake (adapters may install themselves on first run).

@@ -2,23 +2,23 @@ go 1.27.5
 
 use (
 	./ai-proxy
-	./client // github.com/pluralsh/console/go/client
-	./cloud-query // github.com/pluralsh/console/go/cloud-query
-	./controller // github.com/pluralsh/console/go/controller
-	./datastore // github.com/pluralsh/console/go/datastore
-	./demo/flaky-service // github.com/pluralsh/console/go/demo/flaky-service
-	./deployment-operator // github.com/pluralsh/console/go/deployment-operator
-	./deployment-operator/terratest // github.com/pluralsh/console/go/deployment-operator/terratest
-	./gateway-proxy // github.com/pluralsh/console/go/gateway-proxy
-	./helm-test // github.com/pluralsh/console/go/helm-test
-	./helmchartutils // github.com/pluralsh/console/go/helmchartutils
-	./kubernetes-agent/api // github.com/pluralsh/console/go/kubernetes-agent/api
-	./kubernetes-agent/kas // github.com/pluralsh/console/go/kubernetes-agent/kas
-	./nexus // github.com/pluralsh/console/go/nexus
-	./observability-proxy // github.com/pluralsh/console/go/observability-proxy
-	./oci-auth // github.com/pluralsh/console/go/oci-auth
-	./polly // github.com/pluralsh/console/go/polly
+	./client // github.com/pluralsh/plural/go/client
+	./cloud-query // github.com/pluralsh/plural/go/cloud-query
+	./controller // github.com/pluralsh/plural/go/controller
+	./datastore // github.com/pluralsh/plural/go/datastore
+	./demo/flaky-service // github.com/pluralsh/plural/go/demo/flaky-service
+	./deployment-operator // github.com/pluralsh/plural/go/deployment-operator
+	./deployment-operator/terratest // github.com/pluralsh/plural/go/deployment-operator/terratest
+	./gateway-proxy // github.com/pluralsh/plural/go/gateway-proxy
+	./helm-test // github.com/pluralsh/plural/go/helm-test
+	./helmchartutils // github.com/pluralsh/plural/go/helmchartutils
+	./kubernetes-agent/api // github.com/pluralsh/plural/go/kubernetes-agent/api
+	./kubernetes-agent/kas // github.com/pluralsh/plural/go/kubernetes-agent/kas
+	./nexus // github.com/pluralsh/plural/go/nexus
+	./observability-proxy // github.com/pluralsh/plural/go/observability-proxy
+	./oci-auth // github.com/pluralsh/plural/go/oci-auth
+	./polly // github.com/pluralsh/plural/go/polly
 	./repository-prebake
 	./sign
-	./tools // github.com/pluralsh/console/go/tools
+	./tools // github.com/pluralsh/plural/go/tools
 )

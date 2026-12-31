@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/pluralsh/console/go/deployment-operator/internal/utils"
-	"github.com/pluralsh/console/go/polly/containers"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/utils"
+	"github.com/pluralsh/plural/go/polly/containers"
 	"github.com/samber/lo"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/client-go/util/workqueue"
@@ -19,11 +19,11 @@ import (
 	"k8s.io/client-go/dynamic"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/deployment-operator/internal/metrics"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/common"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
-	smcommon "github.com/pluralsh/console/go/deployment-operator/pkg/streamline/common"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/store"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/metrics"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/common"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
+	smcommon "github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/common"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/store"
 )
 
 type Synchronizer interface {

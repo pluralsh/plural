@@ -1,10 +1,10 @@
-module github.com/pluralsh/console/go/controller
+module github.com/pluralsh/plural/go/controller
 
 go 1.27.2
 
 replace (
-	github.com/pluralsh/console/go/client => ../client
-	github.com/pluralsh/console/go/polly => ../polly
+	github.com/pluralsh/plural/go/client => ../client
+	github.com/pluralsh/plural/go/polly => ../polly
 )
 
 require (
@@ -16,8 +16,8 @@ require (
 	github.com/onsi/ginkgo/v2 v2.28.1
 	github.com/onsi/gomega v1.39.1
 	github.com/orcaman/concurrent-map/v2 v2.0.1
-	github.com/pluralsh/console/go/client v1.61.0
-	github.com/pluralsh/console/go/polly v0.0.0-00010101000000-000000000000
+	github.com/pluralsh/plural/go/client v1.61.0
+	github.com/pluralsh/plural/go/polly v0.0.0-00010101000000-000000000000
 	github.com/samber/lo v1.53.0
 	github.com/stretchr/testify v1.12.1
 	github.com/vektah/gqlparser/v2 v2.5.34

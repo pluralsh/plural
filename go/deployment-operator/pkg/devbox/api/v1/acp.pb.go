@@ -5163,7 +5163,7 @@ const file_devbox_v1_acp_proto_rawDesc = "" +
 	"\x18PROBE_STATUS_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fPROBE_STATUS_OK\x10\x01\x12\x17\n" +
 	"\x13PROBE_STATUS_FAILED\x10\x02\x12\x18\n" +
-	"\x14PROBE_STATUS_MISSING\x10\x03BOZMgithub.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1;devboxv1b\x06proto3"
+	"\x14PROBE_STATUS_MISSING\x10\x03BNZLgithub.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1;devboxv1b\x06proto3"
 
 var (
 	file_devbox_v1_acp_proto_rawDescOnce sync.Once

@@ -1,7 +1,7 @@
 package client
 
 import (
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 )
 
 func (c *client) GetClusterBackup(clusterId, namespace, name *string) (*console.ClusterBackupFragment, error) {

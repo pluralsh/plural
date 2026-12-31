@@ -9,9 +9,9 @@ import (
 	acpsdk "github.com/coder/acp-go-sdk"
 	"k8s.io/klog/v2"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/usage"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/usage"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 )
 
 type turnState struct {

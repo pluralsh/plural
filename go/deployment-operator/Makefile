@@ -90,9 +90,9 @@ scm-grpc: --tool install-protoc ## regenerate SCM gRPC protobuf/go bindings
 		--plugin=protoc-gen-go=$(BINARIES_DIR)/protoc-gen-go \
 		--plugin=protoc-gen-go-grpc=$(BINARIES_DIR)/protoc-gen-go-grpc \
 		--go_out=. \
-		--go_opt=module=github.com/pluralsh/console/go/deployment-operator \
+		--go_opt=module=github.com/pluralsh/plural/go/deployment-operator \
 		--go-grpc_out=. \
-		--go-grpc_opt=module=github.com/pluralsh/console/go/deployment-operator \
+		--go-grpc_opt=module=github.com/pluralsh/plural/go/deployment-operator \
 		--proto_path=. \
 		internal/proto/scm/scm.proto
 
@@ -123,9 +123,9 @@ devbox-proto: --tool install-protoc --protoc-include ## regenerate the devbox.v1
 		--plugin=protoc-gen-go=$(BINARIES_DIR)/protoc-gen-go \
 		--plugin=protoc-gen-go-grpc=$(BINARIES_DIR)/protoc-gen-go-grpc \
 		--go_out=. \
-		--go_opt=module=github.com/pluralsh/console/go/deployment-operator \
+		--go_opt=module=github.com/pluralsh/plural/go/deployment-operator \
 		--go-grpc_out=. \
-		--go-grpc_opt=module=github.com/pluralsh/console/go/deployment-operator \
+		--go-grpc_opt=module=github.com/pluralsh/plural/go/deployment-operator \
 		--proto_path=$(DEVBOX_PROTO_DIR) \
 		--proto_path=$(PROTOC_INCLUDE_DIR) \
 		$(DEVBOX_PROTO_DIR)/devbox/v1/*.proto
@@ -138,9 +138,9 @@ substrate-proto: --tool install-protoc --protoc-include ## regenerate the vendor
 		--plugin=protoc-gen-go=$(BINARIES_DIR)/protoc-gen-go \
 		--plugin=protoc-gen-go-grpc=$(BINARIES_DIR)/protoc-gen-go-grpc \
 		--go_out=. \
-		--go_opt=module=github.com/pluralsh/console/go/deployment-operator \
+		--go_opt=module=github.com/pluralsh/plural/go/deployment-operator \
 		--go-grpc_out=. \
-		--go-grpc_opt=module=github.com/pluralsh/console/go/deployment-operator \
+		--go-grpc_opt=module=github.com/pluralsh/plural/go/deployment-operator \
 		--proto_path=pkg/devbox \
 		--proto_path=$(PROTOC_INCLUDE_DIR) \
 		pkg/devbox/substrate/ateapi/ateapi.proto

@@ -10,7 +10,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	v1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/stackrun/v1"
+	v1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/stackrun/v1"
 )
 
 var errTestCancel = errors.New("remote cancel")

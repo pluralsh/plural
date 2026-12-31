@@ -7,7 +7,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 	"k8s.io/klog/v2"
 )
 

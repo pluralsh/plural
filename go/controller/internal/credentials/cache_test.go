@@ -11,8 +11,8 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	"github.com/pluralsh/console/go/controller/api/v1alpha1"
-	pollyhttp "github.com/pluralsh/console/go/polly/http"
+	"github.com/pluralsh/plural/go/controller/api/v1alpha1"
+	pollyhttp "github.com/pluralsh/plural/go/polly/http"
 )
 
 func newCache(t *testing.T, federated FederatedTokens, secrets ...*corev1.Secret) *namespaceCredentialsCache {

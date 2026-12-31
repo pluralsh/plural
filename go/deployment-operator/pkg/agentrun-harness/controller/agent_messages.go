@@ -6,8 +6,8 @@ import (
 	"slices"
 	"time"
 
-	gqlclient "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	gqlclient "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 	"github.com/samber/lo"
 	"k8s.io/klog/v2"
 )

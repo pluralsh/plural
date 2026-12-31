@@ -13,9 +13,9 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/grpc/test/bufconn"
 
-	"github.com/pluralsh/console/go/nexus/internal/config"
-	"github.com/pluralsh/console/go/nexus/internal/console"
-	pb "github.com/pluralsh/console/go/nexus/internal/proto"
+	"github.com/pluralsh/plural/go/nexus/internal/config"
+	"github.com/pluralsh/plural/go/nexus/internal/console"
+	pb "github.com/pluralsh/plural/go/nexus/internal/proto"
 )
 
 const bufSize = 1024 * 1024

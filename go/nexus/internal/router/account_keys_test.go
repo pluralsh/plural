@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/maximhq/bifrost/core/schemas"
-	pb "github.com/pluralsh/console/go/nexus/internal/proto"
-	"github.com/pluralsh/console/go/nexus/internal/tokenexchange"
+	pb "github.com/pluralsh/plural/go/nexus/internal/proto"
+	"github.com/pluralsh/plural/go/nexus/internal/tokenexchange"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"

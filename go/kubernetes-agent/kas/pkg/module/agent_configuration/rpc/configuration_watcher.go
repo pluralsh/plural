@@ -4,11 +4,11 @@ import (
 	"context"
 	"io"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/agentcfg"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/entity"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/grpctool"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/logz"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/retry"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/agentcfg"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/entity"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/grpctool"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/logz"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/retry"
 
 	"go.uber.org/zap"
 	"google.golang.org/grpc"

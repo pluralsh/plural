@@ -3,9 +3,9 @@ package homedriver
 import (
 	"testing"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/block"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/juicefs"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/zerofs"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/block"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/juicefs"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/zerofs"
 )
 
 // The client doesn't import the drivers, so this pins the parameter they read.

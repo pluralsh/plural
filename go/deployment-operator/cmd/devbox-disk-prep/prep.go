@@ -23,7 +23,7 @@ import (
 	"k8s.io/client-go/util/retry"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/dm"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/dm"
 )
 
 const raidDevice = "/dev/md/ate"

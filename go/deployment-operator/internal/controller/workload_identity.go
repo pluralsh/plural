@@ -11,10 +11,10 @@ import (
 	"k8s.io/klog/v2"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	console "github.com/pluralsh/console/go/client"
-	consoleclient "github.com/pluralsh/console/go/deployment-operator/pkg/client"
+	console "github.com/pluralsh/plural/go/client"
+	consoleclient "github.com/pluralsh/plural/go/deployment-operator/pkg/client"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/federation"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/federation"
 )
 
 const (

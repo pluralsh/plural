@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/common"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/common"
 )
 
 func TestWorkbenchMCPProxyInjectsCredentialAndPreservesProtocol(t *testing.T) {

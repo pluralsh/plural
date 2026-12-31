@@ -1,8 +1,8 @@
 package template
 
 import (
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/polly/template"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/polly/template"
 )
 
 func renderTpl(input []byte, svc *console.ServiceDeploymentForAgent) ([]byte, error) {

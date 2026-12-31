@@ -5,7 +5,7 @@ import (
 	"strings"
 	"text/template"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 )
 
 type SystemPromptTemplateInput struct {

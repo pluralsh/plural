@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/runtimemanifest"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/runtimemanifest"
 )
 
 const testSpec = `{

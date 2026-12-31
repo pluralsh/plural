@@ -25,8 +25,8 @@ import (
 	"k8s.io/client-go/tools/clientcmd/api"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/client/args"
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/errors"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/client/args"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/errors"
 )
 
 var (
@@ -225,7 +225,7 @@ func Init(options ...Option) {
 
 func isInitialized() bool {
 	if baseConfig == nil {
-		klog.Errorf(`github.com/pluralsh/console/go/kubernetes-agent/common/client' package has not been initialized properly. Run 'client.Init(...)' to initialize it. `)
+		klog.Errorf(`github.com/pluralsh/plural/go/kubernetes-agent/common/client' package has not been initialized properly. Run 'client.Init(...)' to initialize it. `)
 		return false
 	}
 

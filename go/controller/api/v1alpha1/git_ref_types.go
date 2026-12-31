@@ -1,6 +1,6 @@
 package v1alpha1
 
-import console "github.com/pluralsh/console/go/client"
+import console "github.com/pluralsh/plural/go/client"
 
 // GitRef represents a reference to a Git repository.
 type GitRef struct {

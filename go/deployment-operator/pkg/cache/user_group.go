@@ -3,10 +3,10 @@ package cache
 import (
 	"time"
 
-	pollycache "github.com/pluralsh/console/go/polly/cache"
+	pollycache "github.com/pluralsh/plural/go/polly/cache"
 	"github.com/samber/lo"
 
-	console "github.com/pluralsh/console/go/deployment-operator/pkg/client"
+	console "github.com/pluralsh/plural/go/deployment-operator/pkg/client"
 )
 
 const defaultWipeCacheInterval = 30 * time.Minute

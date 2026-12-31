@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"strings"
 
-	console "github.com/pluralsh/console/go/client"
-	agentrunv1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
-	proxymodel "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/model"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/acp"
-	toolv1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/v1"
+	console "github.com/pluralsh/plural/go/client"
+	agentrunv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
+	proxymodel "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/model"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/acp"
+	toolv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/v1"
 )
 
 // The default model is used when Console omits a model from an OpenCode run.

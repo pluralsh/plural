@@ -7,9 +7,10 @@ WORKDIR /workspace
 
 # Copy required local modules
 COPY /client /workspace/client
+COPY /controller /workspace/controller
 COPY /polly /workspace/polly
 
-WORKDIR /workspace/controller
+WORKDIR /workspace/datastore
 
 # Retrieve application dependencies.
 # This allows the container build to reuse cached dependencies.
@@ -35,7 +36,7 @@ RUN CGO_ENABLED=0 \
 # Refer to https://github.com/GoogleContainerTools/distroless for more details
 FROM gcr.io/distroless/static:nonroot
 WORKDIR /
-COPY --from=builder /workspace/controller/manager .
+COPY --from=builder /workspace/datastore/manager .
 USER 65532:65532
 
 ENTRYPOINT ["/manager"]

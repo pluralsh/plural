@@ -11,7 +11,7 @@ import (
 
 	"google.golang.org/grpc"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
 )
 
 // fakeConsole is the console side of the Codex bundle store: a versioned bundle with compare-and-swap writes.

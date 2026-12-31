@@ -11,8 +11,8 @@ import (
 
 	elastic "github.com/elastic/go-elasticsearch/v9"
 	"github.com/elastic/go-elasticsearch/v9/esapi"
-	"github.com/pluralsh/console/go/datastore/api/v1alpha1"
-	"github.com/pluralsh/console/go/datastore/internal/utils"
+	"github.com/pluralsh/plural/go/datastore/api/v1alpha1"
+	"github.com/pluralsh/plural/go/datastore/internal/utils"
 	"github.com/samber/lo"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/runtime"

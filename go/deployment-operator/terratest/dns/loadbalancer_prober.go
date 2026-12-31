@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/pluralsh/console/go/polly/containers"
+	"github.com/pluralsh/plural/go/polly/containers"
 	corev1 "k8s.io/api/core/v1"
 )
 

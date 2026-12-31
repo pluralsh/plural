@@ -17,7 +17,7 @@ package common
 import (
 	v1 "k8s.io/api/core/v1"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/helpers"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/helpers"
 )
 
 // FilterNamespacedServicesBySelector returns services targeted by given resource selector in

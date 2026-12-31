@@ -15,7 +15,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/pluralsh/console/go/client"
+	"github.com/pluralsh/plural/go/client"
 )
 
 // maxConsoleExtOperationBytes caps the JSON operation the sidecar buffers. Upload files are streamed.

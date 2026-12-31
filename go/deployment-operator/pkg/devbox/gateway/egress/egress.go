@@ -18,8 +18,8 @@ import (
 
 	"github.com/go-logr/logr"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/egress/rules"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/egress/rules"
 )
 
 // InstanceInfo is everything the egress components need to know about one running devbox instance. The gateway

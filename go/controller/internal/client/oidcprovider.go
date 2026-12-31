@@ -3,8 +3,8 @@ package client
 import (
 	"context"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/controller/internal/errors"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/controller/internal/errors"
 )
 
 func (c *client) CreateOIDCProvider(

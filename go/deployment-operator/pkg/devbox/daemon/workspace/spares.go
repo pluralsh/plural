@@ -9,7 +9,7 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/gitutil"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/gitutil"
 )
 
 // SparesDir, under ThreadsDir, holds a spare worktree of each main checkout, detached at its HEAD: a new thread

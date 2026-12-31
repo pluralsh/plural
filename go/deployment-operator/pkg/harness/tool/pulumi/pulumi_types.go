@@ -1,7 +1,7 @@
 package pulumi
 
 import (
-	toolv1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/tool/v1"
+	toolv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/tool/v1"
 )
 
 const (

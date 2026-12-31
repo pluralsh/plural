@@ -21,13 +21,13 @@ import (
 
 	"google.golang.org/grpc/codes"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/derr"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/gitutil"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/harness"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/proc"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/workspace"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gitremote"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/derr"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/gitutil"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/harness"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/proc"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/workspace"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gitremote"
 )
 
 const (

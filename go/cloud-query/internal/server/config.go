@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/pluralsh/console/go/cloud-query/cmd/args"
+	"github.com/pluralsh/plural/go/cloud-query/cmd/args"
 )
 
 const (

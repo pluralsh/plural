@@ -3,9 +3,9 @@ package events
 import (
 	"strings"
 
-	console "github.com/pluralsh/console/go/client"
-	v1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	console "github.com/pluralsh/plural/go/client"
+	v1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 	"k8s.io/klog/v2"
 )
 

@@ -9,8 +9,8 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/pluralsh/console/go/deployment-operator/internal/helpers"
-	v1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/tool/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/helpers"
+	v1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/tool/v1"
 )
 
 // WithLockTimeout lets a queued run wait for its predecessor to unlock. Explicit

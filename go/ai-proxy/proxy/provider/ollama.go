@@ -1,7 +1,7 @@
 package provider
 
 import (
-	"github.com/pluralsh/console/go/ai-proxy/api"
+	"github.com/pluralsh/plural/go/ai-proxy/api"
 )
 
 type OllamaProxy struct {

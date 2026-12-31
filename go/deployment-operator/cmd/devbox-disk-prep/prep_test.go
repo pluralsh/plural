@@ -19,7 +19,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/kubernetes/fake"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/dm"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/dm"
 )
 
 type exitError int

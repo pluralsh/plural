@@ -2722,7 +2722,7 @@ const file_devbox_v1_ingest_proto_rawDesc = "" +
 	"\x11ReportPullRequest\x12#.devbox.v1.ReportPullRequestRequest\x1a$.devbox.v1.ReportPullRequestResponse\x12^\n" +
 	"\x11DevboxPullRequest\x12#.devbox.v1.DevboxPullRequestRequest\x1a$.devbox.v1.DevboxPullRequestResponse\x12m\n" +
 	"\x16ListDevboxPullRequests\x12(.devbox.v1.ListDevboxPullRequestsRequest\x1a).devbox.v1.ListDevboxPullRequestsResponse\x12j\n" +
-	"\x15AuthorizeAgentRunPush\x12'.devbox.v1.AuthorizeAgentRunPushRequest\x1a(.devbox.v1.AuthorizeAgentRunPushResponseBOZMgithub.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1;devboxv1b\x06proto3"
+	"\x15AuthorizeAgentRunPush\x12'.devbox.v1.AuthorizeAgentRunPushRequest\x1a(.devbox.v1.AuthorizeAgentRunPushResponseBNZLgithub.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1;devboxv1b\x06proto3"
 
 var (
 	file_devbox_v1_ingest_proto_rawDescOnce sync.Once

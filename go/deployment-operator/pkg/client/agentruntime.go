@@ -6,8 +6,8 @@ import (
 	stderrors "errors"
 	"fmt"
 
-	console "github.com/pluralsh/console/go/client"
-	internalerror "github.com/pluralsh/console/go/deployment-operator/internal/errors"
+	console "github.com/pluralsh/plural/go/client"
+	internalerror "github.com/pluralsh/plural/go/deployment-operator/internal/errors"
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 )

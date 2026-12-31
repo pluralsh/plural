@@ -41,7 +41,7 @@ WORKDIR /workspace/kubernetes-agent/api
 RUN go mod download
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build \
     -trimpath \
-    -ldflags="-s -w -X github.com/pluralsh/console/go/kubernetes-agent/api/pkg/environment.Version=${VERSION}" \
+    -ldflags="-s -w -X github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/environment.Version=${VERSION}" \
     -o /binaries/api .
 
 # Build KAS and AGENTK binaries
@@ -52,18 +52,18 @@ RUN go mod download
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build \
     -trimpath \
     -ldflags="-s -w \
-        -X 'github.com/pluralsh/console/go/kubernetes-agent/cmd.Version=${VERSION}' \
-        -X 'github.com/pluralsh/console/go/kubernetes-agent/cmd.Commit=${GIT_COMMIT}' \
-        -X 'github.com/pluralsh/console/go/kubernetes-agent/cmd.BuildTime=${BUILD_TIME}'" \
+        -X 'github.com/pluralsh/plural/go/kubernetes-agent/cmd.Version=${VERSION}' \
+        -X 'github.com/pluralsh/plural/go/kubernetes-agent/cmd.Commit=${GIT_COMMIT}' \
+        -X 'github.com/pluralsh/plural/go/kubernetes-agent/cmd.BuildTime=${BUILD_TIME}'" \
     -o /binaries/kas ./cmd/kas
 
 # Build agentk binary
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build \
     -trimpath \
     -ldflags="-s -w \
-        -X 'github.com/pluralsh/console/go/kubernetes-agent/cmd.Version=${VERSION}' \
-        -X 'github.com/pluralsh/console/go/kubernetes-agent/cmd.Commit=${GIT_COMMIT}' \
-        -X 'github.com/pluralsh/console/go/kubernetes-agent/cmd.BuildTime=${BUILD_TIME}'" \
+        -X 'github.com/pluralsh/plural/go/kubernetes-agent/cmd.Version=${VERSION}' \
+        -X 'github.com/pluralsh/plural/go/kubernetes-agent/cmd.Commit=${GIT_COMMIT}' \
+        -X 'github.com/pluralsh/plural/go/kubernetes-agent/cmd.BuildTime=${BUILD_TIME}'" \
     -o /binaries/agentk ./cmd/agentk
 
 # Final stage - minimal image with all three binaries
@@ -73,7 +73,7 @@ ARG BUILD_TIME=1970-01-01T00:00:00Z
 ARG GIT_COMMIT=unknown
 ARG VERSION=dev
 
-LABEL source="https://github.com/pluralsh/console/go/kubernetes-agent" \
+LABEL source="https://github.com/pluralsh/plural/go/kubernetes-agent" \
       name="Kubernetes Agent Multi-Binary" \
       maintainer="Plural::sre" \
       vendor="Plural" \
@@ -82,8 +82,8 @@ LABEL source="https://github.com/pluralsh/console/go/kubernetes-agent" \
       org.opencontainers.image.created="${BUILD_TIME}" \
       org.opencontainers.image.authors="Plural Labs, Inc." \
       org.opencontainers.image.url="https://www.plural.sh" \
-      org.opencontainers.image.documentation="https://github.com/pluralsh/console/tree/master/go/kubernetes-agent" \
-      org.opencontainers.image.source="https://github.com/pluralsh/console/tree/master/go/kubernetes-agent" \
+      org.opencontainers.image.documentation="https://github.com/pluralsh/plural/tree/master/go/kubernetes-agent" \
+      org.opencontainers.image.source="https://github.com/pluralsh/plural/tree/master/go/kubernetes-agent" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.ref.name="${VERSION}" \
       org.opencontainers.image.revision="${GIT_COMMIT}" \

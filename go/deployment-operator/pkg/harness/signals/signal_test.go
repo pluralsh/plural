@@ -6,15 +6,15 @@ import (
 	"testing"
 	"time"
 
-	gqlclient "github.com/pluralsh/console/go/client"
+	gqlclient "github.com/pluralsh/plural/go/client"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/environment"
-	harnesserrors "github.com/pluralsh/console/go/deployment-operator/pkg/harness/errors"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/signals"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/test/mocks"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/websocket"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/environment"
+	harnesserrors "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/errors"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/signals"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/test/mocks"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/websocket"
 )
 
 type fakeSocket struct {

@@ -3,11 +3,11 @@ package v1
 import (
 	"io"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 
-	securityv1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/security/v1"
+	securityv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/security/v1"
 
-	stackrunv1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/stackrun/v1"
+	stackrunv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/stackrun/v1"
 )
 
 // Tool handles one of the supported infrastructure management tools.

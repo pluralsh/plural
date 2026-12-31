@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	pb "github.com/pluralsh/console/go/observability-proxy/internal/proto"
+	pb "github.com/pluralsh/plural/go/observability-proxy/internal/proto"
 )
 
 type fakeConfigClient struct {

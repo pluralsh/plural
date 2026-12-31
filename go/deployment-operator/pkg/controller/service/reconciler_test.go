@@ -13,18 +13,18 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/pluralsh/console/go/deployment-operator/cmd/agent/args"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/cache"
-	discoverycache "github.com/pluralsh/console/go/deployment-operator/pkg/cache/discovery"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/manifests/template"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/store"
-	pollycache "github.com/pluralsh/console/go/polly/cache"
+	"github.com/pluralsh/plural/go/deployment-operator/cmd/agent/args"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/cache"
+	discoverycache "github.com/pluralsh/plural/go/deployment-operator/pkg/cache/discovery"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/manifests/template"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/store"
+	pollycache "github.com/pluralsh/plural/go/polly/cache"
 
 	"github.com/gin-gonic/gin"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/mock"
 	v1 "k8s.io/api/core/v1"
@@ -32,8 +32,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/controller/service"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/test/mocks"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/controller/service"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/test/mocks"
 )
 
 var _ = Describe("Reconciler", Ordered, func() {

@@ -15,12 +15,12 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/reverse_tunnel/rpc"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/grpctool"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/testing/matcher"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/testing/mock_reverse_tunnel_rpc"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/testing/mock_rpc"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/testing/testhelpers"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/reverse_tunnel/rpc"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/grpctool"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/testing/matcher"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/testing/mock_reverse_tunnel_rpc"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/testing/mock_rpc"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/testing/testhelpers"
 )
 
 var (

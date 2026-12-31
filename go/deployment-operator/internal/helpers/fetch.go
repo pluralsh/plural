@@ -5,14 +5,14 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/pluralsh/console/go/polly/fs"
+	"github.com/pluralsh/plural/go/polly/fs"
 	"github.com/samber/lo"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/errors"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/federation"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/errors"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/federation"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 )
 
 func Fetch(options ...FetchOption) FetchClient {

@@ -17,7 +17,7 @@ package resourcequota
 import (
 	v1 "k8s.io/api/core/v1"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/types"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/types"
 )
 
 // ResourceStatus provides the status of the resource defined by a resource quota.

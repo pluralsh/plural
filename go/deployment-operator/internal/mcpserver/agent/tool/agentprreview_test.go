@@ -6,11 +6,11 @@ import (
 	"testing"
 
 	"github.com/mark3labs/mcp-go/mcp"
-	"github.com/pluralsh/console/go/client"
+	"github.com/pluralsh/plural/go/client"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/test/mocks"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/test/mocks"
 )
 
 func TestAgentPrReviewInputSchema(t *testing.T) {

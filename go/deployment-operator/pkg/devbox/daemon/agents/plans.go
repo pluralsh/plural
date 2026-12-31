@@ -5,10 +5,10 @@ import (
 	"path/filepath"
 	"slices"
 
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/acp"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/plans"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/daemon/workspace"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/acp"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/plans"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/daemon/workspace"
 )
 
 // notePlansLocked remembers the plan files a tool call touched on the thread it belongs to, so they outlive the

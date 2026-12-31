@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/pluralsh/console/go/oci-auth/internal/args"
-	"github.com/pluralsh/console/go/oci-auth/internal/environment"
+	"github.com/pluralsh/plural/go/oci-auth/internal/args"
+	"github.com/pluralsh/plural/go/oci-auth/internal/environment"
 	"k8s.io/klog/v2"
 )
 

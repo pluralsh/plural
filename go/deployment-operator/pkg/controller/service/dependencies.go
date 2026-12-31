@@ -3,8 +3,8 @@ package service
 import (
 	"sync"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/polly/containers"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/polly/containers"
 )
 
 var (

@@ -13,7 +13,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/dm"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/dm"
 )
 
 // SlotDevices serves block volumes through device-mapper slots on the node, with e2fsprogs for the homes.

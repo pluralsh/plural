@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/elastic/go-elasticsearch/v9/esapi"
-	"github.com/pluralsh/console/go/datastore/internal/test/mocks"
+	"github.com/pluralsh/plural/go/datastore/internal/test/mocks"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"k8s.io/apimachinery/pkg/runtime"

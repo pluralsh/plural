@@ -5,8 +5,8 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/pluralsh/console/go/cloud-query/internal/connection"
-	"github.com/pluralsh/console/go/cloud-query/internal/proto/cloudquery"
+	"github.com/pluralsh/plural/go/cloud-query/internal/connection"
+	"github.com/pluralsh/plural/go/cloud-query/internal/proto/cloudquery"
 )
 
 // Schema implements the cloudquery.CloudQueryServer interface

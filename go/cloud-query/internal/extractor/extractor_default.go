@@ -6,10 +6,10 @@ import (
 	"github.com/lib/pq"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/cloud-query/internal/common"
-	"github.com/pluralsh/console/go/cloud-query/internal/connection"
-	"github.com/pluralsh/console/go/cloud-query/internal/log"
-	"github.com/pluralsh/console/go/cloud-query/internal/proto/cloudquery"
+	"github.com/pluralsh/plural/go/cloud-query/internal/common"
+	"github.com/pluralsh/plural/go/cloud-query/internal/connection"
+	"github.com/pluralsh/plural/go/cloud-query/internal/log"
+	"github.com/pluralsh/plural/go/cloud-query/internal/proto/cloudquery"
 )
 
 // DefaultExtractor is the default implementation of the Extractor interface.

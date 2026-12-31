@@ -37,13 +37,13 @@ import (
 	datadogtracer "github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
 	datadogprofiler "github.com/DataDog/dd-trace-go/v2/profiler"
 
-	deploymentsv1alpha "github.com/pluralsh/console/go/controller/api/v1alpha1"
-	"github.com/pluralsh/console/go/controller/cmd/args"
-	"github.com/pluralsh/console/go/controller/internal/credentials"
-	"github.com/pluralsh/console/go/controller/internal/types"
-	"github.com/pluralsh/console/go/controller/internal/utils"
+	deploymentsv1alpha "github.com/pluralsh/plural/go/controller/api/v1alpha1"
+	"github.com/pluralsh/plural/go/controller/cmd/args"
+	"github.com/pluralsh/plural/go/controller/internal/credentials"
+	"github.com/pluralsh/plural/go/controller/internal/types"
+	"github.com/pluralsh/plural/go/controller/internal/utils"
 
-	_ "github.com/pluralsh/console/go/controller/internal/identity"
+	_ "github.com/pluralsh/plural/go/controller/internal/identity"
 )
 
 var (

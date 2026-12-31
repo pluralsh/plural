@@ -1,4 +1,4 @@
-module github.com/pluralsh/console/go/observability-proxy
+module github.com/pluralsh/plural/go/observability-proxy
 
 go 1.27.2
 

@@ -3,12 +3,12 @@ package proxy
 import (
 	"fmt"
 
-	"github.com/pluralsh/console/go/ai-proxy/api"
-	"github.com/pluralsh/console/go/ai-proxy/internal/helpers"
-	"github.com/pluralsh/console/go/ai-proxy/proxy/bedrock"
-	"github.com/pluralsh/console/go/ai-proxy/proxy/ollama"
-	"github.com/pluralsh/console/go/ai-proxy/proxy/openai"
-	"github.com/pluralsh/console/go/ai-proxy/proxy/provider"
+	"github.com/pluralsh/plural/go/ai-proxy/api"
+	"github.com/pluralsh/plural/go/ai-proxy/internal/helpers"
+	"github.com/pluralsh/plural/go/ai-proxy/proxy/bedrock"
+	"github.com/pluralsh/plural/go/ai-proxy/proxy/ollama"
+	"github.com/pluralsh/plural/go/ai-proxy/proxy/openai"
+	"github.com/pluralsh/plural/go/ai-proxy/proxy/provider"
 )
 
 func NewOllamaTranslationProxy(p api.Provider, host, serviceAccount string, tokenRotator *helpers.RoundRobinTokenRotator) (api.TranslationProxy, error) {

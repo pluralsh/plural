@@ -1,4 +1,4 @@
-module github.com/pluralsh/console/go/repository-prebake
+module github.com/pluralsh/plural/go/repository-prebake
 
 go 1.27.2
 

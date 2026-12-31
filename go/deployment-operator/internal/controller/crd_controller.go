@@ -19,7 +19,7 @@ package controller
 import (
 	"context"
 
-	"github.com/pluralsh/console/go/polly/containers"
+	"github.com/pluralsh/plural/go/polly/containers"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -29,7 +29,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
 
-	discoverycache "github.com/pluralsh/console/go/deployment-operator/pkg/cache/discovery"
+	discoverycache "github.com/pluralsh/plural/go/deployment-operator/pkg/cache/discovery"
 )
 
 type SetupWithManager func(mgr ctrl.Manager) error

@@ -13,8 +13,8 @@ import (
 
 	"k8s.io/klog/v2"
 
-	v1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/stackrun/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	v1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/stackrun/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 )
 
 const stderrTailLimit = 8 * 1024

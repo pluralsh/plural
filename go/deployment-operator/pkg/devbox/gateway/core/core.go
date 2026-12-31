@@ -18,11 +18,11 @@ import (
 	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/pluralsh/console/go/deployment-operator/api/v1alpha1"
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/actors"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/egress"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/gateway/homes"
+	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/actors"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/egress"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/gateway/homes"
 )
 
 // Router reaches daemons through atenet-router (see package router).

@@ -6,12 +6,12 @@ import (
 	"net/http"
 	"time"
 
-	gqlclient "github.com/pluralsh/console/go/client"
+	gqlclient "github.com/pluralsh/plural/go/client"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/klog/v2"
 
-	clienterrors "github.com/pluralsh/console/go/deployment-operator/internal/errors"
-	console "github.com/pluralsh/console/go/deployment-operator/pkg/client"
+	clienterrors "github.com/pluralsh/plural/go/deployment-operator/internal/errors"
+	console "github.com/pluralsh/plural/go/deployment-operator/pkg/client"
 )
 
 func MarkStackRun(client console.Client, id string, status gqlclient.StackStatus) error {

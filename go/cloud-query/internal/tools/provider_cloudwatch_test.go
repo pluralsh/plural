@@ -6,7 +6,7 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 
-	"github.com/pluralsh/console/go/cloud-query/internal/proto/toolquery"
+	"github.com/pluralsh/plural/go/cloud-query/internal/proto/toolquery"
 )
 
 func TestCloudwatchPeriodIsRaisedToAValidPeriod(t *testing.T) {

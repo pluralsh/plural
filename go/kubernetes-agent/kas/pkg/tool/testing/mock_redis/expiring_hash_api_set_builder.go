@@ -14,7 +14,7 @@ import (
 	reflect "reflect"
 	time "time"
 
-	redistool "github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/redistool"
+	redistool "github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/redistool"
 	gomock "go.uber.org/mock/gomock"
 )
 

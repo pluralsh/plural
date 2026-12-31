@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap/zaptest"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/usage_metrics"
-	pluralapi "github.com/pluralsh/console/go/kubernetes-agent/pkg/plural/api"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/usage_metrics"
+	pluralapi "github.com/pluralsh/plural/go/kubernetes-agent/pkg/plural/api"
 )
 
 type staticDistro string

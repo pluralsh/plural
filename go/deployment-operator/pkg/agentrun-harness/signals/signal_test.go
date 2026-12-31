@@ -11,14 +11,14 @@ import (
 	"testing"
 	"time"
 
-	gqlclient "github.com/pluralsh/console/go/client"
+	gqlclient "github.com/pluralsh/plural/go/client"
 	"github.com/stretchr/testify/require"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/environment"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/events"
-	agentsignals "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/signals"
-	harnesserrors "github.com/pluralsh/console/go/deployment-operator/pkg/harness/errors"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/signals"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/environment"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/events"
+	agentsignals "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/signals"
+	harnesserrors "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/errors"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/signals"
 )
 
 // fakeSidecar serves events.Update long-polls the way the mcpserver sidecar does.

@@ -3,7 +3,7 @@ package model
 import (
 	"strings"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 )
 
 // ProxyProvider returns the upstream LLM provider slug for a runtime type when routing

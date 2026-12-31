@@ -6,14 +6,14 @@ import (
 
 	"k8s.io/klog/v2"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/claude"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/codex"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/gemini"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/opencode"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/pi"
-	v1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/claude"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/codex"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/gemini"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/opencode"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/pi"
+	v1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 )
 
 // New creates a specific tool implementation structure based on the provided

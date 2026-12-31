@@ -6,7 +6,7 @@ import (
 
 	"github.com/Azure/azure-sdk-for-go/sdk/monitor/query/azlogs"
 
-	"github.com/pluralsh/console/go/cloud-query/internal/proto/toolquery"
+	"github.com/pluralsh/plural/go/cloud-query/internal/proto/toolquery"
 )
 
 func TestAzureLogAggregateQueryAndBuckets(t *testing.T) {

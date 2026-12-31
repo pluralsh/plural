@@ -10,12 +10,12 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/pluralsh/console/go/nexus/cmd/args"
-	"github.com/pluralsh/console/go/nexus/internal/config"
-	"github.com/pluralsh/console/go/nexus/internal/console"
-	"github.com/pluralsh/console/go/nexus/internal/log"
-	"github.com/pluralsh/console/go/nexus/internal/server"
-	"github.com/pluralsh/console/go/nexus/internal/version"
+	"github.com/pluralsh/plural/go/nexus/cmd/args"
+	"github.com/pluralsh/plural/go/nexus/internal/config"
+	"github.com/pluralsh/plural/go/nexus/internal/console"
+	"github.com/pluralsh/plural/go/nexus/internal/log"
+	"github.com/pluralsh/plural/go/nexus/internal/server"
+	"github.com/pluralsh/plural/go/nexus/internal/version"
 )
 
 func main() {

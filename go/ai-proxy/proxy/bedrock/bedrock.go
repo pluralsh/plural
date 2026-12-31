@@ -18,8 +18,8 @@ import (
 	"github.com/ollama/ollama/openai"
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/ai-proxy/api"
-	apioai "github.com/pluralsh/console/go/ai-proxy/api/openai"
+	"github.com/pluralsh/plural/go/ai-proxy/api"
+	apioai "github.com/pluralsh/plural/go/ai-proxy/api/openai"
 )
 
 const (

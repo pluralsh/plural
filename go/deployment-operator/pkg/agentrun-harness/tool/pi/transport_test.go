@@ -3,8 +3,8 @@ package pi
 import (
 	"testing"
 
-	console "github.com/pluralsh/console/go/client"
-	toolv1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/v1"
+	console "github.com/pluralsh/plural/go/client"
+	toolv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/v1"
 )
 
 func TestTransportCapabilitiesReflectRunMode(t *testing.T) {

@@ -5,7 +5,7 @@ import (
 
 	"github.com/maximhq/bifrost/core/schemas"
 
-	"github.com/pluralsh/console/go/nexus/internal/console"
+	"github.com/pluralsh/plural/go/nexus/internal/console"
 )
 
 const cutoffPluginName = "plural-billing-cutoff"

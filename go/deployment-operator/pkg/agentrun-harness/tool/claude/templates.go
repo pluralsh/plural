@@ -9,7 +9,7 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/mcp"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/mcp"
 )
 
 //go:embed templates/settings.json.gotmpl

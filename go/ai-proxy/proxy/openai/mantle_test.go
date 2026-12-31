@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/pluralsh/console/go/ai-proxy/api"
-	"github.com/pluralsh/console/go/ai-proxy/internal/helpers"
+	"github.com/pluralsh/plural/go/ai-proxy/api"
+	"github.com/pluralsh/plural/go/ai-proxy/internal/helpers"
 )
 
 type roundTripperFunc func(*http.Request) (*http.Response, error)

@@ -8,11 +8,11 @@ import (
 	"strings"
 	"time"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 
-	"github.com/pluralsh/console/go/deployment-operator/internal/helpers"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/probe"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/federation"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/helpers"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/probe"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/federation"
 )
 
 // DevboxConsoleClient is the console API the DevboxRunner controller uses. It is kept narrow and local so

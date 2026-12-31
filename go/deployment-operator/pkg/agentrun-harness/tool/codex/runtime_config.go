@@ -3,11 +3,11 @@ package codex
 import (
 	"fmt"
 
-	console "github.com/pluralsh/console/go/client"
-	agentrunv1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
-	proxymodel "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/model"
-	toolv1 "github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/common"
+	console "github.com/pluralsh/plural/go/client"
+	agentrunv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/agentrun/v1"
+	proxymodel "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/model"
+	toolv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/common"
 )
 
 // These fallbacks keep Codex runs deterministic when Console omits model or

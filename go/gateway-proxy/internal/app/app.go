@@ -5,9 +5,9 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/pluralsh/console/go/gateway-proxy/internal/config"
-	"github.com/pluralsh/console/go/gateway-proxy/internal/oauth"
-	"github.com/pluralsh/console/go/gateway-proxy/internal/proxy"
+	"github.com/pluralsh/plural/go/gateway-proxy/internal/config"
+	"github.com/pluralsh/plural/go/gateway-proxy/internal/oauth"
+	"github.com/pluralsh/plural/go/gateway-proxy/internal/proxy"
 )
 
 // NewHandler builds the proxy handler. A nil httpClient uses http.DefaultTransport for both the

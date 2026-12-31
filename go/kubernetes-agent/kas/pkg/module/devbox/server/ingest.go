@@ -8,10 +8,10 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
 
-	devboxv1 "github.com/pluralsh/console/go/kubernetes-agent/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modserver"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/plural"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/logz"
+	devboxv1 "github.com/pluralsh/plural/go/kubernetes-agent/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modserver"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/plural"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/logz"
 )
 
 // ingestServer serves devbox.v1.Ingest for gateways and forwards each call, as raw frames, to console. The

@@ -229,7 +229,7 @@ const file_pkg_tool_prototool_prototool_proto_rawDesc = "" +
 	"\x06header\x18\x03 \x03(\v20.plural.agent.prototool.HttpResponse.HeaderEntryR\x06header\x1aY\n" +
 	"\vHeaderEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x124\n" +
-	"\x05value\x18\x02 \x01(\v2\x1e.plural.agent.prototool.ValuesR\x05value:\x028\x01BDZBgithub.com/pluralsh/console/go/kubernetes-agent/pkg/tool/prototoolb\x06proto3"
+	"\x05value\x18\x02 \x01(\v2\x1e.plural.agent.prototool.ValuesR\x05value:\x028\x01BCZAgithub.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/prototoolb\x06proto3"
 
 var (
 	file_pkg_tool_prototool_prototool_proto_rawDescOnce sync.Once

@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/manifests"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/manifests"
 	"github.com/stretchr/testify/assert"
 )
 

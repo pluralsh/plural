@@ -9,10 +9,10 @@ import (
 	"github.com/elastic/go-elasticsearch/v9/esapi"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"github.com/pluralsh/console/go/controller/api/v1alpha1"
-	"github.com/pluralsh/console/go/datastore/internal/controller"
-	"github.com/pluralsh/console/go/datastore/internal/test/common"
-	"github.com/pluralsh/console/go/datastore/internal/test/mocks"
+	"github.com/pluralsh/plural/go/controller/api/v1alpha1"
+	"github.com/pluralsh/plural/go/datastore/internal/controller"
+	"github.com/pluralsh/plural/go/datastore/internal/test/common"
+	"github.com/pluralsh/plural/go/datastore/internal/test/mocks"
 	"github.com/stretchr/testify/mock"
 	v1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
@@ -22,7 +22,7 @@ import (
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	dbsv1alpha1 "github.com/pluralsh/console/go/datastore/api/v1alpha1"
+	dbsv1alpha1 "github.com/pluralsh/plural/go/datastore/api/v1alpha1"
 )
 
 var _ = Describe("ElasticsearchILMPolicy Controller", func() {

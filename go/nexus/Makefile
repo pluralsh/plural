@@ -13,9 +13,9 @@ VERSION ?= $(shell git describe --tags --always --dirty)
 GIT_COMMIT := $(shell git rev-parse HEAD)
 BUILD_TIME := $(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
 LDFLAGS := -ldflags="-w -s \
-	-X github.com/pluralsh/console/go/nexus/internal/version.Version=$(VERSION) \
-	-X github.com/pluralsh/console/go/nexus/internal/version.GitCommit=$(GIT_COMMIT) \
-	-X github.com/pluralsh/console/go/nexus/internal/version.BuildTime=$(BUILD_TIME)"
+	-X github.com/pluralsh/plural/go/nexus/internal/version.Version=$(VERSION) \
+	-X github.com/pluralsh/plural/go/nexus/internal/version.GitCommit=$(GIT_COMMIT) \
+	-X github.com/pluralsh/plural/go/nexus/internal/version.BuildTime=$(BUILD_TIME)"
 
 # Configuration for mocked Console client
 NEXUS_AI_ENABLED := true

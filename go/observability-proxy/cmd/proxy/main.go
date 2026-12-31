@@ -10,11 +10,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/pluralsh/console/go/observability-proxy/cmd/proxy/args"
-	"github.com/pluralsh/console/go/observability-proxy/internal/console"
-	"github.com/pluralsh/console/go/observability-proxy/internal/logging"
-	"github.com/pluralsh/console/go/observability-proxy/internal/metering"
-	"github.com/pluralsh/console/go/observability-proxy/internal/proxy"
+	"github.com/pluralsh/plural/go/observability-proxy/cmd/proxy/args"
+	"github.com/pluralsh/plural/go/observability-proxy/internal/console"
+	"github.com/pluralsh/plural/go/observability-proxy/internal/logging"
+	"github.com/pluralsh/plural/go/observability-proxy/internal/metering"
+	"github.com/pluralsh/plural/go/observability-proxy/internal/proxy"
 	"k8s.io/klog/v2"
 )
 

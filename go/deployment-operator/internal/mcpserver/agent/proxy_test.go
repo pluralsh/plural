@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/common"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/common"
 )
 
 // TestTokenProxiesReplaceCallerCredentials sends every way a caller could smuggle credentials or

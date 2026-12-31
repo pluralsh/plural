@@ -7,8 +7,8 @@ import (
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/api"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modshared"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/api"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modshared"
 )
 
 type agentRpcApiKeyType int

@@ -7,11 +7,11 @@ import (
 
 	"k8s.io/klog/v2"
 
-	"github.com/pluralsh/console/go/deployment-operator/internal/mcpserver/agent/openaiproxy"
-	"github.com/pluralsh/console/go/deployment-operator/internal/mcpserver/agent/tool"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/common"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/federation"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/websocket"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/mcpserver/agent/openaiproxy"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/mcpserver/agent/tool"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/common"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/federation"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/websocket"
 )
 
 // Option is a function that configures an MCP server instance

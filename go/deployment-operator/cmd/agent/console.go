@@ -3,31 +3,31 @@ package main
 import (
 	"os"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/polly/cache"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/polly/cache"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/kubernetes"
 
-	"github.com/pluralsh/console/go/deployment-operator/cmd/agent/args"
-	"github.com/pluralsh/console/go/deployment-operator/internal/utils"
-	discoverycache "github.com/pluralsh/console/go/deployment-operator/pkg/cache/discovery"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/client"
-	consolectrl "github.com/pluralsh/console/go/deployment-operator/pkg/controller"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/controller/stacks"
-	v1 "github.com/pluralsh/console/go/deployment-operator/pkg/controller/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/federation"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/store"
+	"github.com/pluralsh/plural/go/deployment-operator/cmd/agent/args"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/utils"
+	discoverycache "github.com/pluralsh/plural/go/deployment-operator/pkg/cache/discovery"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/client"
+	consolectrl "github.com/pluralsh/plural/go/deployment-operator/pkg/controller"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/controller/stacks"
+	v1 "github.com/pluralsh/plural/go/deployment-operator/pkg/controller/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/federation"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/store"
 
 	ctrclient "sigs.k8s.io/controller-runtime/pkg/client"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/controller/namespaces"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/controller/pipelinegates"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/controller/restore"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/controller/sentinel"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/controller/service"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/controller/namespaces"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/controller/pipelinegates"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/controller/restore"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/controller/sentinel"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/controller/service"
 )
 
 func initConsoleManagerOrDie(tokens federation.TokenSource) *consolectrl.Manager {

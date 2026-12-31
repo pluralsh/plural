@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/pluralsh/console/go/nexus/internal/log"
-	pb "github.com/pluralsh/console/go/nexus/internal/proto"
+	"github.com/pluralsh/plural/go/nexus/internal/log"
+	pb "github.com/pluralsh/plural/go/nexus/internal/proto"
 )
 
 // Nexus must start before AI is configured in Console.

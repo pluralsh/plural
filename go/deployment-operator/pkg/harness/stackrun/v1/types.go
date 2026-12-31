@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	gqlclient "github.com/pluralsh/console/go/client"
-	v1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/security/v1"
+	gqlclient "github.com/pluralsh/plural/go/client"
+	v1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/security/v1"
 	"github.com/samber/lo"
 )
 

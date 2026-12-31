@@ -26,7 +26,7 @@ syntax = "proto3";
 //     returns the current state.
 package devbox.v1;
 
-option go_package = "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1;devboxv1";
+option go_package = "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1;devboxv1";
 
 import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";

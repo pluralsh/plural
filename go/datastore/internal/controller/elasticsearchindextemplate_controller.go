@@ -7,19 +7,19 @@ import (
 	"io"
 	"net/http"
 
-	e "github.com/pluralsh/console/go/datastore/internal/client/elasticsearch"
+	e "github.com/pluralsh/plural/go/datastore/internal/client/elasticsearch"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
 	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/controller"
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
 
-	"github.com/pluralsh/console/go/datastore/internal/utils"
+	"github.com/pluralsh/plural/go/datastore/internal/utils"
 	"k8s.io/apimachinery/pkg/api/meta"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 
-	"github.com/pluralsh/console/go/datastore/api/v1alpha1"
+	"github.com/pluralsh/plural/go/datastore/api/v1alpha1"
 	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"

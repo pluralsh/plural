@@ -1,6 +1,6 @@
 package v1alpha1
 
-import console "github.com/pluralsh/console/go/client"
+import console "github.com/pluralsh/plural/go/client"
 
 // Taint represents a Kubernetes taint.
 type Taint struct {

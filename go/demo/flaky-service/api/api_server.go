@@ -4,7 +4,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/pluralsh/console/go/demo/flaky-service/args"
+	"github.com/pluralsh/plural/go/demo/flaky-service/args"
 )
 
 func getHttpHandler(modifier args.BehaviorModifier, timestampModulus int64) func(http.ResponseWriter, *http.Request) {

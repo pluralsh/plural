@@ -3,7 +3,7 @@ package v1alpha1
 import (
 	"strings"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 	"github.com/samber/lo"
 )
 

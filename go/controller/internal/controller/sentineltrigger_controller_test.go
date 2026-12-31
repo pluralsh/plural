@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/pluralsh/console/go/controller/api/v1alpha1"
+	"github.com/pluralsh/plural/go/controller/api/v1alpha1"
 	"github.com/stretchr/testify/require"
 )
 

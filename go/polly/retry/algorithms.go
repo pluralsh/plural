@@ -3,7 +3,7 @@ package retry
 import (
 	"time"
 
-	"github.com/pluralsh/console/go/polly/algorithms"
+	"github.com/pluralsh/plural/go/polly/algorithms"
 )
 
 type BackoffAlgorithm interface {

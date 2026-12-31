@@ -10,9 +10,9 @@ import (
 
 	"k8s.io/apimachinery/pkg/api/meta"
 
-	"github.com/pluralsh/console/go/datastore/api/v1alpha1"
-	e "github.com/pluralsh/console/go/datastore/internal/client/elasticsearch"
-	"github.com/pluralsh/console/go/datastore/internal/utils"
+	"github.com/pluralsh/plural/go/datastore/api/v1alpha1"
+	e "github.com/pluralsh/plural/go/datastore/internal/client/elasticsearch"
+	"github.com/pluralsh/plural/go/datastore/internal/utils"
 	corev1 "k8s.io/api/core/v1"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"

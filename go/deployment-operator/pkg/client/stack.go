@@ -3,13 +3,13 @@ package client
 import (
 	stderrors "errors"
 
-	gqlclient "github.com/pluralsh/console/go/client"
+	gqlclient "github.com/pluralsh/plural/go/client"
 	"k8s.io/klog/v2"
 
-	internalerrors "github.com/pluralsh/console/go/deployment-operator/internal/errors"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/harness/errors"
-	v1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/stackrun/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	internalerrors "github.com/pluralsh/plural/go/deployment-operator/internal/errors"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/harness/errors"
+	v1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/stackrun/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 )
 
 func (c *client) GetStackRunBase(id string) (result *v1.StackRun, err error) {

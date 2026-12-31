@@ -5,7 +5,7 @@ package block
 import (
 	"errors"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/dm"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/dm"
 )
 
 // BindMounter mounts with the mount system call, which only Linux has.
@@ -29,5 +29,5 @@ func (*SlotDevices) Device(string) (uint32, uint32, int64, error) { return 0, 0,
 func (*SlotDevices) Map(uint32, uint32, int64) (dm.Device, error) {
 	return dm.Device{}, errNoBindMounts
 }
-func (*SlotDevices) Unmap(dm.Device) error       { return errNoBindMounts }
+func (*SlotDevices) Unmap(dm.Device) error      { return errNoBindMounts }
 func (*SlotDevices) Prepare(string, Home) error { return errNoBindMounts }

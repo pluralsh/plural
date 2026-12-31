@@ -12,8 +12,8 @@ import (
 	"zombiezen.com/go/sqlite"
 	"zombiezen.com/go/sqlite/sqlitex"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/api"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/streamline/store"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/api"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/streamline/store"
 )
 
 func TestComponentCache_Labels(t *testing.T) {

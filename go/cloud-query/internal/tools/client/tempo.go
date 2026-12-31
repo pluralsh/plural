@@ -8,7 +8,7 @@ import (
 
 	"resty.dev/v3"
 
-	"github.com/pluralsh/console/go/cloud-query/internal/tools/datasource"
+	"github.com/pluralsh/plural/go/cloud-query/internal/tools/datasource"
 )
 
 type TempoSearchResponse struct {

@@ -21,14 +21,14 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/testing/protocmp"
 
-	devboxv1 "github.com/pluralsh/console/go/kubernetes-agent/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/devbox"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modserver"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/reverse_tunnel/info"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/reverse_tunnel/rpc"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/grpctool"
-	test2 "github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/grpctool/test"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/prototool"
+	devboxv1 "github.com/pluralsh/plural/go/kubernetes-agent/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/devbox"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modserver"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/reverse_tunnel/info"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/reverse_tunnel/rpc"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/grpctool"
+	test2 "github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/grpctool/test"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/prototool"
 )
 
 // KAS serves devbox.v1.Tunnel and calls devbox.v1.Gateway/ProxyStream with the agentk reverse tunnel and

@@ -3,7 +3,7 @@ package luautils_test
 import (
 	"testing"
 
-	"github.com/pluralsh/console/go/polly/luautils"
+	"github.com/pluralsh/plural/go/polly/luautils"
 	"github.com/stretchr/testify/assert"
 	lua "github.com/yuin/gopher-lua"
 )

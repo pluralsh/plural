@@ -43,16 +43,16 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 
-	"github.com/pluralsh/console/go/deployment-operator/api/v1alpha1"
-	internalerrors "github.com/pluralsh/console/go/deployment-operator/internal/errors"
-	devboxv1 "github.com/pluralsh/console/go/deployment-operator/pkg/devbox/api/v1"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/block"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/guest"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/juicefs"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/substrate/ateapi"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/zones"
+	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
+	internalerrors "github.com/pluralsh/plural/go/deployment-operator/internal/errors"
+	devboxv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/api/v1"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/block"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/guest"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/juicefs"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/substrate/ateapi"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/zones"
 )
 
 const (

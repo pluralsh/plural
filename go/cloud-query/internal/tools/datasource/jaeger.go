@@ -1,7 +1,7 @@
 package datasource
 
 import (
-	"github.com/pluralsh/console/go/cloud-query/internal/proto/toolquery"
+	"github.com/pluralsh/plural/go/cloud-query/internal/proto/toolquery"
 )
 
 // JaegerTraceQuery holds the query parameters for the Jaeger v3 traces endpoint.

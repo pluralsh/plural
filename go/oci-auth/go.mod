@@ -1,4 +1,4 @@
-module github.com/pluralsh/console/go/oci-auth
+module github.com/pluralsh/plural/go/oci-auth
 
 go 1.27.2
 

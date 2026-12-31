@@ -8,7 +8,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
-	pb "github.com/pluralsh/console/go/deployment-operator/internal/proto/scm"
+	pb "github.com/pluralsh/plural/go/deployment-operator/internal/proto/scm"
 )
 
 const envGitAccessToken = "GIT_ACCESS_TOKEN"

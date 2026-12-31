@@ -8,10 +8,10 @@ import (
 	"testing"
 
 	tfjson "github.com/hashicorp/terraform-json"
-	console "github.com/pluralsh/console/go/client"
-	securityv1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/security/v1"
-	stackrunv1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/stackrun/v1"
-	toolv1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/tool/v1"
+	console "github.com/pluralsh/plural/go/client"
+	securityv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/security/v1"
+	stackrunv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/stackrun/v1"
+	toolv1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/tool/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

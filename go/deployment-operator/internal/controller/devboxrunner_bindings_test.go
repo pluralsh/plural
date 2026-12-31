@@ -7,8 +7,8 @@ import (
 	"github.com/samber/lo"
 	"k8s.io/apimachinery/pkg/api/resource"
 
-	console "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/api/v1alpha1"
+	console "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
 )
 
 func TestDevboxAttributesCreateBindings(t *testing.T) {

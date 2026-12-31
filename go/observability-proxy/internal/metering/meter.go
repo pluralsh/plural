@@ -5,7 +5,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/pluralsh/console/go/observability-proxy/internal/logging"
+	"github.com/pluralsh/plural/go/observability-proxy/internal/logging"
 	"k8s.io/klog/v2"
 )
 

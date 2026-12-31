@@ -7,11 +7,11 @@ import (
 
 	"github.com/ash2k/stager"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/agentcfg"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modshared"
-	observability2 "github.com/pluralsh/console/go/kubernetes-agent/pkg/module/observability"
-	logz2 "github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/logz"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/prototool"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/agentcfg"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modshared"
+	observability2 "github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/observability"
+	logz2 "github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/logz"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/prototool"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"go.uber.org/zap"

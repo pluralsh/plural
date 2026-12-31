@@ -31,17 +31,17 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/manager"
 	"sigs.k8s.io/controller-runtime/pkg/metrics/server"
 
-	"github.com/pluralsh/console/go/deployment-operator/api/v1alpha1"
-	"github.com/pluralsh/console/go/deployment-operator/cmd/agent/args"
-	"github.com/pluralsh/console/go/deployment-operator/internal/controller"
-	"github.com/pluralsh/console/go/deployment-operator/internal/utils"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/cache"
-	discoverycache "github.com/pluralsh/console/go/deployment-operator/pkg/cache/discovery"
-	consoleclient "github.com/pluralsh/console/go/deployment-operator/pkg/client"
-	consolectrl "github.com/pluralsh/console/go/deployment-operator/pkg/controller"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/controller/service"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/federation"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/insightpriority"
+	"github.com/pluralsh/plural/go/deployment-operator/api/v1alpha1"
+	"github.com/pluralsh/plural/go/deployment-operator/cmd/agent/args"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/controller"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/utils"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/cache"
+	discoverycache "github.com/pluralsh/plural/go/deployment-operator/pkg/cache/discovery"
+	consoleclient "github.com/pluralsh/plural/go/deployment-operator/pkg/client"
+	consolectrl "github.com/pluralsh/plural/go/deployment-operator/pkg/controller"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/controller/service"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/federation"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/insightpriority"
 )
 
 func emptyDiskHealthCheck(_ *http.Request) error {

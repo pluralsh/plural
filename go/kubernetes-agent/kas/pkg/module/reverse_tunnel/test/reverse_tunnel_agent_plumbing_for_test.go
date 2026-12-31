@@ -13,10 +13,10 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/module/modagent"
-	reverse_tunnel_agent "github.com/pluralsh/console/go/kubernetes-agent/pkg/module/reverse_tunnel/agent"
-	grpctool2 "github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/grpctool"
-	"github.com/pluralsh/console/go/kubernetes-agent/pkg/tool/testing/mock_modagent"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/modagent"
+	reverse_tunnel_agent "github.com/pluralsh/plural/go/kubernetes-agent/pkg/module/reverse_tunnel/agent"
+	grpctool2 "github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/grpctool"
+	"github.com/pluralsh/plural/go/kubernetes-agent/pkg/tool/testing/mock_modagent"
 )
 
 func agentConstructComponents(ctx context.Context, t *testing.T, kasConn grpc.ClientConnInterface, agentApi *mock_modagent.MockApi) (func(context.Context) error, *grpc.Server) {

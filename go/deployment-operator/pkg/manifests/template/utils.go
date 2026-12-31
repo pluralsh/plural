@@ -3,9 +3,9 @@ package template
 import (
 	"strings"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 
-	"github.com/pluralsh/console/go/deployment-operator/cmd/agent/args"
+	"github.com/pluralsh/plural/go/deployment-operator/cmd/agent/args"
 )
 
 func isTemplated(svc *console.ServiceDeploymentForAgent) bool {

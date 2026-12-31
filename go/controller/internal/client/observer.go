@@ -4,12 +4,12 @@ import (
 	"context"
 	"fmt"
 
-	internalerror "github.com/pluralsh/console/go/controller/internal/errors"
+	internalerror "github.com/pluralsh/plural/go/controller/internal/errors"
 	"github.com/samber/lo"
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 )
 
 func (c *client) UpsertObserver(ctx context.Context, attributes console.ObserverAttributes) (*console.ObserverFragment, error) {

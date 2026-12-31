@@ -12,8 +12,8 @@ import (
 	awslambda "github.com/aws/aws-sdk-go-v2/service/lambda"
 	"github.com/aws/aws-sdk-go-v2/service/sts"
 
-	"github.com/pluralsh/console/go/cloud-query/internal/proto/cloudquery"
-	"github.com/pluralsh/console/go/cloud-query/internal/tools"
+	"github.com/pluralsh/plural/go/cloud-query/internal/proto/cloudquery"
+	"github.com/pluralsh/plural/go/cloud-query/internal/tools"
 )
 
 type AWSProvider struct {

@@ -33,8 +33,8 @@ Nexus enables secure, centralized AI access for coding agents by:
 
 ```bash
 # Clone repository
-git clone https://github.com/pluralsh/console.git
-cd console/go/nexus
+git clone https://github.com/pluralsh/plural.git
+cd plural/go/nexus
 
 # Install dependencies
 go mod download

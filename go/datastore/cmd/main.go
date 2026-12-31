@@ -22,7 +22,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/pluralsh/console/go/datastore/internal/types"
+	"github.com/pluralsh/plural/go/datastore/internal/types"
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -34,7 +34,7 @@ import (
 	ctrlruntimezap "sigs.k8s.io/controller-runtime/pkg/log/zap"
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 
-	deploymentsv1alpha "github.com/pluralsh/console/go/datastore/api/v1alpha1"
+	deploymentsv1alpha "github.com/pluralsh/plural/go/datastore/api/v1alpha1"
 )
 
 var reconcilersUsage = fmt.Sprintf(

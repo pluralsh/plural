@@ -3,7 +3,7 @@ package usage
 import (
 	"sync"
 
-	console "github.com/pluralsh/console/go/client"
+	console "github.com/pluralsh/plural/go/client"
 )
 
 // Usage is the central run-level token and cost accumulator for agent harnesses.

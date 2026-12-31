@@ -11,9 +11,9 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 	"k8s.io/klog/v2"
 
-	gqlclient "github.com/pluralsh/console/go/client"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/tool/artifacts"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/log"
+	gqlclient "github.com/pluralsh/plural/go/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/tool/artifacts"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/log"
 )
 
 func (in *agentRunController) uploadAgentRunArtifacts(ctx context.Context) {

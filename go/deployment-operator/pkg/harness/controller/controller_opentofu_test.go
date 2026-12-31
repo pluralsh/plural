@@ -9,12 +9,12 @@ import (
 	"time"
 
 	tfjson "github.com/hashicorp/terraform-json"
-	gqlclient "github.com/pluralsh/console/go/client"
+	gqlclient "github.com/pluralsh/plural/go/client"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/require"
 
-	harnesserrors "github.com/pluralsh/console/go/deployment-operator/pkg/harness/errors"
-	v1 "github.com/pluralsh/console/go/deployment-operator/pkg/harness/stackrun/v1"
+	harnesserrors "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/errors"
+	v1 "github.com/pluralsh/plural/go/deployment-operator/pkg/harness/stackrun/v1"
 )
 
 type openTofuClient struct {

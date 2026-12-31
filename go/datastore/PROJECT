@@ -6,7 +6,7 @@ domain: plural.sh
 layout:
 - go.kubebuilder.io/v4
 projectName: datastore
-repo: github.com/pluralsh/console/go/datastore
+repo: github.com/pluralsh/plural/go/datastore
 resources:
 - api:
     crdVersion: v1
@@ -15,7 +15,7 @@ resources:
   domain: plural.sh
   group: dbs
   kind: ElasticsearchCredentials
-  path: github.com/pluralsh/console/go/datastore/api/v1alpha1
+  path: github.com/pluralsh/plural/go/datastore/api/v1alpha1
   version: v1alpha1
 - api:
     crdVersion: v1
@@ -24,7 +24,7 @@ resources:
   domain: plural.sh
   group: dbs
   kind: ElasticsearchUser
-  path: github.com/pluralsh/console/go/datastore/api/v1alpha1
+  path: github.com/pluralsh/plural/go/datastore/api/v1alpha1
   version: v1alpha1
 - api:
     crdVersion: v1
@@ -33,7 +33,7 @@ resources:
   domain: plural.sh
   group: dbs
   kind: ElasticsearchIndex
-  path: github.com/pluralsh/console/go/datastore/api/v1alpha1
+  path: github.com/pluralsh/plural/go/datastore/api/v1alpha1
   version: v1alpha1
 - api:
     crdVersion: v1
@@ -42,7 +42,7 @@ resources:
   domain: plural.sh
   group: dbs
   kind: ElasticsearchIndexTemplate
-  path: github.com/pluralsh/console/go/datastore/api/v1alpha1
+  path: github.com/pluralsh/plural/go/datastore/api/v1alpha1
   version: v1alpha1
 - api:
     crdVersion: v1
@@ -51,7 +51,7 @@ resources:
   domain: plural.sh
   group: dbs
   kind: ElasticsearchILMPolicy
-  path: github.com/pluralsh/console/go/datastore/api/v1alpha1
+  path: github.com/pluralsh/plural/go/datastore/api/v1alpha1
   version: v1alpha1
 - api:
     crdVersion: v1
@@ -60,7 +60,7 @@ resources:
   domain: plural.sh
   group: dbs
   kind: PostgresCredentials
-  path: github.com/pluralsh/console/go/datastore/api/v1alpha1
+  path: github.com/pluralsh/plural/go/datastore/api/v1alpha1
   version: v1alpha1
 - api:
     crdVersion: v1
@@ -69,7 +69,7 @@ resources:
   domain: plural.sh
   group: dbs
   kind: PostgresDatabase
-  path: github.com/pluralsh/console/go/datastore/api/v1alpha1
+  path: github.com/pluralsh/plural/go/datastore/api/v1alpha1
   version: v1alpha1
 - api:
     crdVersion: v1
@@ -78,7 +78,7 @@ resources:
   domain: plural.sh
   group: dbs
   kind: PostgresUser
-  path: github.com/pluralsh/console/go/datastore/api/v1alpha1
+  path: github.com/pluralsh/plural/go/datastore/api/v1alpha1
   version: v1alpha1
 - api:
     crdVersion: v1
@@ -87,7 +87,7 @@ resources:
   domain: plural.sh
   group: dbs
   kind: MySqlCredentials
-  path: github.com/pluralsh/console/go/datastore/api/v1alpha1
+  path: github.com/pluralsh/plural/go/datastore/api/v1alpha1
   version: v1alpha1
 - api:
     crdVersion: v1
@@ -96,7 +96,7 @@ resources:
   domain: plural.sh
   group: dbs
   kind: MySqlDatabase
-  path: github.com/pluralsh/console/go/datastore/api/v1alpha1
+  path: github.com/pluralsh/plural/go/datastore/api/v1alpha1
   version: v1alpha1
 - api:
     crdVersion: v1
@@ -105,7 +105,7 @@ resources:
   domain: plural.sh
   group: dbs
   kind: MySqlUser
-  path: github.com/pluralsh/console/go/datastore/api/v1alpha1
+  path: github.com/pluralsh/plural/go/datastore/api/v1alpha1
   version: v1alpha1
 - api:
     crdVersion: v1
@@ -114,6 +114,6 @@ resources:
   domain: plural.sh
   group: dbs
   kind: NamespaceManagement
-  path: github.com/pluralsh/console/go/datastore/api/v1alpha1
+  path: github.com/pluralsh/plural/go/datastore/api/v1alpha1
   version: v1alpha1
 version: "3"

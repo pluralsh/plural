@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/pluralsh/console/go/deployment-operator/internal/utils"
+	"github.com/pluralsh/plural/go/deployment-operator/internal/utils"
 	"golang.org/x/net/http/httpproxy"
 )
 

@@ -27,8 +27,8 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/juicefs"
-	"github.com/pluralsh/console/go/deployment-operator/pkg/devbox/podcert"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/juicefs"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/devbox/podcert"
 )
 
 // version is set with -ldflags "-X main.version=...".

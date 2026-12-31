@@ -1,8 +1,8 @@
 package controller
 
 import (
-	"github.com/pluralsh/console/go/deployment-operator/pkg/agentrun-harness/events"
-	console "github.com/pluralsh/console/go/deployment-operator/pkg/client"
+	"github.com/pluralsh/plural/go/deployment-operator/pkg/agentrun-harness/events"
+	console "github.com/pluralsh/plural/go/deployment-operator/pkg/client"
 )
 
 func WithAgentRun(id string) Option {

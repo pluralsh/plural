@@ -20,7 +20,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/client/cache/client/common"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/client/cache/client/common"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	authorizationapiv1 "k8s.io/api/authorization/v1"
@@ -29,7 +29,7 @@ import (
 	authorizationv1fake "k8s.io/client-go/kubernetes/typed/authorization/v1/fake"
 	k8stesting "k8s.io/client-go/testing"
 
-	"github.com/pluralsh/console/go/kubernetes-agent/api/pkg/client/cache"
+	"github.com/pluralsh/plural/go/kubernetes-agent/api/pkg/client/cache"
 )
 
 // TestResource is a mock resource type for testing

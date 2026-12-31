@@ -1,4 +1,4 @@
-module github.com/pluralsh/console/go/deployment-operator
+module github.com/pluralsh/plural/go/deployment-operator
 
 go 1.27.2
 
@@ -6,8 +6,8 @@ replace (
 	github.com/containerd/containerd => github.com/containerd/containerd v1.7.36
 	github.com/google/go-containerregistry v0.5.1 => github.com/google/go-containerregistry v0.20.6
 	github.com/open-policy-agent/opa => github.com/open-policy-agent/opa v1.4.0
-	github.com/pluralsh/console/go/client => ../client
-	github.com/pluralsh/console/go/polly => ../polly
+	github.com/pluralsh/plural/go/client => ../client
+	github.com/pluralsh/plural/go/polly => ../polly
 	k8s.io/cloud-provider => k8s.io/cloud-provider v0.31.1
 	k8s.io/kubelet => k8s.io/kubelet v0.31.1
 )
@@ -70,8 +70,8 @@ require (
 	github.com/orcaman/concurrent-map/v2 v2.0.1
 	github.com/pelletier/go-toml/v2 v2.3.0
 	github.com/pkg/errors v0.9.1
-	github.com/pluralsh/console/go/client v1.74.1
-	github.com/pluralsh/console/go/polly v1.0.0
+	github.com/pluralsh/plural/go/client v1.74.1
+	github.com/pluralsh/plural/go/polly v1.0.0
 	github.com/pluralsh/controller-reconcile-helper v0.1.0
 	github.com/pluralsh/gomonty v0.1.0
 	github.com/prometheus/client_golang v1.23.2

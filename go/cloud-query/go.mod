@@ -1,6 +1,8 @@
-module github.com/pluralsh/console/go/cloud-query
+module github.com/pluralsh/plural/go/cloud-query
 
 go 1.27.2
+
+replace github.com/pluralsh/plural/go/polly => ../polly
 
 require (
 	github.com/Azure/azure-sdk-for-go/sdk/azcore v1.21.1
@@ -21,7 +23,7 @@ require (
 	github.com/gofrs/uuid v4.4.0+incompatible
 	github.com/lib/pq v1.12.3
 	github.com/orcaman/concurrent-map/v2 v2.0.1
-	github.com/pluralsh/console/go/polly v1.0.0
+	github.com/pluralsh/plural/go/polly v1.0.0
 	github.com/prometheus/client_golang v1.23.2
 	github.com/prometheus/common v0.67.5
 	github.com/prometheus/sigv4 v0.4.1
@@ -80,7 +82,6 @@ require (
 	github.com/pkg/browser v0.0.0-20240102092130-5ac0b6a4141c // indirect
 	github.com/prometheus/client_model v0.6.2 // indirect
 	github.com/prometheus/procfs v0.20.1 // indirect
-	github.com/rogpeppe/go-internal v1.15.0 // indirect
 	github.com/xeipuuv/gojsonpointer v0.0.0-20190905194746-02993c407bfb // indirect
 	github.com/xeipuuv/gojsonreference v0.0.0-20180127040603-bd5ef7bd5415 // indirect
 	github.com/xeipuuv/gojsonschema v1.2.0 // indirect

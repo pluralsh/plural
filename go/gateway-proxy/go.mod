@@ -1,4 +1,4 @@
-module github.com/pluralsh/console/go/gateway-proxy
+module github.com/pluralsh/plural/go/gateway-proxy
 
 go 1.27.1
 

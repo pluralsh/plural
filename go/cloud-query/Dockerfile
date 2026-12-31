@@ -1,17 +1,18 @@
 FROM golang:1.27.5 AS builder
 
-WORKDIR /workspace
+WORKDIR /workspace/cloud-query
 
 # Add the Go binary directory to the PATH
 RUN export PATH="$PATH:$(go env GOPATH)/bin"
 
 # pre-copy/cache dependencies
-COPY go.mod go.sum ./
+COPY polly/ /workspace/polly/
+COPY cloud-query/go.mod cloud-query/go.sum ./
 RUN go mod download
 
-COPY cmd/ cmd/
-COPY api/ api/
-COPY internal/ internal/
+COPY cloud-query/cmd/ cmd/
+COPY cloud-query/api/ api/
+COPY cloud-query/internal/ internal/
 
 # Build the cloud-query binary
 RUN CGO_ENABLED=0 go build -o bin/cloud-query cmd/*.go
@@ -25,8 +26,8 @@ ARG VERSION=dev
 LABEL org.opencontainers.image.created="${BUILD_TIME}" \
       org.opencontainers.image.authors="Plural Labs, Inc." \
       org.opencontainers.image.url="https://www.plural.sh" \
-      org.opencontainers.image.documentation="https://github.com/pluralsh/console/tree/master/go/cloud-query" \
-      org.opencontainers.image.source="https://github.com/pluralsh/console/tree/master/go/cloud-query" \
+      org.opencontainers.image.documentation="https://github.com/pluralsh/plural/tree/master/go/cloud-query" \
+      org.opencontainers.image.source="https://github.com/pluralsh/plural/tree/master/go/cloud-query" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.ref.name="${VERSION}" \
       org.opencontainers.image.revision="${GIT_COMMIT}" \
@@ -38,7 +39,7 @@ LABEL org.opencontainers.image.created="${BUILD_TIME}" \
       org.opencontainers.image.rebuild-trigger="2026-06-26-cloud-query"
 
 # Copy cloud-query and steampipe extensions
-COPY --from=builder /workspace/bin/cloud-query /usr/local/bin/cloud-query
+COPY --from=builder /workspace/cloud-query/bin/cloud-query /usr/local/bin/cloud-query
 
 USER root
 

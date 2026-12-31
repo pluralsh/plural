@@ -3,7 +3,7 @@ package lua
 import (
 	"fmt"
 
-	"github.com/pluralsh/console/go/polly/luautils"
+	"github.com/pluralsh/plural/go/polly/luautils"
 	lua "github.com/yuin/gopher-lua"
 )
 

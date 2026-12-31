@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/pluralsh/console/go/oci-auth/internal/router"
+	"github.com/pluralsh/plural/go/oci-auth/internal/router"
 )
 
 func init() {

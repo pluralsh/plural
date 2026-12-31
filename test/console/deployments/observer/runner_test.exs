@@ -56,6 +56,8 @@ defmodule Console.Deployments.Observer.RunnerTest do
       assert obs.last_value == context.context["some"]
     end
 
+    # ghcr.io/pluralsh/plural can no longer be read anonymously
+    @tag :skip
     test "it can poll an oci repository and add a pipeline context" do
       bot("console")
       pipeline = insert(:pipeline)

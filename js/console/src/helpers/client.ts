@@ -23,7 +23,7 @@ import {
 import { isDocumentHidden, onReturnToTab } from 'utils/visibility'
 
 import fragments from '../generated/fragments.json'
-import { fetchToken } from './auth'
+import { fetchToken, REFRESH_COOKIE_HEADERS } from './auth'
 import { sudoHeaders } from './sudo'
 
 import { onErrorHandler } from './refreshToken'
@@ -135,7 +135,7 @@ export const { client, socket } = buildClient(
 
 export const authlessClient = new ApolloClient({
   devtools,
-  link: createLink({ uri: GQL_URL }),
+  link: createLink({ uri: GQL_URL, headers: REFRESH_COOKIE_HEADERS }),
   cache: new InMemoryCache(authlessCacheConfig),
 })
 
@@ -164,7 +164,11 @@ export function buildClient(
 
     return token ? `Bearer ${token}` : undefined
   }
-  const httpLink = createLink({ uri: gqlUrl, fetch: customFetch })
+  const httpLink = createLink({
+    uri: gqlUrl,
+    fetch: customFetch,
+    headers: REFRESH_COOKIE_HEADERS,
+  })
 
   const authLink = setContext(({ operationName }, { headers }) => {
     const authorization = currentAuthorization()

@@ -104,6 +104,9 @@ defmodule Console.GraphQl.Resolvers.User do
 
   def logout(_, %{context: %{current_user: user}}), do: Users.logout_user(user)
 
+  # a blank token means the one in the session's cookie, only there for clients that opted into it
+  def refresh(%{token: ""}, %{context: %{refresh_cookie: %{token: token}}}) when is_binary(token) and token != "",
+    do: refresh(%{token: token}, %{})
   def refresh(%{token: token}, _) do
     Users.authorize_refresh(token)
     |> with_jwt()

@@ -1,7 +1,7 @@
 defmodule Console.GraphQl.Users do
   use Console.GraphQl.Schema.Base
   alias Console.GraphQl.Resolvers.{User, Deployments}
-  alias Console.Middleware.{AllowJwt, RateLimit, Sandboxed}
+  alias Console.Middleware.{AllowJwt, RateLimit, RefreshCookie, Sandboxed}
   alias Console.Schema.Notification.{Severity, Status}
 
   enum_from_list :permission, Console.Schema.Role, :permissions, []
@@ -597,9 +597,10 @@ defmodule Console.GraphQl.Users do
 
     field :refresh, :user do
       middleware AllowJwt
-      arg :token, non_null(:string)
+      arg :token, non_null(:string), description: "the refresh token, blank to use the one in the refresh cookie (needs the x-plural-refresh-cookie header)"
 
       resolve &User.refresh/2
+      middleware RefreshCookie
     end
   end
 
@@ -611,12 +612,14 @@ defmodule Console.GraphQl.Users do
       middleware RateLimit, by: :email
 
       safe_resolve &User.signin_user/2
+      middleware RefreshCookie
     end
 
     field :logout, :user do
       middleware Authenticated
 
       safe_resolve &User.logout/2
+      middleware RefreshCookie, :logout
     end
 
     field :login_link, :user do
@@ -625,6 +628,7 @@ defmodule Console.GraphQl.Users do
       middleware RateLimit
 
       safe_resolve &User.login_link/2
+      middleware RefreshCookie
     end
 
     field :read_notifications, :user do
@@ -641,6 +645,7 @@ defmodule Console.GraphQl.Users do
       middleware RateLimit
 
       safe_resolve &User.signup_user/2
+      middleware RefreshCookie
     end
 
     @desc "exchanges the code of a sudo login (see sudoLoginInfo) for a short lived sudo token, sent in the x-plural-sudo header"
@@ -660,6 +665,7 @@ defmodule Console.GraphQl.Users do
       arg :state,    :string
 
       safe_resolve &User.oauth_callback/2
+      middleware RefreshCookie
     end
 
     field :create_invite, :invite do

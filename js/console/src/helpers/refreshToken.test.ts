@@ -3,15 +3,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   fetchRefreshToken: vi.fn(() => 'refresh-token-1'),
   query: vi.fn(),
-  setRefreshToken: vi.fn(),
+  saveRefreshedToken: vi.fn(),
 }))
 
 vi.mock('./auth', () => ({
   fetchRefreshToken: mocks.fetchRefreshToken,
-  setRefreshToken: mocks.setRefreshToken,
+  hasRefreshCookie: vi.fn(() => false),
+  saveRefreshedToken: mocks.saveRefreshedToken,
   setToken: vi.fn(),
-  wipeRefreshToken: vi.fn(),
-  wipeToken: vi.fn(),
+  wipeSession: vi.fn(),
 }))
 vi.mock('./client', () => ({
   authlessClient: { query: mocks.query },
@@ -64,8 +64,8 @@ describe('getRefreshedToken', () => {
       'jwt-2',
       'jwt-2',
     ])
-    expect(mocks.setRefreshToken).toHaveBeenCalledOnce()
-    expect(mocks.setRefreshToken).toHaveBeenCalledWith('refresh-token-2')
+    expect(mocks.saveRefreshedToken).toHaveBeenCalledOnce()
+    expect(mocks.saveRefreshedToken).toHaveBeenCalledWith('refresh-token-2')
   })
 
   it('starts a new request after the current refresh completes', async () => {

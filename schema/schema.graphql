@@ -42,7 +42,10 @@ type RootQueryType {
 
   refreshTokens(after: String, first: Int, before: String, last: Int): RefreshTokenConnection
 
-  refresh(token: String!): User
+  refresh(
+    "the refresh token, blank to use the one in the refresh cookie (needs the x-plural-refresh-cookie header)"
+    token: String!
+  ): User
 
   me: User
 

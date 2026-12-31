@@ -6,10 +6,10 @@ import { RefreshDocument } from 'generated/graphql-documents'
 
 import {
   fetchRefreshToken,
-  setRefreshToken,
+  hasRefreshCookie,
+  saveRefreshedToken,
   setToken,
-  wipeRefreshToken,
-  wipeToken,
+  wipeSession,
 } from './auth'
 import {
   clearServiceAccountImpersonation,
@@ -22,8 +22,16 @@ const RETURN_TO_KEY = 'plural-return-to'
 
 let refreshInFlight: Promise<string | undefined> | undefined
 
+// the HttpOnly cookie stays the original user's while impersonating, so it can't renew that session
+const canRefresh = () =>
+  !!fetchRefreshToken() ||
+  (hasRefreshCookie() && !isImpersonatingServiceAccount())
+
 const performTokenRefresh = async () => {
-  const refreshToken = fetchRefreshToken()
+  if (!canRefresh()) return undefined
+
+  // a blank token has the server use its cookie
+  const refreshToken = hasRefreshCookie() ? '' : fetchRefreshToken()
   const refreshResolverResponse = await authlessClient.query<RefreshQuery>({
     query: RefreshDocument,
     variables: { token: refreshToken },
@@ -31,9 +39,7 @@ const performTokenRefresh = async () => {
   })
 
   const user = refreshResolverResponse?.data?.refresh
-  if (user?.refreshToken?.token) {
-    setRefreshToken(user.refreshToken.token)
-  }
+  if (user?.jwt) saveRefreshedToken(user.refreshToken?.token)
 
   return user?.jwt ?? undefined
 }
@@ -54,16 +60,15 @@ export const onErrorHandler: ErrorHandler = ({
   operation,
   forward,
 }) => {
-  const refreshToken = fetchRefreshToken()
   const is401 = networkError && (networkError as any).statusCode === 401
   const isUnauthenticated = graphQLErrors?.some?.(
     (err) =>
       err.message === 'unauthenticated' || err.message === 'invalid_token'
   )
 
-  // Attempt to refresh jwt if we have a refresh token and the request is
+  // Attempt to refresh jwt if we have a refresh token (or the server does) and the request is
   // unauthenticated
-  if (refreshToken && (is401 || isUnauthenticated)) {
+  if ((is401 || isUnauthenticated) && canRefresh()) {
     // Allow Refresh to fail without retrying
     if (operation.operationName === 'Refresh') {
       return
@@ -126,8 +131,7 @@ export function logoutWithReturnTo() {
   if (returnPath) localStorage.setItem(RETURN_TO_KEY, returnPath)
 
   clearServiceAccountImpersonation()
-  wipeToken()
-  wipeRefreshToken()
+  wipeSession()
   ;(window as Window).location = '/login'
 }
 

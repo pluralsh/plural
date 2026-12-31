@@ -35,6 +35,10 @@ defmodule ConsoleWeb.Router do
     plug ConsoleWeb.Plugs.WorkloadDocuments
   end
 
+  pipeline :refresh_cookie do
+    plug ConsoleWeb.Plugs.RefreshCookie
+  end
+
   pipeline :openapi do
     plug :accepts, ["json"]
     plug ConsoleWeb.Plugs.EnsureAuthenticated
@@ -358,11 +362,12 @@ defmodule ConsoleWeb.Router do
 
     scope "/" do
       # a scoped workload's token resolves to its cluster on every route, so it's held to its documents here too
-      pipe_through [:graphql_multipart_spec, :workload_documents]
+      pipe_through [:graphql_multipart_spec, :workload_documents, :refresh_cookie]
 
       forward "/gql", Absinthe.Plug,
         schema: Console.GraphQl,
         json_codec: Console.JSON,
+        before_send: {ConsoleWeb.Plugs.RefreshCookie, :before_send},
         document_providers: [Console.GraphQl.PersistedQuery, Absinthe.Plug.DocumentProvider.Default],
         analyze_complexity: @graphql_limits[:analyze_complexity],
         max_complexity: @graphql_limits[:max_complexity],

@@ -46,6 +46,9 @@ defmodule Console.Schema.RefreshToken do
     |> validate_required(~w(token user_id)a)
   end
 
+  @doc "How long a token lives after it was created, in seconds"
+  def max_age(), do: expiry() |> Timex.Duration.to_seconds(truncate: true)
+
   defp expiry() do
     case Console.conf(:refresh_token_expiry) do
       v when is_binary(v) -> Console.convert_duration!(v)

@@ -1,4 +1,4 @@
-import { fetchToken, setToken, wipeRefreshToken, wipeToken } from 'helpers/auth'
+import { fetchToken, setToken, wipeSession } from 'helpers/auth'
 import {
   clearServiceAccountImpersonation,
   isImpersonatingServiceAccount,
@@ -68,8 +68,7 @@ export function useCloudSetupUnfinished() {
 
 function completeLogout() {
   clearServiceAccountImpersonation()
-  wipeToken()
-  wipeRefreshToken()
+  wipeSession()
   ;(window as Window).location = '/login'
 }
 

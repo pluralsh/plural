@@ -508,6 +508,7 @@ func (r *DevboxRunnerReconciler) devboxAttributes(runner *v1alpha1.DevboxRunner,
 		Resources:           lo.ToPtr(string(resourcesJSON)),
 		AllowedRepositories: lo.ToSlicePtr(runner.Spec.AllowedRepositories),
 		Browser:             lo.ToPtr(runner.Spec.Browser != nil && runner.Spec.Browser.Enabled),
+		ConsoleSignIn:       lo.ToPtr(lo.FromPtr(runner.Spec.ConsoleSignIn)),
 		ScmConnections:      lo.ToSlicePtr(runner.Spec.ScmConnections),
 		Agents:              devboxAgentAttributes(runner, catalog),
 		HTTPAllowlist: append(lo.Map(runner.Spec.HTTPAllowlist, func(e v1alpha1.DevboxHTTPAllowlistEntry, _ int) *console.DevboxHTTPAllowAttributes {

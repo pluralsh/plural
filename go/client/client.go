@@ -363,6 +363,12 @@ type ConsoleClient interface {
 	GetTemporaryCredentialByName(ctx context.Context, name string, interceptors ...clientv2.RequestInterceptor) (*GetTemporaryCredentialByName, error)
 	UpsertTemporaryCredential(ctx context.Context, attributes TemporaryCredentialAttributes, interceptors ...clientv2.RequestInterceptor) (*UpsertTemporaryCredential, error)
 	DeleteTemporaryCredential(ctx context.Context, id string, interceptors ...clientv2.RequestInterceptor) (*DeleteTemporaryCredential, error)
+	GetTemporaryCredentialTinyByName(ctx context.Context, name string, interceptors ...clientv2.RequestInterceptor) (*GetTemporaryCredentialTinyByName, error)
+	GetClusterIDForTemporaryCredential(ctx context.Context, handle string, interceptors ...clientv2.RequestInterceptor) (*GetClusterIDForTemporaryCredential, error)
+	GetTemporaryCredentialRequest(ctx context.Context, id string, interceptors ...clientv2.RequestInterceptor) (*GetTemporaryCredentialRequest, error)
+	CreateTemporaryCredentialRequest(ctx context.Context, attributes TemporaryCredentialRequestAttributes, interceptors ...clientv2.RequestInterceptor) (*CreateTemporaryCredentialRequest, error)
+	CancelTemporaryCredentialRequest(ctx context.Context, id string, interceptors ...clientv2.RequestInterceptor) (*CancelTemporaryCredentialRequest, error)
+	FetchTemporaryCredential(ctx context.Context, id string, interceptors ...clientv2.RequestInterceptor) (*FetchTemporaryCredential, error)
 	ListAccessTokens(ctx context.Context, cursor *string, before *string, last *int64, interceptors ...clientv2.RequestInterceptor) (*ListAccessTokens, error)
 	GetAccessToken(ctx context.Context, id string, interceptors ...clientv2.RequestInterceptor) (*GetAccessToken, error)
 	TokenExchange(ctx context.Context, token string, interceptors ...clientv2.RequestInterceptor) (*TokenExchange, error)
@@ -8902,6 +8908,7 @@ type TemporaryCredentialFragment struct {
 	Duration               string                                  "json:\"duration\" graphql:\"duration\""
 	ApprovalsRequired      int64                                   "json:\"approvalsRequired\" graphql:\"approvalsRequired\""
 	AllowAdminSelfApproval *bool                                   "json:\"allowAdminSelfApproval,omitempty\" graphql:\"allowAdminSelfApproval\""
+	SudoRequired           bool                                    "json:\"sudoRequired\" graphql:\"sudoRequired\""
 	Tags                   map[string]any                          "json:\"tags,omitempty\" graphql:\"tags\""
 	Project                *TemporaryCredentialFragment_Project    "json:\"project,omitempty\" graphql:\"project\""
 	Clusters               []*TemporaryCredentialFragment_Clusters "json:\"clusters,omitempty\" graphql:\"clusters\""
@@ -8953,6 +8960,12 @@ func (t *TemporaryCredentialFragment) GetAllowAdminSelfApproval() *bool {
 	}
 	return t.AllowAdminSelfApproval
 }
+func (t *TemporaryCredentialFragment) GetSudoRequired() bool {
+	if t == nil {
+		t = &TemporaryCredentialFragment{}
+	}
+	return t.SudoRequired
+}
 func (t *TemporaryCredentialFragment) GetTags() map[string]any {
 	if t == nil {
 		t = &TemporaryCredentialFragment{}
@@ -8994,6 +9007,94 @@ func (t *TemporaryCredentialFragment) GetUpdatedAt() *string {
 		t = &TemporaryCredentialFragment{}
 	}
 	return t.UpdatedAt
+}
+
+type TemporaryCredentialRequestFragment struct {
+	ID                string                           "json:\"id\" graphql:\"id\""
+	ExternalID        string                           "json:\"externalId\" graphql:\"externalId\""
+	Reason            *string                          "json:\"reason,omitempty\" graphql:\"reason\""
+	Status            TemporaryCredentialRequestStatus "json:\"status\" graphql:\"status\""
+	GroupName         string                           "json:\"groupName\" graphql:\"groupName\""
+	Duration          string                           "json:\"duration\" graphql:\"duration\""
+	ApprovalsRequired int64                            "json:\"approvalsRequired\" graphql:\"approvalsRequired\""
+	ClusterID         *string                          "json:\"clusterId,omitempty\" graphql:\"clusterId\""
+	PendingExpiresAt  *string                          "json:\"pendingExpiresAt,omitempty\" graphql:\"pendingExpiresAt\""
+	ApprovalExpiresAt *string                          "json:\"approvalExpiresAt,omitempty\" graphql:\"approvalExpiresAt\""
+	ExpiresAt         *string                          "json:\"expiresAt,omitempty\" graphql:\"expiresAt\""
+	Expired           bool                             "json:\"expired\" graphql:\"expired\""
+}
+
+func (t *TemporaryCredentialRequestFragment) GetID() string {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return t.ID
+}
+func (t *TemporaryCredentialRequestFragment) GetExternalID() string {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return t.ExternalID
+}
+func (t *TemporaryCredentialRequestFragment) GetReason() *string {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return t.Reason
+}
+func (t *TemporaryCredentialRequestFragment) GetStatus() *TemporaryCredentialRequestStatus {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return &t.Status
+}
+func (t *TemporaryCredentialRequestFragment) GetGroupName() string {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return t.GroupName
+}
+func (t *TemporaryCredentialRequestFragment) GetDuration() string {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return t.Duration
+}
+func (t *TemporaryCredentialRequestFragment) GetApprovalsRequired() int64 {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return t.ApprovalsRequired
+}
+func (t *TemporaryCredentialRequestFragment) GetClusterID() *string {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return t.ClusterID
+}
+func (t *TemporaryCredentialRequestFragment) GetPendingExpiresAt() *string {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return t.PendingExpiresAt
+}
+func (t *TemporaryCredentialRequestFragment) GetApprovalExpiresAt() *string {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return t.ApprovalExpiresAt
+}
+func (t *TemporaryCredentialRequestFragment) GetExpiresAt() *string {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return t.ExpiresAt
+}
+func (t *TemporaryCredentialRequestFragment) GetExpired() bool {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return t.Expired
 }
 
 type AccessTokenFragment struct {
@@ -41740,6 +41841,67 @@ func (t *DeleteTemporaryCredential_DeleteTemporaryCredential_TemporaryCredential
 	return t.ID
 }
 
+type GetTemporaryCredentialTinyByName_TemporaryCredential struct {
+	ID           string "json:\"id\" graphql:\"id\""
+	Name         string "json:\"name\" graphql:\"name\""
+	SudoRequired bool   "json:\"sudoRequired\" graphql:\"sudoRequired\""
+}
+
+func (t *GetTemporaryCredentialTinyByName_TemporaryCredential) GetID() string {
+	if t == nil {
+		t = &GetTemporaryCredentialTinyByName_TemporaryCredential{}
+	}
+	return t.ID
+}
+func (t *GetTemporaryCredentialTinyByName_TemporaryCredential) GetName() string {
+	if t == nil {
+		t = &GetTemporaryCredentialTinyByName_TemporaryCredential{}
+	}
+	return t.Name
+}
+func (t *GetTemporaryCredentialTinyByName_TemporaryCredential) GetSudoRequired() bool {
+	if t == nil {
+		t = &GetTemporaryCredentialTinyByName_TemporaryCredential{}
+	}
+	return t.SudoRequired
+}
+
+type GetClusterIdForTemporaryCredential_Cluster struct {
+	ID string "json:\"id\" graphql:\"id\""
+}
+
+func (t *GetClusterIdForTemporaryCredential_Cluster) GetID() string {
+	if t == nil {
+		t = &GetClusterIdForTemporaryCredential_Cluster{}
+	}
+	return t.ID
+}
+
+type FetchTemporaryCredential_FetchTemporaryCredential struct {
+	ExpiresAt string                             "json:\"expiresAt\" graphql:\"expiresAt\""
+	Request   TemporaryCredentialRequestFragment "json:\"request\" graphql:\"request\""
+	Token     *string                            "json:\"token,omitempty\" graphql:\"token\""
+}
+
+func (t *FetchTemporaryCredential_FetchTemporaryCredential) GetExpiresAt() string {
+	if t == nil {
+		t = &FetchTemporaryCredential_FetchTemporaryCredential{}
+	}
+	return t.ExpiresAt
+}
+func (t *FetchTemporaryCredential_FetchTemporaryCredential) GetRequest() *TemporaryCredentialRequestFragment {
+	if t == nil {
+		t = &FetchTemporaryCredential_FetchTemporaryCredential{}
+	}
+	return &t.Request
+}
+func (t *FetchTemporaryCredential_FetchTemporaryCredential) GetToken() *string {
+	if t == nil {
+		t = &FetchTemporaryCredential_FetchTemporaryCredential{}
+	}
+	return t.Token
+}
+
 type ListAccessTokens_AccessTokens_Edges struct {
 	Node *AccessTokenFragment "json:\"node,omitempty\" graphql:\"node\""
 }
@@ -56652,6 +56814,72 @@ func (t *DeleteTemporaryCredential) GetDeleteTemporaryCredential() *TemporaryCre
 		t = &DeleteTemporaryCredential{}
 	}
 	return t.DeleteTemporaryCredential
+}
+
+type GetTemporaryCredentialTinyByName struct {
+	TemporaryCredential *GetTemporaryCredentialTinyByName_TemporaryCredential "json:\"temporaryCredential,omitempty\" graphql:\"temporaryCredential\""
+}
+
+func (t *GetTemporaryCredentialTinyByName) GetTemporaryCredential() *GetTemporaryCredentialTinyByName_TemporaryCredential {
+	if t == nil {
+		t = &GetTemporaryCredentialTinyByName{}
+	}
+	return t.TemporaryCredential
+}
+
+type GetClusterIDForTemporaryCredential struct {
+	Cluster *GetClusterIdForTemporaryCredential_Cluster "json:\"cluster,omitempty\" graphql:\"cluster\""
+}
+
+func (t *GetClusterIDForTemporaryCredential) GetCluster() *GetClusterIdForTemporaryCredential_Cluster {
+	if t == nil {
+		t = &GetClusterIDForTemporaryCredential{}
+	}
+	return t.Cluster
+}
+
+type GetTemporaryCredentialRequest struct {
+	TemporaryCredentialRequest *TemporaryCredentialRequestFragment "json:\"temporaryCredentialRequest,omitempty\" graphql:\"temporaryCredentialRequest\""
+}
+
+func (t *GetTemporaryCredentialRequest) GetTemporaryCredentialRequest() *TemporaryCredentialRequestFragment {
+	if t == nil {
+		t = &GetTemporaryCredentialRequest{}
+	}
+	return t.TemporaryCredentialRequest
+}
+
+type CreateTemporaryCredentialRequest struct {
+	CreateTemporaryCredentialRequest *TemporaryCredentialRequestFragment "json:\"createTemporaryCredentialRequest,omitempty\" graphql:\"createTemporaryCredentialRequest\""
+}
+
+func (t *CreateTemporaryCredentialRequest) GetCreateTemporaryCredentialRequest() *TemporaryCredentialRequestFragment {
+	if t == nil {
+		t = &CreateTemporaryCredentialRequest{}
+	}
+	return t.CreateTemporaryCredentialRequest
+}
+
+type CancelTemporaryCredentialRequest struct {
+	CancelTemporaryCredentialRequest *TemporaryCredentialRequestFragment "json:\"cancelTemporaryCredentialRequest,omitempty\" graphql:\"cancelTemporaryCredentialRequest\""
+}
+
+func (t *CancelTemporaryCredentialRequest) GetCancelTemporaryCredentialRequest() *TemporaryCredentialRequestFragment {
+	if t == nil {
+		t = &CancelTemporaryCredentialRequest{}
+	}
+	return t.CancelTemporaryCredentialRequest
+}
+
+type FetchTemporaryCredential struct {
+	FetchTemporaryCredential *FetchTemporaryCredential_FetchTemporaryCredential "json:\"fetchTemporaryCredential,omitempty\" graphql:\"fetchTemporaryCredential\""
+}
+
+func (t *FetchTemporaryCredential) GetFetchTemporaryCredential() *FetchTemporaryCredential_FetchTemporaryCredential {
+	if t == nil {
+		t = &FetchTemporaryCredential{}
+	}
+	return t.FetchTemporaryCredential
 }
 
 type ListAccessTokens struct {
@@ -82233,6 +82461,7 @@ fragment TemporaryCredentialFragment on TemporaryCredential {
 	duration
 	approvalsRequired
 	allowAdminSelfApproval
+	sudoRequired
 	tags
 	project {
 		id
@@ -82306,6 +82535,7 @@ fragment TemporaryCredentialFragment on TemporaryCredential {
 	duration
 	approvalsRequired
 	allowAdminSelfApproval
+	sudoRequired
 	tags
 	project {
 		id
@@ -82379,6 +82609,7 @@ fragment TemporaryCredentialFragment on TemporaryCredential {
 	duration
 	approvalsRequired
 	allowAdminSelfApproval
+	sudoRequired
 	tags
 	project {
 		id
@@ -82452,6 +82683,7 @@ fragment TemporaryCredentialFragment on TemporaryCredential {
 	duration
 	approvalsRequired
 	allowAdminSelfApproval
+	sudoRequired
 	tags
 	project {
 		id
@@ -82502,6 +82734,212 @@ func (c *Client) DeleteTemporaryCredential(ctx context.Context, id string, inter
 
 	var res DeleteTemporaryCredential
 	if err := c.Client.Post(ctx, "DeleteTemporaryCredential", DeleteTemporaryCredentialDocument, &res, vars, interceptors...); err != nil {
+		if c.Client.ParseDataWhenErrors {
+			return &res, err
+		}
+
+		return nil, err
+	}
+
+	return &res, nil
+}
+
+const GetTemporaryCredentialTinyByNameDocument = `query GetTemporaryCredentialTinyByName ($name: String!) {
+	temporaryCredential(name: $name) {
+		id
+		name
+		sudoRequired
+	}
+}
+`
+
+func (c *Client) GetTemporaryCredentialTinyByName(ctx context.Context, name string, interceptors ...clientv2.RequestInterceptor) (*GetTemporaryCredentialTinyByName, error) {
+	vars := map[string]any{
+		"name": name,
+	}
+
+	var res GetTemporaryCredentialTinyByName
+	if err := c.Client.Post(ctx, "GetTemporaryCredentialTinyByName", GetTemporaryCredentialTinyByNameDocument, &res, vars, interceptors...); err != nil {
+		if c.Client.ParseDataWhenErrors {
+			return &res, err
+		}
+
+		return nil, err
+	}
+
+	return &res, nil
+}
+
+const GetClusterIDForTemporaryCredentialDocument = `query GetClusterIdForTemporaryCredential ($handle: String!) {
+	cluster(handle: $handle) {
+		id
+	}
+}
+`
+
+func (c *Client) GetClusterIDForTemporaryCredential(ctx context.Context, handle string, interceptors ...clientv2.RequestInterceptor) (*GetClusterIDForTemporaryCredential, error) {
+	vars := map[string]any{
+		"handle": handle,
+	}
+
+	var res GetClusterIDForTemporaryCredential
+	if err := c.Client.Post(ctx, "GetClusterIdForTemporaryCredential", GetClusterIDForTemporaryCredentialDocument, &res, vars, interceptors...); err != nil {
+		if c.Client.ParseDataWhenErrors {
+			return &res, err
+		}
+
+		return nil, err
+	}
+
+	return &res, nil
+}
+
+const GetTemporaryCredentialRequestDocument = `query GetTemporaryCredentialRequest ($id: ID!) {
+	temporaryCredentialRequest(id: $id) {
+		... TemporaryCredentialRequestFragment
+	}
+}
+fragment TemporaryCredentialRequestFragment on TemporaryCredentialRequest {
+	id
+	externalId
+	reason
+	status
+	groupName
+	duration
+	approvalsRequired
+	clusterId
+	pendingExpiresAt
+	approvalExpiresAt
+	expiresAt
+	expired
+}
+`
+
+func (c *Client) GetTemporaryCredentialRequest(ctx context.Context, id string, interceptors ...clientv2.RequestInterceptor) (*GetTemporaryCredentialRequest, error) {
+	vars := map[string]any{
+		"id": id,
+	}
+
+	var res GetTemporaryCredentialRequest
+	if err := c.Client.Post(ctx, "GetTemporaryCredentialRequest", GetTemporaryCredentialRequestDocument, &res, vars, interceptors...); err != nil {
+		if c.Client.ParseDataWhenErrors {
+			return &res, err
+		}
+
+		return nil, err
+	}
+
+	return &res, nil
+}
+
+const CreateTemporaryCredentialRequestDocument = `mutation CreateTemporaryCredentialRequest ($attributes: TemporaryCredentialRequestAttributes!) {
+	createTemporaryCredentialRequest(attributes: $attributes) {
+		... TemporaryCredentialRequestFragment
+	}
+}
+fragment TemporaryCredentialRequestFragment on TemporaryCredentialRequest {
+	id
+	externalId
+	reason
+	status
+	groupName
+	duration
+	approvalsRequired
+	clusterId
+	pendingExpiresAt
+	approvalExpiresAt
+	expiresAt
+	expired
+}
+`
+
+func (c *Client) CreateTemporaryCredentialRequest(ctx context.Context, attributes TemporaryCredentialRequestAttributes, interceptors ...clientv2.RequestInterceptor) (*CreateTemporaryCredentialRequest, error) {
+	vars := map[string]any{
+		"attributes": attributes,
+	}
+
+	var res CreateTemporaryCredentialRequest
+	if err := c.Client.Post(ctx, "CreateTemporaryCredentialRequest", CreateTemporaryCredentialRequestDocument, &res, vars, interceptors...); err != nil {
+		if c.Client.ParseDataWhenErrors {
+			return &res, err
+		}
+
+		return nil, err
+	}
+
+	return &res, nil
+}
+
+const CancelTemporaryCredentialRequestDocument = `mutation CancelTemporaryCredentialRequest ($id: ID!) {
+	cancelTemporaryCredentialRequest(id: $id) {
+		... TemporaryCredentialRequestFragment
+	}
+}
+fragment TemporaryCredentialRequestFragment on TemporaryCredentialRequest {
+	id
+	externalId
+	reason
+	status
+	groupName
+	duration
+	approvalsRequired
+	clusterId
+	pendingExpiresAt
+	approvalExpiresAt
+	expiresAt
+	expired
+}
+`
+
+func (c *Client) CancelTemporaryCredentialRequest(ctx context.Context, id string, interceptors ...clientv2.RequestInterceptor) (*CancelTemporaryCredentialRequest, error) {
+	vars := map[string]any{
+		"id": id,
+	}
+
+	var res CancelTemporaryCredentialRequest
+	if err := c.Client.Post(ctx, "CancelTemporaryCredentialRequest", CancelTemporaryCredentialRequestDocument, &res, vars, interceptors...); err != nil {
+		if c.Client.ParseDataWhenErrors {
+			return &res, err
+		}
+
+		return nil, err
+	}
+
+	return &res, nil
+}
+
+const FetchTemporaryCredentialDocument = `mutation FetchTemporaryCredential ($id: ID!) {
+	fetchTemporaryCredential(id: $id) {
+		token
+		expiresAt
+		request {
+			... TemporaryCredentialRequestFragment
+		}
+	}
+}
+fragment TemporaryCredentialRequestFragment on TemporaryCredentialRequest {
+	id
+	externalId
+	reason
+	status
+	groupName
+	duration
+	approvalsRequired
+	clusterId
+	pendingExpiresAt
+	approvalExpiresAt
+	expiresAt
+	expired
+}
+`
+
+func (c *Client) FetchTemporaryCredential(ctx context.Context, id string, interceptors ...clientv2.RequestInterceptor) (*FetchTemporaryCredential, error) {
+	vars := map[string]any{
+		"id": id,
+	}
+
+	var res FetchTemporaryCredential
+	if err := c.Client.Post(ctx, "FetchTemporaryCredential", FetchTemporaryCredentialDocument, &res, vars, interceptors...); err != nil {
 		if c.Client.ParseDataWhenErrors {
 			return &res, err
 		}
@@ -86624,6 +87062,12 @@ var DocumentOperationNames = map[string]string{
 	GetTemporaryCredentialByNameDocument:              "GetTemporaryCredentialByName",
 	UpsertTemporaryCredentialDocument:                 "UpsertTemporaryCredential",
 	DeleteTemporaryCredentialDocument:                 "DeleteTemporaryCredential",
+	GetTemporaryCredentialTinyByNameDocument:          "GetTemporaryCredentialTinyByName",
+	GetClusterIDForTemporaryCredentialDocument:        "GetClusterIdForTemporaryCredential",
+	GetTemporaryCredentialRequestDocument:             "GetTemporaryCredentialRequest",
+	CreateTemporaryCredentialRequestDocument:          "CreateTemporaryCredentialRequest",
+	CancelTemporaryCredentialRequestDocument:          "CancelTemporaryCredentialRequest",
+	FetchTemporaryCredentialDocument:                  "FetchTemporaryCredential",
 	ListAccessTokensDocument:                          "ListAccessTokens",
 	GetAccessTokenDocument:                            "GetAccessToken",
 	TokenExchangeDocument:                             "TokenExchange",

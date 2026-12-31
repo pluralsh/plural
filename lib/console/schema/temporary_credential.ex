@@ -17,6 +17,8 @@ defmodule Console.Schema.TemporaryCredential do
     field :duration,                  :string
     field :approvals_required,        :integer, default: 1
     field :allow_admin_self_approval, :boolean, default: false
+    # whether activating a request needs sudo mode, without it service accounts (eg a CI job) can use the credential too
+    field :sudo_required,             :boolean, default: true
     field :request_policy_id,         :binary_id
     field :approve_policy_id,         :binary_id
     field :tags,                      {:map, :string}
@@ -166,7 +168,7 @@ defmodule Console.Schema.TemporaryCredential do
   end
   def duration_seconds(_), do: :error
 
-  @valid ~w(name description group_name duration approvals_required allow_admin_self_approval project_id tags)a
+  @valid ~w(name description group_name duration approvals_required allow_admin_self_approval sudo_required project_id tags)a
 
   def changeset(model, attrs \\ %{}) do
     model
@@ -177,7 +179,7 @@ defmodule Console.Schema.TemporaryCredential do
     |> foreign_key_constraint(:project_id)
     |> put_new_change(:request_policy_id, &Ecto.UUID.generate/0)
     |> put_new_change(:approve_policy_id, &Ecto.UUID.generate/0)
-    |> validate_required([:name, :group_name, :duration, :approvals_required])
+    |> validate_required([:name, :group_name, :duration, :approvals_required, :sudo_required])
     |> validate_length(:name, max: 255)
     |> validate_length(:group_name, max: 255)
     |> validate_format(:group_name, @group_re, message: "must be a temporary credential group, named #{Group.jit_prefix()}{name}")

@@ -79,8 +79,7 @@ defmodule Console.Devboxes.Control.Grpc do
       idle_policy: idle_policy(opts[:idle_policy] || Devbox.idle_policy(devbox)),
       max_running_threads: inst.max_running_threads || 0,
       idempotency_key: inst.id,
-      decision_review: Console.Devboxes.decision_review?(),
-      console_sign_in: !!inst.console_sign_in
+      decision_review: Console.Devboxes.decision_review?()
     }
 
     case {run, opts[:snapshot]} do
@@ -145,12 +144,6 @@ defmodule Console.Devboxes.Control.Grpc do
   @impl true
   def push_credential(_inst, _credential),
     do: {:error, :unsupported}
-
-  @impl true
-  def set_console_sign_in(inst, enabled) do
-    req = %V1.SetConsoleSignInRequest{instance_id: inst.id, enabled: !!enabled}
-    call(cluster_id(inst), :set_console_sign_in, req) |> to_map()
-  end
 
   ## threads
 

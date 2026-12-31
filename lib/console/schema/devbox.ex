@@ -131,6 +131,8 @@ defmodule Console.Schema.Devbox do
     field :allowed_repositories, {:array, :string}
     field :max_instances,        :integer
     field :browser,              :boolean, default: false
+    # lets an instance's owner sign in to console from inside its box, see `Console.Devboxes.console_sign_in_allowed?/2`
+    field :console_sign_in,      :boolean, default: false
     field :last_heartbeat_at,    :utc_datetime_usec
     field :create_policy_id,     :binary_id
 
@@ -262,7 +264,7 @@ defmodule Console.Schema.Devbox do
     from(d in query, order_by: ^order)
   end
   @valid ~w(name image resolved_image template_revision revision runtime_image daemon_version update_mode update_force_after status resources
-            allowed_repositories max_instances browser last_heartbeat_at)a
+            allowed_repositories max_instances browser console_sign_in last_heartbeat_at)a
 
   def changeset(model, attrs \\ %{}) do
     model

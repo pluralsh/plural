@@ -111,7 +111,8 @@ export function Mermaid({
   return (
     <PanZoomWrapper
       key={panZoomKey}
-      css={{ background: 'white', width: 'fit-content' }}
+      // the svg is as wide as its container, up to its natural size, so the container can't shrink to fit it
+      css={{ background: 'white', width: '100%' }}
       actionButtons={
         <>
           <IconFrame

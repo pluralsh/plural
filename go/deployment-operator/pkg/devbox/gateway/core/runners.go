@@ -58,8 +58,10 @@ type Runner struct {
 	HTTPAllowlist      []egress.AllowEntry
 	CloudIdentities    []*devboxv1.CloudIdentity
 	CloudIdentityHosts []string
-	IdlePolicy         *devboxv1.IdlePolicy
-	Autonomy           *devboxv1.AutonomyPolicy
+	// ConsoleSignIn lets an instance's owner sign in to console from inside its box.
+	ConsoleSignIn bool
+	IdlePolicy    *devboxv1.IdlePolicy
+	Autonomy      *devboxv1.AutonomyPolicy
 	// Env is the runner's resolved secret env vars, sent with every Initialize.
 	Env map[string]string
 
@@ -379,6 +381,7 @@ func RunnerFromCRD(obj *v1alpha1.DevboxRunner) *Runner {
 		ImageDigest:         digestOf(deref(st.ResolvedImage)),
 		Revisions:           map[int64]RunnerRevision{},
 		AllowedRepositories: obj.Spec.AllowedRepositories,
+		ConsoleSignIn:       deref(obj.Spec.ConsoleSignIn),
 	}
 	r.setUpdatePolicy(obj)
 	if st.TemplateRevision != nil {

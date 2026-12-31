@@ -12,7 +12,7 @@ defmodule ConsoleWeb.GraphqlWSSocket do
   def handle_init(params, socket) do
     with {:ok, token} <- fetch_token(params),
          {:ok, current_user} <- resolve_user(token),
-         # a sign-in arriving from a devbox is held to its owner's opt-in
+         # a sign-in arriving from a devbox is held to its owner and its runner's setting
          from = sign_in_instance(socket),
          true <- Console.Devboxes.console_sign_in_allowed?(from, current_user) do
       # closes when the owner blocks sign-ins from that devbox or it ends

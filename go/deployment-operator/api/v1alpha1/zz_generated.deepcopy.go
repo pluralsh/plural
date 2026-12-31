@@ -2316,6 +2316,11 @@ func (in *DevboxRunnerSpec) DeepCopyInto(out *DevboxRunnerSpec) {
 		*out = make([]string, len(*in))
 		copy(*out, *in)
 	}
+	if in.ConsoleSignIn != nil {
+		in, out := &in.ConsoleSignIn, &out.ConsoleSignIn
+		*out = new(bool)
+		**out = **in
+	}
 	if in.HTTPAllowlist != nil {
 		in, out := &in.HTTPAllowlist, &out.HTTPAllowlist
 		*out = make([]DevboxHTTPAllowlistEntry, len(*in))

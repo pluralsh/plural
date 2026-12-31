@@ -158,6 +158,31 @@ defmodule Console.Deployments.TemporaryCredentialsTest do
       }, sa)
     end
 
+    test "service accounts can request one that doesn't require sudo mode, for a cluster" do
+      %{cred: cred} = credential(sudo_required: false)
+      sa = insert(:user, service_account: true)
+      insert(:policy_binding, policy_id: cred.request_policy_id, user: sa)
+      cluster = insert(:cluster, read_bindings: [%{user_id: sa.id}])
+      insert(:temporary_credential_cluster, credential: cred, cluster: cluster)
+
+      {:ok, req} = TemporaryCredentials.create_request(%{credential_id: cred.id, cluster_id: cluster.id}, sa)
+      assert req.status == :pending
+
+      {:error, msg} = TemporaryCredentials.create_request(%{credential_id: cred.id}, sa)
+      assert msg =~ "must name a cluster"
+
+      # nor do they get to skip the credential's bindings
+      other = insert(:user, service_account: true)
+      {:error, _} = TemporaryCredentials.create_request(%{credential_id: cred.id, cluster_id: cluster.id}, other)
+    end
+
+    test "the console user can never request it" do
+      %{cred: cred, cluster: cluster} = credential(sudo_required: false)
+      console = insert(:user, email: Users.console_email(), roles: %{admin: true})
+
+      {:error, _} = TemporaryCredentials.create_request(%{credential_id: cred.id, cluster_id: cluster.id}, console)
+    end
+
     test "a credential scoped by project and tags can be requested on matching clusters only" do
       project = insert(:project)
       requester = insert(:user)
@@ -294,6 +319,10 @@ defmodule Console.Deployments.TemporaryCredentialsTest do
       sa = insert(:user, service_account: true, roles: %{admin: true})
       {:error, _} = TemporaryCredentials.approve_request(req.id, sa)
 
+      %{cred: cred, cluster: cluster, requester: requester} = credential(sudo_required: false)
+      req = insert(:temporary_credential_request, credential: cred, cluster: cluster, user: requester)
+      {:error, _} = TemporaryCredentials.approve_request(req.id, sa)
+
       console = insert(:user, email: Users.console_email(), roles: %{admin: true})
       {:error, _} = TemporaryCredentials.approve_request(req.id, console)
     end
@@ -336,7 +365,7 @@ defmodule Console.Deployments.TemporaryCredentialsTest do
       group = insert(:group)
       insert(:group_member, group: group, user: requester)
 
-      {:ok, %{token: token, expires_at: exp, request: fulfilled}} = TemporaryCredentials.fetch_token(req.id, requester)
+      {:ok, %{token: token, expires_at: exp, request: fulfilled}} = TemporaryCredentials.fetch_token(req.id, requester, sudo: true)
 
       assert fulfilled.status == :fulfilled
       assert fulfilled.expires_at
@@ -354,20 +383,57 @@ defmodule Console.Deployments.TemporaryCredentialsTest do
       {:error, _} = Console.Guardian.resource_from_token(token)
       assert Console.authed_user(token) == :error
 
-      {:error, _} = TemporaryCredentials.fetch_token(req.id, requester)
+      {:error, _} = TemporaryCredentials.fetch_token(req.id, requester, sudo: true)
+    end
+
+    test "it needs sudo mode unless the credential doesn't require it" do
+      %{request: req, requester: requester} = approved_request()
+      {:error, msg} = TemporaryCredentials.fetch_token(req.id, requester)
+      assert msg == Console.Middleware.SudoRequired.error()
+      assert refetch(req).status == :approved
+
+      %{request: req, requester: requester} = approved_request(sudo_required: false)
+      {:ok, %{token: token}} = TemporaryCredentials.fetch_token(req.id, requester)
+      assert is_binary(token)
+    end
+
+    test "a service account can fetch it only while sudo mode isn't required" do
+      sa = insert(:user, service_account: true)
+      %{cred: cred} = credential(sudo_required: false)
+      insert(:policy_binding, policy_id: cred.request_policy_id, user: sa)
+      cluster = insert(:cluster, read_bindings: [%{user_id: sa.id}])
+      insert(:temporary_credential_cluster, credential: cred, cluster: cluster)
+      req = insert(:temporary_credential_request,
+        credential: cred,
+        cluster: cluster,
+        user: sa,
+        status: :approved,
+        approval_expires_at: Timex.now() |> Timex.shift(minutes: 30)
+      )
+
+      Ecto.Changeset.change(cred, %{sudo_required: true}) |> Console.Repo.update!()
+      {:error, _} = TemporaryCredentials.fetch_token(req.id, sa, sudo: true)
+
+      Console.Repo.get!(Console.Schema.TemporaryCredential, cred.id)
+      |> Ecto.Changeset.change(%{sudo_required: false})
+      |> Console.Repo.update!()
+      {:ok, %{token: token}} = TemporaryCredentials.fetch_token(req.id, sa)
+      {:ok, claims} = Console.Guardian.decode_and_verify(token)
+      assert claims["plrl.cluster"] == cluster.id
+      assert cred.group_name in claims["groups"]
     end
 
     test "only the requester can fetch it" do
       %{request: req, approver: approver} = approved_request()
-      {:error, _} = TemporaryCredentials.fetch_token(req.id, approver)
-      {:error, _} = TemporaryCredentials.fetch_token(req.id, admin_user())
+      {:error, _} = TemporaryCredentials.fetch_token(req.id, approver, sudo: true)
+      {:error, _} = TemporaryCredentials.fetch_token(req.id, admin_user(), sudo: true)
     end
 
     test "a pending request cannot be fetched" do
       %{cred: cred, cluster: cluster, requester: requester} = credential()
       req = insert(:temporary_credential_request, credential: cred, cluster: cluster, user: requester)
 
-      {:error, _} = TemporaryCredentials.fetch_token(req.id, requester)
+      {:error, _} = TemporaryCredentials.fetch_token(req.id, requester, sudo: true)
     end
 
     test "a lapsed approval cannot be fetched" do
@@ -375,14 +441,14 @@ defmodule Console.Deployments.TemporaryCredentialsTest do
       {:ok, req} = TemporaryCredentialRequest.status_changeset(req, %{approval_expires_at: Timex.now() |> Timex.shift(minutes: -1)})
                    |> Console.Repo.update()
 
-      {:error, _} = TemporaryCredentials.fetch_token(req.id, requester)
+      {:error, _} = TemporaryCredentials.fetch_token(req.id, requester, sudo: true)
     end
 
     test "a request whose credential changed under it cannot be fetched or approved" do
       %{request: req, requester: requester, cred: cred} = approved_request()
       Ecto.Changeset.change(cred, %{approvals_required: 3}) |> Console.Repo.update!()
 
-      {:error, msg} = TemporaryCredentials.fetch_token(req.id, requester)
+      {:error, msg} = TemporaryCredentials.fetch_token(req.id, requester, sudo: true)
       assert msg =~ "changed"
 
       %{cred: cred, cluster: cluster, requester: requester, approver: approver} = credential()
@@ -396,7 +462,7 @@ defmodule Console.Deployments.TemporaryCredentialsTest do
       %{request: req, requester: requester, cluster: cluster} = approved_request()
       Console.Repo.delete_all(Console.Schema.PolicyBinding.__schema__(:query) |> Ecto.Query.where(policy_id: ^cluster.read_policy_id))
 
-      {:error, _} = TemporaryCredentials.fetch_token(req.id, requester)
+      {:error, _} = TemporaryCredentials.fetch_token(req.id, requester, sudo: true)
     end
 
     test "a cluster that stopped matching the credential's tags cannot fetch it" do
@@ -405,7 +471,7 @@ defmodule Console.Deployments.TemporaryCredentialsTest do
       # the credential still lists the cluster explicitly, but tags narrow it too
       Console.Repo.delete!(tag)
 
-      {:error, msg} = TemporaryCredentials.fetch_token(req.id, requester)
+      {:error, msg} = TemporaryCredentials.fetch_token(req.id, requester, sudo: true)
       assert msg =~ "can't be used on that cluster"
     end
 
@@ -413,7 +479,7 @@ defmodule Console.Deployments.TemporaryCredentialsTest do
       %{request: req, requester: requester, cred: cred} = approved_request()
       Console.Repo.delete_all(Console.Schema.PolicyBinding.__schema__(:query) |> Ecto.Query.where(policy_id: ^cred.request_policy_id))
 
-      {:error, _} = TemporaryCredentials.fetch_token(req.id, requester)
+      {:error, _} = TemporaryCredentials.fetch_token(req.id, requester, sudo: true)
     end
   end
 

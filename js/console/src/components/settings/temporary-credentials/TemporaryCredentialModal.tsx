@@ -162,6 +162,9 @@ function TemporaryCredentialForm({
   const [allowAdminSelfApproval, setAllowAdminSelfApproval] = useState(
     !!credential?.allowAdminSelfApproval
   )
+  const [sudoRequired, setSudoRequired] = useState(
+    credential?.sudoRequired ?? true
+  )
   const [projectId, setProjectId] = useState(credential?.projectId ?? '')
   const [tags, setTags] = useState<Record<string, string>>(() =>
     Object.fromEntries(
@@ -215,6 +218,7 @@ function TemporaryCredentialForm({
           duration,
           approvalsRequired: approvals,
           allowAdminSelfApproval,
+          sudoRequired,
           projectId: projectId || null,
           tags: isEmpty(tags) ? null : JSON.stringify(tags),
           clusters: clusters.map(({ id }) => ({ clusterId: id })),
@@ -381,6 +385,28 @@ function TemporaryCredentialForm({
                   An admin who is also an approver could request and approve
                   this credential alone, without anyone else signing off. Leave
                   this off unless that's intended.
+                </Callout>
+              )}
+            </Flex>
+            <Flex
+              direction="column"
+              gap="xsmall"
+            >
+              <Switch
+                checked={sudoRequired}
+                onChange={setSudoRequired}
+              >
+                Require logging in again to activate
+              </Switch>
+              {!sudoRequired && (
+                <Callout
+                  severity="warning"
+                  title="Any session or access token can activate this"
+                >
+                  Once a request is approved, whoever holds the requester's
+                  session or access token can activate it. Service accounts can
+                  use it too, so a CI job can request cluster access. Approvers
+                  still have to log in again to approve.
                 </Callout>
               )}
             </Flex>

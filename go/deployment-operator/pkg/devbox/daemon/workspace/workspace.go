@@ -1005,12 +1005,9 @@ func (m *Manager) AddRepository(ctx context.Context, spec *devboxv1.RepositorySp
 	return gitutil.Inspect(ctx, dir)
 }
 
-// WorktreeBranch is the branch a thread's worktrees start on; a pull request renames it.
-func WorktreeBranch(threadID string) string { return "devbox/" + threadID }
-
-// Worktrees creates ~/.threads/<id>/<repo> worktrees (branch devbox/<id>) and returns the session cwd: the
-// worktree itself for one repository, else ~/.threads/<id>. ~/.threads/<id> gets Project.md and AGENTS.md
-// symlinks so the thread still sees the cross-repo map.
+// Worktrees creates ~/.threads/<id>/<repo> worktrees (on the placeholder branch devbox/<id>) and returns the
+// session cwd: the worktree itself for one repository, else ~/.threads/<id>. ~/.threads/<id> gets Project.md and
+// AGENTS.md symlinks so the thread still sees the cross-repo map.
 func (m *Manager) Worktrees(threadID string, repos []string) (string, error) {
 	if threadID == "" || strings.ContainsAny(threadID, "/\\") || strings.HasPrefix(threadID, ".") {
 		return "", derr.New(codes.InvalidArgument, devboxv1.ErrorReason_ERROR_REASON_UNSPECIFIED, "invalid thread id", nil)
@@ -1032,7 +1029,7 @@ func (m *Manager) Worktrees(threadID string, repos []string) (string, error) {
 		names = append(names, name)
 		created = append(created, filepath.Join(base, name))
 	}
-	branch := WorktreeBranch(threadID)
+	branch := devboxv1.WorktreeBranch(threadID)
 	ctx := context.Background()
 	var g errgroup.Group
 	g.SetLimit(worktreeParallelism)

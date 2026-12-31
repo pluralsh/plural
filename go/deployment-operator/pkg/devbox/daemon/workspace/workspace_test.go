@@ -326,7 +326,7 @@ func TestThreadsTakeSpareWorktrees(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(wt, "new.go")); err != nil {
 		t.Fatal("the thread's worktree isn't at the main checkout's HEAD")
 	}
-	if b := strings.TrimSpace(gittest.Git(t, wt, "rev-parse", "--abbrev-ref", "HEAD")); b != WorktreeBranch("t1") {
+	if b := strings.TrimSpace(gittest.Git(t, wt, "rev-parse", "--abbrev-ref", "HEAD")); b != devboxv1.WorktreeBranch("t1") {
 		t.Fatalf("thread worktree on %q", b)
 	}
 	if !strings.Contains(gittest.Git(t, main, "worktree", "list"), filepath.Join(ThreadsDir, "t1", "api")) {
@@ -342,7 +342,7 @@ func TestThreadsTakeSpareWorktrees(t *testing.T) {
 	}
 
 	// a thread whose branch already exists gets that branch
-	gittest.Git(t, main, "branch", WorktreeBranch("t2"), "HEAD~1")
+	gittest.Git(t, main, "branch", devboxv1.WorktreeBranch("t2"), "HEAD~1")
 	if _, err := m.Worktrees("t2", []string{"api"}); err != nil {
 		t.Fatal(err)
 	}
@@ -390,7 +390,7 @@ func TestReconcileWorktrees(t *testing.T) {
 			t.Fatalf("%s's worktree unregistered after a prune:\n%s", id, list)
 		}
 	}
-	if !strings.Contains(gittest.Git(t, main, "branch", "--list", WorktreeBranch("t2")), WorktreeBranch("t2")) {
+	if !strings.Contains(gittest.Git(t, main, "branch", "--list", devboxv1.WorktreeBranch("t2")), devboxv1.WorktreeBranch("t2")) {
 		t.Fatal("the orphaned thread's branch was deleted")
 	}
 }

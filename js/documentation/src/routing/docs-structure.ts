@@ -374,17 +374,6 @@ export const docsStructure: DocSection[] = [
         ],
       },
       {
-        path: 'security',
-        title: 'Security',
-        sections: [
-          { path: 'credentials-model', title: 'Credentials model' },
-          { path: 'federated-credentials', title: 'Federated credentials' },
-          { path: 'devbox-credentials', title: 'Devbox credentials' },
-          { path: 'temporary-credentials', title: 'Temporary credentials' },
-          { path: 'network-security', title: 'Network security' },
-        ],
-      },
-      {
         path: 'policy-management',
         title: 'Policy management',
         sections: [
@@ -491,6 +480,17 @@ export const docsStructure: DocSection[] = [
         title: 'Projects and multi-tenancy',
       },
       { path: 'notifications', title: 'Notification configuration' },
+    ],
+  },
+  {
+    path: 'security',
+    title: 'Security',
+    sections: [
+      { path: 'credentials-model', title: 'Credentials model' },
+      { path: 'federated-credentials', title: 'Federated credentials' },
+      { path: 'devbox-credentials', title: 'Devbox credentials' },
+      { path: 'temporary-credentials', title: 'Temporary credentials' },
+      { path: 'network-security', title: 'Network security' },
     ],
   },
   {

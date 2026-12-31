@@ -77,29 +77,20 @@ Plural replaces the token before it expires, and the AWS, Google Cloud and Azure
 
 ### Set it up
 
-1. In Plural, go to **Settings → AI → Devboxes**, open the runner's devbox and find **Cloud identity**. It shows the issuer URL and subject, with Terraform and CLI snippets for each cloud.
-2. Use a snippet to trust the issuer from your cloud, and give the role only the permissions agents need.
-3. Add the identity to the runner:
+1. In Plural, go to **Settings → AI → Devboxes**, open the runner's devbox and find **Cloud identity**. Copy its issuer URL and subject. The same page has these snippets with your values filled in.
+2. Trust the issuer from your cloud, and give the role only the permissions agents need.
+3. Add the identity to the runner's `spec.cloudIdentities`.
 
-```yaml
-apiVersion: deployments.plural.sh/v1alpha1
-kind: DevboxRunner
-metadata:
-  name: platform
-spec:
-  # ...
-  cloudIdentities:
-    - name: dev
-      default: true
-      aws:
-        roleArn: arn:aws:iam::123456789012:role/devbox-platform
-```
+These examples are for a runner named `platform`:
 
-For AWS, the trust looks like this:
+{% tabs %}
+
+{% tab title="AWS" %}
+
+Create an IAM OIDC provider for the issuer, and a role that trusts it:
 
 ```hcl
 locals {
-  # copy the issuer URL from Plural
   issuer = "https://console.example.com/oidc/devboxes/<devbox-id>"
 }
 
@@ -132,9 +123,149 @@ resource "aws_iam_role" "devbox" {
   name               = "devbox-platform"
   assume_role_policy = data.aws_iam_policy_document.devbox_trust.json
 }
+
+resource "aws_iam_role_policy_attachment" "devbox" {
+  role       = aws_iam_role.devbox.name
+  policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess" # narrow this to what agents need
+}
 ```
 
-`sts:TagSession` is required, because the token carries session tags. For the Google Cloud and Azure fields, and how to use several identities in one box, see [Cloud identities](/plural-features/workbenches/devboxes/integrations#cloud-identities).
+`sts:TagSession` is required, because the token carries session tags. Then add the role to the runner:
+
+```yaml
+spec:
+  cloudIdentities:
+    - name: aws-dev
+      default: true
+      aws:
+        roleArn: arn:aws:iam::123456789012:role/devbox-platform
+```
+
+{% /tab %}
+
+{% tab title="Google Cloud" %}
+
+Create a workload identity pool and provider for the issuer, and a service account that instances can impersonate:
+
+```hcl
+locals {
+  issuer  = "https://console.example.com/oidc/devboxes/<devbox-id>"
+  project = "acme-dev"
+}
+
+resource "google_iam_workload_identity_pool" "devboxes" {
+  project                   = local.project
+  workload_identity_pool_id = "plural-devboxes"
+}
+
+resource "google_iam_workload_identity_pool_provider" "devbox" {
+  project                            = local.project
+  workload_identity_pool_id          = google_iam_workload_identity_pool.devboxes.workload_identity_pool_id
+  workload_identity_pool_provider_id = "devbox-platform"
+
+  attribute_mapping = {
+    "google.subject"      = "assertion.sub"
+    "attribute.workbench" = "assertion.workbench"
+    "attribute.user"      = "assertion.user"
+  }
+  attribute_condition = "assertion.sub == 'devbox:platform'"
+
+  oidc {
+    issuer_uri = local.issuer
+  }
+}
+
+resource "google_service_account" "devbox" {
+  project    = local.project
+  account_id = "devbox-platform"
+}
+
+resource "google_service_account_iam_member" "devbox" {
+  service_account_id = google_service_account.devbox.name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "principal://iam.googleapis.com/${google_iam_workload_identity_pool.devboxes.name}/subject/devbox:platform"
+}
+
+resource "google_project_iam_member" "devbox" {
+  project = local.project
+  role    = "roles/viewer" # narrow this to what agents need
+  member  = google_service_account.devbox.member
+}
+
+output "workload_identity_provider" {
+  value = google_iam_workload_identity_pool_provider.devbox.name
+}
+```
+
+Then add the provider and service account to the runner. The provider's name uses your project number, not its ID:
+
+```yaml
+spec:
+  cloudIdentities:
+    - name: gcp-dev
+      default: true
+      gcp:
+        workloadIdentityProvider: projects/123456789/locations/global/workloadIdentityPools/plural-devboxes/providers/devbox-platform
+        serviceAccount: devbox-platform@acme-dev.iam.gserviceaccount.com
+```
+
+{% /tab %}
+
+{% tab title="Azure" %}
+
+Create an app registration that trusts the issuer, and give its service principal a role:
+
+```hcl
+locals {
+  issuer = "https://console.example.com/oidc/devboxes/<devbox-id>"
+}
+
+data "azurerm_subscription" "current" {}
+
+resource "azuread_application" "devbox" {
+  display_name = "devbox-platform"
+}
+
+resource "azuread_service_principal" "devbox" {
+  client_id = azuread_application.devbox.client_id
+}
+
+resource "azuread_application_federated_identity_credential" "devbox" {
+  application_id = azuread_application.devbox.id
+  display_name   = "devbox-platform"
+  issuer         = local.issuer
+  subject        = "devbox:platform"
+  audiences      = ["api://AzureADTokenExchange"]
+}
+
+resource "azurerm_role_assignment" "devbox" {
+  scope                = data.azurerm_subscription.current.id
+  role_definition_name = "Reader" # narrow this to what agents need
+  principal_id         = azuread_service_principal.devbox.object_id
+}
+
+output "client_id" {
+  value = azuread_application.devbox.client_id
+}
+```
+
+Then add the tenant and client IDs to the runner:
+
+```yaml
+spec:
+  cloudIdentities:
+    - name: azure-dev
+      default: true
+      azure:
+        tenantId: 00000000-0000-0000-0000-000000000000
+        clientId: 11111111-1111-1111-1111-111111111111
+```
+
+{% /tab %}
+
+{% /tabs %}
+
+A runner can have several identities. See [Cloud identities](/plural-features/workbenches/devboxes/integrations#cloud-identities) for every field, and how each one appears in the box.
 
 {% callout severity="warning" %}
 Your cloud must be able to fetch the issuer's public keys from your main Plural host, under `/oidc/`. If that host is private, [publish that path](#private-and-split-horizon-hosting) first, or the exchange fails.
@@ -160,7 +291,7 @@ The subject is the same for every instance of a runner, so trusting it trusts ev
 
 ### Private and split-horizon hosting
 
-AWS, Google Cloud and Azure fetch the issuer's keys over the internet. They're served on your main Plural host, not on the [agent host](/plural-features/security/network-security#split-horizon), so a private main host needs one exception: publish `/oidc/` at the same hostname, and keep every other path private. For example, use a public DNS record and load balancer that only route that path, while your internal DNS still resolves to the private one.
+AWS, Google Cloud and Azure fetch the issuer's keys over the internet. They're served on your main Plural host, not on the [agent host](/security/network-security#split-horizon), so a private main host needs one exception: publish `/oidc/` at the same hostname, and keep every other path private. For example, use a public DNS record and load balancer that only route that path, while your internal DNS still resolves to the private one.
 
 This path only serves public keys and discovery metadata. Plural rotates the keys about every 30 days, so don't rely on a copy you uploaded to your cloud.
 

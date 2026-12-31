@@ -188,7 +188,7 @@ Temporary credentials work best as the top layer of an access model where everyt
 | --- | --- | --- |
 | Standing access | Everyone, through groups synced from your identity provider | Read access to the projects they work on, and view-only Kubernetes RBAC |
 | Routine changes | Git, through reviewed pull requests | Deployments through GitOps, so people don't need direct write access |
-| Automation | One dedicated user per use case | [Federated credentials](/plural-features/security/federated-credentials) with narrow scopes |
+| Automation | One dedicated user per use case | [Federated credentials](/security/federated-credentials) with narrow scopes |
 | Escalation | Eligible people, after approval | Temporary credentials |
 
 To move to this model:

@@ -56,9 +56,9 @@ kas:
 Consider these before you choose it:
 
 - **Every cluster needs a route in**, by peering, a transit gateway or a VPN.
-- **CI should run on self-hosted runners inside your network.** They authenticate with [federated credentials](/plural-features/security/federated-credentials) just as hosted runners do, so you still don't need to store a token.
+- **CI should run on self-hosted runners inside your network.** They authenticate with [federated credentials](/security/federated-credentials) just as hosted runners do, so you still don't need to store a token.
 - **Webhooks from hosted services won't arrive**, including those from a SaaS source control provider.
-- **Cloud identities for devboxes need one public path.** To verify their tokens, your cloud has to [reach `/oidc/`](/plural-features/security/devbox-credentials#private-and-split-horizon-hosting) on the Plural host.
+- **Cloud identities for devboxes need one public path.** To verify their tokens, your cloud has to [reach `/oidc/`](/security/devbox-credentials#private-and-split-horizon-hosting) on the Plural host.
 - **Plural still makes outbound requests,** for example to your Git provider and to the issuers of your federated credentials. To restrict those as well, see [Sandboxing your cluster](/getting-started/advanced-config/sandboxing).
 
 ## Public network
@@ -116,7 +116,7 @@ kas:
     kas_dns: kas.example.com
 ```
 
-The agent host only routes paths under `/ext`. These include the agent API, tarballs, Terraform state and incoming webhooks. [Workload cluster federation](/plural-features/security/credentials-model#workload-clusters) is under `/ext` too, so agents don't need the admin host to authenticate.
+The agent host only routes paths under `/ext`. These include the agent API, tarballs, Terraform state and incoming webhooks. [Workload cluster federation](/security/credentials-model#workload-clusters) is under `/ext` too, so agents don't need the admin host to authenticate.
 
 [Split Agent/Admin APIs](/getting-started/advanced-config/split-agent-admin-apis) has the full guide, including how to move an existing installation safely and how to reach the admin host over Tailscale.
 
@@ -136,14 +136,14 @@ This makes the KAS host private, including its Kubernetes proxy. The public agen
 
 ### CI in a split-horizon setup
 
-The [token exchange](/plural-features/security/federated-credentials#the-token-exchange-api) for CI and the API it unlocks are both on the private admin host. GitHub-hosted runners can't reach them by default. You can either:
+The [token exchange](/security/federated-credentials#the-token-exchange-api) for CI and the API it unlocks are both on the private admin host. GitHub-hosted runners can't reach them by default. You can either:
 
 - run those jobs on self-hosted runners inside your network, or
 - join the job to your VPN before it authenticates, for example with Tailscale's GitHub Action.
 
 ### Devbox cloud identities
 
-If your devboxes use [cloud identities](/plural-features/security/devbox-credentials#cloud-access-with-oidc-federation), your cloud has to fetch Plural's public keys from `/oidc/` on the main host. The agent host doesn't serve it, so [publish that path](/plural-features/security/devbox-credentials#private-and-split-horizon-hosting) separately.
+If your devboxes use [cloud identities](/security/devbox-credentials#cloud-access-with-oidc-federation), your cloud has to fetch Plural's public keys from `/oidc/` on the main host. The agent host doesn't serve it, so [publish that path](/security/devbox-credentials#private-and-split-horizon-hosting) separately.
 
 ### Narrowing it further
 

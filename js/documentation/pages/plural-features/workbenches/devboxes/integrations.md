@@ -75,6 +75,6 @@ spec:
 
 Up to 16 identities. Set exactly one cloud on each. In the box, each identity gets an AWS profile in `~/.aws/config`, a GCP external account credentials file, or an Azure environment file; the default one also sets the cloud's usual environment variables (`AWS_*`, `GOOGLE_APPLICATION_CREDENTIALS`, `AZURE_*`).
 
-The cloud trusts Console's OIDC issuer: configure an IAM OIDC identity provider and a role trust policy in AWS, a workload identity pool and provider in GCP, or a federated credential on an app registration in Azure. The devbox's page in **Settings → AI → Devboxes** has snippets for each. See [Devbox credentials](/plural-features/security/devbox-credentials#cloud-access-with-oidc-federation) for how the federation works, the token's claims, and what to expose if your Plural host is private.
+The cloud trusts Console's OIDC issuer: configure an IAM OIDC identity provider and a role trust policy in AWS, a workload identity pool and provider in GCP, or a federated credential on an app registration in Azure. The devbox's page in **Settings → AI → Devboxes** has snippets for each. See [Devbox credentials](/security/devbox-credentials#cloud-access-with-oidc-federation) for how the federation works, the token's claims, and what to expose if your Plural host is private.
 
 An identity also opens its cloud's APIs in the [egress rules](/plural-features/workbenches/devboxes/egress#cloud-apis), and the token exchange hosts it needs.

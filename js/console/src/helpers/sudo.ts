@@ -16,6 +16,8 @@ export const SUDO_OPERATIONS: ReadonlySet<string> = new Set([
   // from a login session, see Console.Sudo.session_required?/1
   'CreateAccessToken',
   'ServiceAccountAccessToken',
+  // only to make someone an admin
+  'UpdateUser',
 ])
 
 // treat the token as expired a little early so a request doesn't race its expiry

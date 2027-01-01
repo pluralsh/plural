@@ -51,6 +51,31 @@ defmodule ConsoleWeb.AccessTokenSudoTest do
       do: refute gql(query, vars, "Token #{token.token}")["errors"]
   end
 
+  test "making someone an admin needs it too, but no other change does", %{user: user, jwt: jwt, sudo: sudo} do
+    other = insert(:user)
+    update = "mutation Update($id: ID!, $attrs: UserAttributes!) { updateUser(id: $id, attributes: $attrs) { id } }"
+    create = "mutation Create($attrs: UserAttributes!) { createUser(attributes: $attrs) { id } }"
+    service_account = "mutation Create($attrs: ServiceAccountAttributes!) { createServiceAccount(attributes: $attrs) { id } }"
+    admin = %{id: other.id, attrs: %{roles: %{admin: true}}}
+
+    assert %{"errors" => [%{"message" => @sudo_error}]} = gql(update, admin, "Bearer #{jwt}")
+    refute match?(%{admin: true}, refetch(other).roles)
+
+    for {query, attrs} <- [
+      {create, %{name: "a", email: "a@example.com", roles: %{admin: true}}},
+      {service_account, %{name: "b", email: "b@example.com", roles: %{admin: true}}},
+      {service_account, %{name: "c", email: "c@example.com", assumeBindings: [%{userId: other.id}]}}
+    ], do: assert %{"errors" => [%{"message" => @sudo_error}]} = gql(query, %{attrs: attrs}, "Bearer #{jwt}")
+
+    refute gql(update, %{id: other.id, attrs: %{name: "renamed"}}, "Bearer #{jwt}")["errors"]
+    refute gql(update, %{id: other.id, attrs: %{roles: %{admin: false}}}, "Bearer #{jwt}")["errors"]
+    refute gql(update, admin, "Bearer #{jwt}", sudo)["errors"]
+    assert refetch(other).roles.admin
+
+    token = insert(:access_token, user: user)
+    refute gql(update, admin, "Token #{token.token}")["errors"]
+  end
+
   test "someone else's sudo mode doesn't count", %{jwt: jwt} do
     {:ok, other, _} = Guardian.encode_and_sign(insert(:user), %{}, token_type: Guardian.sudo_typ())
     assert %{"errors" => [%{"message" => @sudo_error}]} = gql(@create, %{}, "Bearer #{jwt}", other)

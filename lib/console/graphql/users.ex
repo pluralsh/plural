@@ -685,6 +685,7 @@ defmodule Console.GraphQl.Users do
 
     field :create_user, :user do
       middleware Authenticated
+      middleware SudoRequired, :grants_admin
       middleware Scope,
         resource: :user,
         action: :write
@@ -696,6 +697,7 @@ defmodule Console.GraphQl.Users do
 
     field :create_service_account, :user do
       middleware Authenticated
+      middleware SudoRequired, :grants_admin
       middleware Scope,
         resource: :user,
         action: :write
@@ -707,6 +709,7 @@ defmodule Console.GraphQl.Users do
 
     field :update_service_account, :user do
       middleware Authenticated
+      middleware SudoRequired, :grants_admin
       middleware Scope,
         resource: :user,
         action: :write
@@ -719,6 +722,7 @@ defmodule Console.GraphQl.Users do
 
     field :update_user, :user do
       middleware Authenticated
+      middleware SudoRequired, :grants_admin
       middleware Scope,
         resource: :user,
         action: :write
@@ -731,6 +735,7 @@ defmodule Console.GraphQl.Users do
 
     field :upsert_user, :user do
       middleware Authenticated
+      middleware SudoRequired, :grants_admin
       middleware Scope,
         resource: :user,
         action: :write

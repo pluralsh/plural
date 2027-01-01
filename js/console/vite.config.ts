@@ -5,6 +5,7 @@ import { cpSync, createReadStream, existsSync, readFileSync } from 'node:fs'
 import { Readable } from 'node:stream'
 import { extname, resolve } from 'path'
 import { defineConfig, type Plugin } from 'vite'
+import { compileEjs } from './vite-plugin-ejs.ts'
 
 const BASE_URL = process.env.BASE_URL || 'console.plrldemo.onplural.sh'
 const API_URL = `https://${BASE_URL}`
@@ -110,7 +111,10 @@ const objectStoreDevProxy = {
 // The version in the path is for caches.
 const monacoDir = resolve(import.meta.dirname, '../node_modules/monaco-editor')
 const monacoPath = `/monaco/${JSON.parse(readFileSync(`${monacoDir}/package.json`, 'utf8')).version}`
-const monacoTypes: Record<string, string> = { '.js': 'text/javascript', '.css': 'text/css' }
+const monacoTypes: Record<string, string> = {
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+}
 
 const selfHostMonaco = {
   name: 'self-host-monaco',
@@ -149,6 +153,7 @@ export default defineConfig({
     }),
     objectStoreDevProxy,
     selfHostMonaco,
+    compileEjs,
     // this was very memory intensive (from source maps) and ultimately not that useful
     // could consider reenabling in the future if we rework DS bundling/publishing
     // sentryVitePlugin({

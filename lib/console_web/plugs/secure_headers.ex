@@ -39,8 +39,7 @@ defmodule ConsoleWeb.Plugs.SecureHeaders do
 
   defp frame_ancestors(), do: "frame-ancestors #{Console.url("/")}"
 
-  # our ejs templates, like workbench prompts, are compiled with eval
-  defp script_sources(html), do: ["'self'", "'unsafe-eval'"] ++ inline_hashes(html) ++ qove()
+  defp script_sources(html), do: ["'self'"] ++ inline_hashes(html) ++ qove()
 
   # the scripts within the page itself, hashed as they're served so there's nothing to keep in sync
   defp inline_hashes(html) do

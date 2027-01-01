@@ -1,3 +1,4 @@
+<% const { addons, origin, kubernetesChangelog, getCompatibilityPath } = locals -%>
 <% if (kubernetesChangelog) {
   const majorChanges = (kubernetesChangelog.majorChanges ?? []).filter(Boolean)
   const breakingChanges = (kubernetesChangelog.breakingChanges ?? []).filter(Boolean)

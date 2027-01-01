@@ -1,7 +1,4 @@
-import ejs from 'ejs'
-import policyWorkbenchPromptTemplate from './policy-workbench-prompt.ejs?raw'
-
-const renderPolicyWorkbenchPrompt = ejs.compile(policyWorkbenchPromptTemplate)
+import renderPolicyWorkbenchPrompt from './policy-workbench-prompt.ejs'
 
 export const POLICY_UPDATE_PLACEHOLDER =
   '[Describe the policy update you want here]'

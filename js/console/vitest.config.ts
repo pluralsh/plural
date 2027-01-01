@@ -2,11 +2,13 @@ import babel from '@rolldown/plugin-babel'
 import { reactCompilerPreset } from '@vitejs/plugin-react'
 import { resolve } from 'path'
 import { defineConfig } from 'vitest/config'
+import { compileEjs } from './vite-plugin-ejs.ts'
 
 // https://vitest.dev/config/
 export default defineConfig({
   // run tests against compiled components, same as the production build
   plugins: [
+    compileEjs,
     babel({
       presets: [reactCompilerPreset({ panicThreshold: 'all_errors' })],
       exclude: [/[/\\]node_modules[/\\]/, /[/\\]src[/\\]generated[/\\]/],

@@ -6,7 +6,6 @@ import CopyButton from 'components/utils/CopyButton'
 import { StackedText } from 'components/utils/table/StackedText'
 import { InlineLink } from 'components/utils/typography/InlineLink'
 import { Body2P } from 'components/utils/typography/Text'
-import ejs from 'ejs'
 import {
   AddonVersionSummaryFragment,
   CloudAddonFragment,
@@ -25,7 +24,7 @@ import {
 } from 'routes/cdRoutesConsts'
 import { isNonNullable } from 'utils/isNonNullable'
 import { UpgradesConsolidatedTableExpander } from './UpgradesConsolidatedTableExpander'
-import markdownTemplate from './upgrades-markdown.ejs?raw'
+import renderUpgradesMarkdown from './upgrades-markdown.ejs'
 
 export type AddonOverview = {
   id?: Nullable<string>
@@ -260,15 +259,13 @@ const overviewDataToMarkdown = (
   clusterId: string,
   kubernetesChangelog?: Nullable<KubernetesChangelog>
 ) =>
-  ejs
-    .render(markdownTemplate, {
-      addons,
-      origin: window.location.origin,
-      kubernetesChangelog,
-      getCompatibilityPath: (addOnId: string, isCloudAddon: boolean) =>
-        `${getClusterAddOnDetailsPath({ clusterId, addOnId, isCloudAddon })}/${CLUSTER_ADDONS_COMPATIBILITY_PATH}`,
-    })
-    .trim()
+  renderUpgradesMarkdown({
+    addons,
+    origin: window.location.origin,
+    kubernetesChangelog,
+    getCompatibilityPath: (addOnId: string, isCloudAddon: boolean) =>
+      `${getClusterAddOnDetailsPath({ clusterId, addOnId, isCloudAddon })}/${CLUSTER_ADDONS_COMPATIBILITY_PATH}`,
+  }).trim()
 
 const isRowExpandable = ({
   original: { images, callout, summary },

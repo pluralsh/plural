@@ -23,7 +23,7 @@ defmodule ConsoleWeb.Plugs.SecureHeadersTest do
 
     assert header(conn, "content-security-policy") ==
              "frame-ancestors #{Console.url("/")}; object-src 'none'; base-uri 'self'; " <>
-               "script-src 'self' 'unsafe-eval' 'sha256-#{hash}'; worker-src 'self' blob:"
+               "script-src 'self' 'sha256-#{hash}'; worker-src 'self' blob:"
     refute header(conn, "content-security-policy-report-only")
   end
 

@@ -130,7 +130,7 @@ A few secrets remain. Know where they are, so you can protect or avoid them:
 
 ### Creating access tokens
 
-An access token outlives the browser session that creates it, so the console asks you to log in again first. This keeps a malicious script or browser extension from quietly turning your session into a lasting token. It covers your own tokens, those of service accounts, and creating or changing [federated credentials](/security/federated-credentials).
+An access token outlives the browser session that creates it, so the console asks you to log in again first. This keeps a malicious script or browser extension from quietly turning your session into a lasting token. It covers your own tokens, those of service accounts, creating or changing [federated credentials](/security/federated-credentials), and making someone an admin or letting them assume a service account.
 
 - **Automation isn't affected.** A caller that already uses an access token or a federated credential can still create them, as can `ServiceAccount` and `FederatedCredential` resources.
 - **Stop impersonating first.** A service account can't log in again, so you can't create a token while impersonating one.

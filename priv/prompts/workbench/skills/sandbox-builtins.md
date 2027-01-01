@@ -7,6 +7,8 @@ from pathlib import Path
 read_csv(text=Path("/scratch/export.csv").read_text())
 ```
 
+Combine them with each other and with `tools` in a single script, instead of making one sandbox call to find files, another to read them and a third to use what's in them.
+
 ## Searching
 
 ### `glob(pattern, max_results=1000)`

@@ -1,7 +1,7 @@
 defmodule Console.AI.Workbench.Subagents.Base do
   alias Console.Repo
   alias Console.AI.VectorStore
-  alias Console.AI.Workbench.{Activity, Environment, MCP, Tools}
+  alias Console.AI.Workbench.{Activity, Environment, MCP, Skills.Builtins, Tools}
   alias Console.Deployments.Workbenches
   alias Console.Schema.{AgentRun, WorkbenchJobThought, WorkbenchJob, WorkbenchJobActivity, WorkbenchTool}
   alias Console.AI.Tools.Workbench.{Codemode, Context, Skills, Skill, ListKnowledge, Knowledge, KnowledgeUsed}
@@ -107,6 +107,9 @@ defmodule Console.AI.Workbench.Subagents.Base do
   knowledge usage.
   """
   def skill_knowledge_tools(%WorkbenchJob{} = job, skills) do
+    scripting = Builtins.sandbox_scripting()
+    skills = Map.put_new(skills, scripting.name, scripting)
+
     [
       %Context{job: job},
       %Skills{skills: skills},

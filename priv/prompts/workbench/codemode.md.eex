@@ -1,6 +1,8 @@
 # Python sandbox
 
-Use `python_sandbox` to call the tools below from a small Python program. Only what the program returns or prints reaches you, so filter, join, aggregate and loop over tool results in code rather than making calls one at a time.
+Use `python_sandbox` to call the tools below from a Python program. Only what the program returns or prints reaches you.
+
+**Do as much as you can in each call.** Every call costs a full turn over the whole conversation, so one script with ten tool calls is far cheaper than ten scripts with one. Before writing a script, work out everything the step needs, then do all of it at once: loop over every target, feed results into the next call, branch with `if` on what you find, and return the conclusion instead of the data. Only split work up when you must read a result and use judgment to decide what's next, or to make changes after checking the facts behind them.
 
 ## Calling tools
 
@@ -8,23 +10,37 @@ Every tool is a function on the builtin `tools` object. Calls are synchronous (n
 
 Only names are listed here. Find a tool's parameters and return schema with the builtin `search(query, limit=5)`, which returns a list of `{"name", "description", "parameters", "returns"}`, best match first. Searching a tool's exact name looks it up. Unless you've already seen a tool's schema in this conversation, don't guess at it:
 
-1. Run a script that searches for everything the task might need, and returns what it finds:
+1. Run one script that searches for everything the task might need, and returns what it finds:
 
 ```python
 {q: search(q, limit=3) for q in ["list kubernetes resources", "query metrics"]}
 ```
 
-2. Then write the script that does the work. Schemas you've seen stay valid, so don't search for them again.
+2. Then write one script that does all the work. Schemas you've seen stay valid, so don't search for them again. For example, to find what's failing across every unhealthy cluster:
 
 ```python
-pods = tools.list_k8s_resources(cluster="prod", version="v1", kind="Pod", namespace="default")
-[p["metadata"]["name"] for p in pods["items"] if p["status"]["phase"] != "Running"]
+failing, errors = [], {}
+for cluster in tools.plrl_clusters(max_health_score=80):
+    handle = cluster["handle"]
+    try:
+        pods = tools.list_k8s_resources(cluster=handle, version="v1", kind="Pod")["items"]
+    except ValueError as e:
+        errors[handle] = str(e)
+        continue
+    for pod in pods:
+        status = pod.get("status") or {}
+        if status.get("phase") not in ("Running", "Succeeded"):
+            meta = pod["metadata"]
+            failing.append({"cluster": handle, "namespace": meta["namespace"], "pod": meta["name"], "reason": status.get("reason")})
+{"count": len(failing), "failing": failing[:20], "errors": errors}
 ```
 
-- Any documented field may be `None`, and fields can be missing, so use `.get()` where that matters. A schema with `additionalProperties` documents only the most useful fields; return one item to see the rest.
+The `sandbox-scripting` skill has more patterns, like following a resource to its owner, paging and saving data for later. Read it before a longer investigation.
+
+- Any documented field may be `None`, and fields can be missing, so use `.get()` where that matters. A schema with `additionalProperties` documents only the most useful fields. If you need others, return one item alongside the script's real work rather than in a call of its own.
 - If a search result has a `tool_name`, the tool's own name isn't valid Python. Call it by `name`, but use `tool_name` wherever a tool name is asked for, like in a saved metrics or logs query.
-- A failed call raises `ValueError` with the reason. Catch it when looping, so one failure doesn't lose the rest of the work.
-- Some tools change things, like posting a message or creating a ticket. Each call takes effect immediately and isn't undone if the script fails later, so check your inputs with reads first, and never retry a whole script that already made changes.
+- A failed call raises `ValueError` with the reason. Catch it when looping, so one failure doesn't lose the rest of the work, and return the errors with your results.
+- Some tools change things, like posting a message or creating a ticket. Each call takes effect immediately and isn't undone if the script fails later, so check your inputs with reads first, then make related changes together, and never retry a whole script that already made changes.
 
 <%= if Enum.empty?(@groups) do %>No tools are mounted in this sandbox.
 <% else %>Available tools, by integration:

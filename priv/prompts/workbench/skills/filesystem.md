@@ -44,7 +44,7 @@ hits = grep("checkout-api", path="/workbench/runbooks/**/*.md", case_insensitive
 rows = read_csv("/workbench/_plrl_/uploads/<id>/clusters.csv")["rows"]
 ```
 
-The sandbox's final expression is its result and must be JSON encodable, so return paths and short excerpts rather than whole files. Read large files selectively, for example by using `grep` to find the relevant lines first.
+The sandbox's final expression is its result and must be JSON encodable, so return paths and short excerpts rather than whole files. Read large files selectively, for example by using `grep` to find the relevant lines first, and do that in the same script: find, read, process and write in one call wherever the steps are known in advance.
 
 ## Files from users
 

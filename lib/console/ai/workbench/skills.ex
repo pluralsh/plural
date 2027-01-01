@@ -1,4 +1,6 @@
 defmodule Console.AI.Workbench.Skill do
+  @type t :: %__MODULE__{}
+
   defstruct [:id, :name, :description, :contents, subagents: []]
 
   def subagent?(%__MODULE__{subagents: [_ | _] = subagents}, subagent) do
@@ -12,6 +14,7 @@ defmodule Console.AI.Workbench.Skills.Builtins do
   alias Console.AI.Workbench.Skill
   @canvas File.read!(Console.priv_filename(["prompts", "workbench", "skills", "canvas.md"]))
   @filesystem File.read!(Console.priv_filename(["prompts", "workbench", "skills", "filesystem.md"]))
+  @sandbox_scripting File.read!(Console.priv_filename(["prompts", "workbench", "skills", "sandbox-scripting.md"]))
   @sandbox_builtins File.read!(Console.priv_filename(["prompts", "workbench", "skills", "sandbox-builtins.md"]))
 
   def builtins() do
@@ -23,6 +26,16 @@ defmodule Console.AI.Workbench.Skills.Builtins do
         subagents: [:canvas, :orchestrator]
       }
     ] ++ filesystem()
+  end
+
+  @doc "How to write scripts for the python sandbox, which every agent gets as they all have it"
+  @spec sandbox_scripting() :: Skill.t
+  def sandbox_scripting() do
+    %Skill{
+      name: "sandbox-scripting",
+      description: "how to do a whole investigation step in one python sandbox script, to save turns and tokens: looping over targets, following leads, paging, and saving data for later",
+      contents: @sandbox_scripting
+    }
   end
 
   defp filesystem() do

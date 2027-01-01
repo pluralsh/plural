@@ -2,8 +2,11 @@ import { useTheme } from 'styled-components'
 import { FormEvent, useCallback, useState } from 'react'
 import { Button, Codeline, Modal } from '@pluralsh/design-system'
 
-import { useCreateAccessTokenMutation } from 'generated/graphql'
-import { AccessTokensDocument } from 'generated/graphql-documents'
+import { useSudoMutation } from 'components/sudo/useSudoMutation'
+import {
+  AccessTokensDocument,
+  CreateAccessTokenDocument,
+} from 'generated/graphql-documents'
 import { GqlError } from 'components/utils/Alert'
 import { appendConnection, updateCache } from 'utils/graphql'
 
@@ -24,19 +27,22 @@ export function AccessTokensCreateModal({
     setSelectedScopes([])
   }, [setOpen, setSelectedScopes])
 
-  const [mutation, { data, loading, error }] = useCreateAccessTokenMutation({
-    variables: {
-      ...(selectedScopes.length > 0 && {
-        scopes: [{ apis: selectedScopes, identifier: '*' }],
-      }),
-    },
-    update: (cache, { data }) =>
-      updateCache(cache, {
-        query: AccessTokensDocument,
-        update: (prev) =>
-          appendConnection(prev, data?.createAccessToken, 'accessTokens'),
-      }),
-  })
+  const [mutation, { data, loading, error }] = useSudoMutation(
+    CreateAccessTokenDocument,
+    {
+      variables: {
+        ...(selectedScopes.length > 0 && {
+          scopes: [{ apis: selectedScopes, identifier: '*' }],
+        }),
+      },
+      update: (cache, { data }) =>
+        updateCache(cache, {
+          query: AccessTokensDocument,
+          update: (prev) =>
+            appendConnection(prev, data?.createAccessToken, 'accessTokens'),
+        }),
+    }
+  )
 
   const onSubmit = useCallback(
     (e: FormEvent) => {

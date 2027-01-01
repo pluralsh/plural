@@ -54,23 +54,23 @@ export default function Console() {
                         <BreadcrumbsProvider>
                           <TerminalThemeProvider>
                             <ShareSecretProvider>
-                              <AccessTokenProvider>
-                                <AwaitingReviewProvider>
-                                  <SidebarProvider>
-                                    <TopLevelSidePanelProviders>
-                                      <FeatureFlagProvider>
-                                        <CommandPaletteProvider>
-                                          <SimpleToastProvider>
-                                            <SudoProvider>
+                              <SudoProvider>
+                                <AccessTokenProvider>
+                                  <AwaitingReviewProvider>
+                                    <SidebarProvider>
+                                      <TopLevelSidePanelProviders>
+                                        <FeatureFlagProvider>
+                                          <CommandPaletteProvider>
+                                            <SimpleToastProvider>
                                               <ConsoleContent />
-                                            </SudoProvider>
-                                          </SimpleToastProvider>
-                                        </CommandPaletteProvider>
-                                      </FeatureFlagProvider>
-                                    </TopLevelSidePanelProviders>
-                                  </SidebarProvider>
-                                </AwaitingReviewProvider>
-                              </AccessTokenProvider>
+                                            </SimpleToastProvider>
+                                          </CommandPaletteProvider>
+                                        </FeatureFlagProvider>
+                                      </TopLevelSidePanelProviders>
+                                    </SidebarProvider>
+                                  </AwaitingReviewProvider>
+                                </AccessTokenProvider>
+                              </SudoProvider>
                             </ShareSecretProvider>
                           </TerminalThemeProvider>
                         </BreadcrumbsProvider>

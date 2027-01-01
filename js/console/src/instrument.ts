@@ -67,7 +67,7 @@ export function initializeSentry(enabled: boolean = false) {
   reportPolicyViolations()
 }
 
-// Reports the scripts our report-only content security policy would block (see ConsoleWeb.Plugs.SecureHeaders), once each
+// Reports the scripts our content security policy blocks (see ConsoleWeb.Plugs.SecureHeaders), once each
 function reportPolicyViolations() {
   const reported = new Set<string>()
 

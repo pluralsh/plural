@@ -1,7 +1,8 @@
 defmodule Console.Sudo do
   @moduledoc """
-  Sudo mode: a step up re-authentication guarding sensitive mutations (for now, approving and fetching temporary
-  credentials, see `Console.Deployments.TemporaryCredentials`).
+  Sudo mode: a step up re-authentication guarding sensitive mutations: approving and fetching temporary
+  credentials (see `Console.Deployments.TemporaryCredentials`), and creating access tokens from a login session (see
+  `session_required?/1`).
 
   A user already logged in restarts the OIDC flow with `prompt=login` and `max_age=0`, which forces their identity
   provider to authenticate them again rather than silently reuse its session.  The callback only succeeds if:
@@ -35,6 +36,18 @@ defmodule Console.Sudo do
   @doc "Whether sudo mode is available at all, which needs an OIDC login"
   @spec enabled?() :: boolean
   def enabled?(), do: !!Console.conf(:plural_login) and is_binary(OAuth.configuration(:client_id))
+
+  @doc """
+  Whether a caller with these jwt claims needs sudo mode to create an access token.  A login session does, or a script
+  running in its page could trade it for a token that outlives it.  Machines can't log in again, so access tokens and any
+  other credential don't.
+
+  Not where sudo mode isn't available, or `CONSOLE_DISABLE_ACCESS_TOKEN_SUDO` is set, for an identity provider that can't
+  do it (eg never returns `auth_time`).
+  """
+  @spec session_required?(map | nil) :: boolean
+  def session_required?(claims),
+    do: Console.Guardian.session?(claims) and enabled?() and Console.conf(:access_token_sudo, true)
 
   @doc "The identity provider url forcing `user` to log in again"
   @spec login_url(User.t, binary | nil) :: {:ok, binary} | Console.error

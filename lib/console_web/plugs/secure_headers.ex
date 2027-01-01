@@ -19,14 +19,22 @@ defmodule ConsoleWeb.Plugs.SecureHeaders do
   end
 
   @doc """
-  The content security policy of a page of the console.  Its scripts are only reported on for now rather than blocked, in
-  the browser's console and to sentry if that's enabled.
+  The content security policy of a page of the console.  Violations show in the browser's console, and go to sentry if
+  that's enabled.  With `CONSOLE_CSP_REPORT_ONLY` scripts are only reported on rather than blocked, eg for a proxy that
+  adds its own to the page.
   """
   @spec page(Plug.Conn.t, binary) :: Plug.Conn.t
   def page(conn, html) do
-    conn
-    |> put_resp_header(@csp, "#{frame_ancestors()}; object-src 'none'; base-uri 'self'")
-    |> put_resp_header("#{@csp}-report-only", "script-src #{Enum.join(script_sources(html), " ")}; worker-src 'self' blob:")
+    base = "#{frame_ancestors()}; object-src 'none'; base-uri 'self'"
+    scripts = "script-src #{Enum.join(script_sources(html), " ")}; worker-src 'self' blob:"
+
+    case Console.conf(:csp_report_only, false) do
+      true ->
+        conn
+        |> put_resp_header(@csp, base)
+        |> put_resp_header("#{@csp}-report-only", scripts)
+      _ -> put_resp_header(conn, @csp, "#{base}; #{scripts}")
+    end
   end
 
   defp frame_ancestors(), do: "frame-ancestors #{Console.url("/")}"

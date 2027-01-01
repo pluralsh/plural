@@ -7,7 +7,8 @@ import {
   useCopyText,
 } from '@pluralsh/design-system'
 
-import { useCreateAccessTokenMutation } from 'generated/graphql'
+import { useSudoMutation } from 'components/sudo/useSudoMutation'
+import { CreateAccessTokenDocument } from 'generated/graphql-documents'
 import { useEffect, useState } from 'react'
 import { GqlErrorType } from './Alert'
 
@@ -18,13 +19,14 @@ export function GenerateAccessToken({
 }) {
   const [token, setToken] = useState('')
   const { copied, handleCopy } = useCopyText(token, 3000)
-  const [mutation, { loading }] = useCreateAccessTokenMutation({
-    onError: (e) => setError(e),
-    onCompleted: (data) => {
-      setToken(data.createAccessToken?.token ?? '')
-      setError(undefined)
-    },
-  })
+  const [mutation, { loading, error }] = useSudoMutation(
+    CreateAccessTokenDocument,
+    {
+      onCompleted: (data) => setToken(data.createAccessToken?.token ?? ''),
+    }
+  )
+
+  useEffect(() => setError(error), [error, setError])
 
   useEffect(() => {
     if (token) handleCopy()

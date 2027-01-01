@@ -17,14 +17,24 @@ defmodule ConsoleWeb.Plugs.SecureHeadersTest do
     assert header(conn, "content-security-policy") =~ "frame-ancestors #{Console.url("/")}"
   end
 
-  test "a page blocks plugins and foreign base urls, and reports on scripts" do
+  test "a page blocks plugins, foreign base urls and foreign scripts" do
     conn = SecureHeaders.page(build_conn(), @page)
     hash = Base.encode64(:crypto.hash(:sha256, "const theme = 'dark'\n  setTheme(theme)"))
 
     assert header(conn, "content-security-policy") ==
-             "frame-ancestors #{Console.url("/")}; object-src 'none'; base-uri 'self'"
-    assert header(conn, "content-security-policy-report-only") ==
-             "script-src 'self' 'unsafe-eval' 'sha256-#{hash}'; worker-src 'self' blob:"
+             "frame-ancestors #{Console.url("/")}; object-src 'none'; base-uri 'self'; " <>
+               "script-src 'self' 'unsafe-eval' 'sha256-#{hash}'; worker-src 'self' blob:"
+    refute header(conn, "content-security-policy-report-only")
+  end
+
+  test "scripts can be reported on instead" do
+    Application.put_env(:console, :csp_report_only, true)
+    on_exit(fn -> Application.delete_env(:console, :csp_report_only) end)
+    conn = SecureHeaders.page(build_conn(), @page)
+
+    assert header(conn, "content-security-policy") =~ "object-src 'none'"
+    refute header(conn, "content-security-policy") =~ "script-src"
+    assert header(conn, "content-security-policy-report-only") =~ "script-src 'self'"
   end
 
   test "the page has its policies however it's requested, and other static files are still served" do
@@ -44,7 +54,7 @@ defmodule ConsoleWeb.Plugs.SecureHeadersTest do
 
       assert html_response(conn, 200)
       assert header(conn, "content-security-policy") =~ "object-src 'none'"
-      assert header(conn, "content-security-policy-report-only") =~ "script-src 'self'"
+      assert header(conn, "content-security-policy") =~ "script-src 'self'"
     end
 
     conn = get(build_conn(), "/secure-headers-test.txt")
@@ -56,7 +66,7 @@ defmodule ConsoleWeb.Plugs.SecureHeadersTest do
     Application.put_env(:console, :qove_key, "key")
     on_exit(fn -> Application.put_env(:console, :qove_key, nil) end)
 
-    assert SecureHeaders.page(build_conn(), @page) |> header("content-security-policy-report-only") =~ "https://cdn.qove.ai"
+    assert SecureHeaders.page(build_conn(), @page) |> header("content-security-policy") =~ "https://cdn.qove.ai"
   end
 
   defp header(conn, name), do: get_resp_header(conn, name) |> List.first()

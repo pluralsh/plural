@@ -13,6 +13,9 @@ export const SUDO_OPERATIONS: ReadonlySet<string> = new Set([
   'ApproveTemporaryCredentialRequest',
   'DenyTemporaryCredentialRequest',
   'FetchTemporaryCredential',
+  // from a login session, see Console.Sudo.session_required?/1
+  'CreateAccessToken',
+  'ServiceAccountAccessToken',
 ])
 
 // treat the token as expired a little early so a request doesn't race its expiry

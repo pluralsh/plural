@@ -313,6 +313,34 @@ defmodule ConsoleWeb.Plugs.WorkbenchMCPTest do
       assert opts[:body] =~ "postgres"
     end
 
+    test "it lists and calls an attached exa's tools" do
+      user = admin()
+      bench = insert(:workbench)
+      exa = insert(:workbench_tool, tool: :exa, name: "web", categories: [:search])
+      insert(:workbench_tool_association, workbench: bench, tool: exa)
+      schema = %{"type" => "object", "properties" => %{"query" => %{"type" => "string"}}, "required" => ["query"]}
+
+      stub(Console.AI.Workbench.MCP, :list_tools, fn _ ->
+        {:ok, [%Console.AI.MCP.Tool{name: "web_search_exa", description: "searches", input_schema: schema}]}
+      end)
+      expect(Console.AI.Workbench.MCP, :invoke, fn _, "web_search_exa", %{"query" => "elixir"} -> {:ok, "found"} end)
+
+      {user, bench, session} = handshake(user, bench, "?categories=search")
+      %{"result" => %{"tools" => [tool]}} = call(user, bench, session, "tools/list", %{}, "?categories=search")
+
+      assert tool["name"] == "exa_web_web_search_exa"
+      assert tool["inputSchema"] == schema
+      assert tool["annotations"]["readOnlyHint"]
+
+      %{"result" => result} = call(user, bench, session, "tools/call", %{
+        "name" => tool["name"],
+        "arguments" => %{"query" => "elixir"}
+      }, "?categories=search")
+
+      refute result["isError"]
+      assert hd(result["content"])["text"] == "found"
+    end
+
     test "a tool's upstream error comes back as its message, not a crash" do
       user = admin()
       bench = insert(:workbench)

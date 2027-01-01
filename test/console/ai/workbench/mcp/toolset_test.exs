@@ -1,7 +1,11 @@
 defmodule Console.AI.Workbench.MCP.ToolsetTest do
   use Console.DataCase, async: true
+  use Mimic
   alias Console.AI.Tool
+  alias Console.AI.MCP.Tool, as: MCPToolSpec
+  alias Console.AI.Workbench.MCP
   alias Console.AI.Workbench.MCP.Toolset
+  alias Console.AI.Workbench.MCP.Toolset.Classify
   alias Console.AI.Tools.Workbench.Http
   alias Console.AI.Tools.Workbench.Infrastructure.Manifests
   alias Console.AI.Tools.Workbench.Integration.Docker.SearchTags
@@ -120,6 +124,83 @@ defmodule Console.AI.Workbench.MCP.ToolsetTest do
       refute "plrl_service" in names
       assert "plrl_stack" in names
     end
+
+    test "exposes exa's allowlisted tools as read-only, and no other MCP server's" do
+      {user, bench, exa} = exa_bench()
+      server = insert(:mcp_server, name: "example", url: "http://localhost:3001/mcp")
+      for attrs <- [[tool: :mcp, mcp_server: server], [tool: :linear], [tool: :atlassian]],
+        do: insert(:workbench_tool_association, workbench: bench, tool: insert(:workbench_tool, attrs))
+
+      # listed once, and then served from the cache
+      expect(MCP, :list_tools, fn %{id: id} ->
+        assert id == exa.id
+        {:ok, [spec("web_search_exa"), spec("web_fetch_exa"), spec("create_agent_exa")]}
+      end)
+
+      for opts <- [[], [], [readonly: false]] do
+        tools = Toolset.tools(bench, user, opts) |> Toolset.filter({:categories, [:search]})
+        assert Enum.map(tools, &Toolset.mcp_name/1) == ["exa_web_web_search_exa", "exa_web_web_fetch_exa"]
+        assert Enum.all?(tools, &Classify.readonly?/1)
+      end
+
+      expect(MCP, :invoke, fn %{id: id}, "web_search_exa", %{"query" => "elixir"} ->
+        assert id == exa.id
+        {:ok, "results"}
+      end)
+
+      [search | _] = Toolset.tools(bench, user) |> Toolset.filter({:categories, [:search]})
+      assert Tool.json_schema(search) == spec("web_search_exa").input_schema
+      {:ok, parsed} = Tool.validate(search, %{"query" => "elixir"})
+      assert {:ok, "results"} = Tool.implement(search, parsed)
+    end
+
+    test "keeps the workbench's other tools when exa can't be listed, without asking again straight away" do
+      failures = [err: fn -> {:error, "unreachable"} end, raise: fn -> raise "boom" end, exit: fn -> exit(:noproc) end]
+      for {name, failure} <- failures do
+        {user, bench, _} = exa_bench("#{name}")
+        expect(MCP, :list_tools, fn _ -> failure.() end)
+
+        for _ <- 1..2 do
+          names = Toolset.tools(bench, user) |> Enum.map(&Toolset.mcp_name/1)
+          assert "plrl_stack" in names
+          refute Enum.any?(names, &String.starts_with?(&1, "exa_"))
+        end
+      end
+    end
+
+    test "doesn't wait on an exa that never answers" do
+      {user, bench, _} = exa_bench()
+      expect(MCP, :list_tools, fn _ -> Process.sleep(:infinity) end)
+
+      for _ <- 1..2 do
+        names = Toolset.tools(bench, user) |> Enum.map(&Toolset.mcp_name/1)
+        assert "plrl_stack" in names
+        refute Enum.any?(names, &String.starts_with?(&1, "exa_"))
+      end
+    end
+  end
+
+  defp exa_bench(name \\ "web") do
+    cached()
+    bench = insert(:workbench, configuration: %{infrastructure: %{stacks: true}})
+    exa = insert(:workbench_tool, tool: :exa, name: name, categories: [:search])
+    insert(:workbench_tool_association, workbench: bench, tool: exa)
+    {insert(:user), bench, exa}
+  end
+
+  # the test environment's cache never stores anything
+  defp cached() do
+    {:ok, store} = Agent.start_link(fn -> %{} end)
+    stub(Console.TestCache, :get, fn key -> Agent.get(store, & &1[key]) end)
+    stub(Console.TestCache, :put, fn key, val, _ -> Agent.update(store, &Map.put(&1, key, val)) end)
+  end
+
+  defp spec(name) do
+    %MCPToolSpec{
+      name: name,
+      description: "the #{name} tool",
+      input_schema: %{"type" => "object", "properties" => %{"query" => %{"type" => "string"}}}
+    }
   end
 
   defp http(name) do

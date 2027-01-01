@@ -25,7 +25,7 @@ To let agents open pull requests through the API instead (one whose agent lacks 
 
 ## The Plural MCP server
 
-The `plural-workbench` MCP server gives agents the tools of the workbench the instance belongs to. Configure them on the workbench, not the runner: Plural-native capabilities (services, stacks, Kubernetes, pod logs and so on) and your integrations (observability, ticketing, chat). See [Setting up a workbench](/plural-features/workbenches/configuration) and [Workbench tools](/plural-features/workbenches/integrations/tools).
+The `plural-workbench` MCP server gives agents the tools of the workbench the instance belongs to. Configure them on the workbench, not the runner: Plural-native capabilities (services, stacks, Kubernetes, pod logs and so on) and your integrations (observability, ticketing, chat, web search with [Exa](/plural-features/workbenches/integrations/tools/exa)). Integrations backed by another MCP server (custom MCP servers, Linear and Atlassian) aren't passed on, because their tools can make changes. See [Setting up a workbench](/plural-features/workbenches/configuration) and [Workbench tools](/plural-features/workbenches/integrations/tools).
 
 Agents call these tools as the instance's owner, so they see what the owner may see in Plural, and the workbench's [policies](/plural-features/policy-management/workbench-policies) apply to every call, the same as in a workbench job.
 

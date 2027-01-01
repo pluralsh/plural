@@ -58,7 +58,7 @@ defmodule Console.AI.Workbench.MCP do
           tool when is_map(tool) -> List.wrap(Tool.new(tool))
           _ -> []
         end)}
-      err -> {:error, "failed to list tools: #{inspect(err)}"}
+      err -> {:error, "failed to list tools: #{describe(err)}"}
     end
   end
 
@@ -67,9 +67,12 @@ defmodule Console.AI.Workbench.MCP do
     |> case do
       {:ok, %Anubis.MCP.Response{result: %{"content" => content}}} ->
         {:ok, concat_content(content)}
-      {:error, error} -> {:error, "MCP Server tool #{name} for #{t.name} has error: #{inspect(error)}"}
+      {:error, error} -> {:error, "MCP Server tool #{name} for #{t.name} has error: #{describe(error)}"}
     end
   end
+
+  # a rejected request's error carries the server's url, and some servers (Exa) take their api key in its query
+  defp describe(error), do: inspect(error) |> String.replace(~r/(apiKey=)[^&"\s]+/i, "\\1[redacted]")
 
   # a client can expire between the lookup and the call.  only :noproc is retried, since the
   # request provably never reached the server, so a tool call is never sent twice

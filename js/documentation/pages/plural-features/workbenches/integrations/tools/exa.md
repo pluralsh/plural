@@ -40,6 +40,8 @@ The Exa tool is read-only. The agent can call these operations:
 
 Their arguments and result formats are defined by Exa's MCP server, and the agent sees the descriptions and input schemas Exa publishes. Plural enables only these two tools, so other Exa MCP tools, such as advanced search or Exa Agent, are not available. Results are returned to the agent as text.
 
+Coding agents and [devboxes](/plural-features/workbenches/devboxes/integrations#the-plural-mcp-server) on the workbench get the same two operations, through the workbench's MCP endpoint. Plural Console makes the request to Exa, so the agent never receives the API key, and a devbox needs no egress rule for Exa.
+
 ## Create the Exa tool
 
 1. In Plural Console, open **Workbenches → Integrations**.
@@ -111,6 +113,7 @@ Search queries leave your environment and are sent to Exa. Avoid prompts that wo
 
 * Confirm that Plural Console can reach `https://mcp.exa.ai`, including through any egress proxy or firewall. If the connection fails when a job starts, the job runs without the Exa operations rather than failing.
 * Confirm that the Exa tool is attached to the workbench.
+* In a devbox, start a new agent session. A session's tools are set when it starts, so one that began before the tool was attached, or while Exa was unreachable, doesn't have them.
 
 ### The Exa tool is unavailable
 

@@ -6,9 +6,9 @@ defmodule Console.AI.Workbench.MCP.Toolset do
   `Console.AI.Workbench.Tools` covers everything derived from a `WorkbenchTool`, and the rest
   are builtins gated on the workbench's configuration and scoped to the acting user.
 
-  Deliberately omits subagent machinery (results, skills, scratchpads, codemode, history), MCP-proxied tools,
-  whose clients are started by the agent loop, and anything whose authorization scope derives from
-  a job's flow.  Function tools and kubernetes actions are only safe behind an approval, so they're left out unless
+  Deliberately omits subagent machinery (results, skills, scratchpads, codemode, history), MCP-proxied tools
+  other than the read-only ones in `Console.AI.Workbench.MCP.Toolset.Proxied`, and anything whose authorization
+  scope derives from a job's flow.  Function tools and kubernetes actions are only safe behind an approval, so they're left out unless
   asked for with `:edits`, and then come from `Console.AI.Workbench.MCP.Edits`, which gates every call on one.
   """
   import Console.AI.Workbench.Subagents.Base, only: [if_vector_store_enabled: 1]
@@ -16,7 +16,7 @@ defmodule Console.AI.Workbench.MCP.Toolset do
   alias Console.AI.Tool
   alias Console.AI.Workbench.Tools
   alias Console.AI.Workbench.MCP.Edits
-  alias Console.AI.Workbench.MCP.Toolset.Classify
+  alias Console.AI.Workbench.MCP.Toolset.{Classify, Proxied}
   alias Console.AI.Tools.Agent.{ServiceComponent, Stack}
   alias Console.AI.Tools.Workbench.DescribeComponent
   alias Console.AI.Tools.Workbench.Infrastructure.{
@@ -56,6 +56,8 @@ defmodule Console.AI.Workbench.MCP.Toolset do
 
     * `:readonly` - drop mutating tools, defaults to `true`
     * `:edits` - add the approval-gated edit tools from `Console.AI.Workbench.MCP.Edits`, defaults to `false`
+    * `:names_only` - MCP-proxied tools carry just their names, without asking their servers for descriptions and
+      schemas, defaults to `false`
   """
   @spec tools(Workbench.t, User.t, keyword) :: [term]
   def tools(%Workbench{} = bench, %User{} = user, opts \\ []) do
@@ -65,6 +67,7 @@ defmodule Console.AI.Workbench.MCP.Toolset do
     Tools.integration_tools(tools)
     |> Enum.concat(Tools.obs_tools(tools))
     |> Enum.concat(Tools.cloud_tools(tools))
+    |> Enum.concat(proxied(tools, Keyword.get(opts, :names_only, false)))
     |> Enum.concat(builtins(bench, user))
     |> Enum.uniq_by(&Tool.name/1)
     |> readonly(Keyword.get(opts, :readonly, true))
@@ -110,7 +113,7 @@ defmodule Console.AI.Workbench.MCP.Toolset do
   """
   @spec integrations(Workbench.t, User.t) :: [{binary, WorkbenchTool.t}]
   def integrations(%Workbench{} = bench, %User{} = user) do
-    tools(bench, user, readonly: false)
+    tools(bench, user, readonly: false, names_only: true)
     |> filter(:all)
     |> Enum.flat_map(fn
       %{tool: %WorkbenchTool{} = wt} = tool -> [{mcp_name(tool), wt}]
@@ -136,6 +139,9 @@ defmodule Console.AI.Workbench.MCP.Toolset do
   defp collision(existing, tool, name) do
     "MCP tool name collision: #{Tool.name(existing)} and #{Tool.name(tool)} both map to #{name}"
   end
+
+  defp proxied(tools, true), do: Proxied.names(tools)
+  defp proxied(tools, _), do: Proxied.tools(tools)
 
   # config-gated tools that aren't derived from a WorkbenchTool, each scoped to the acting user's own read access.
   # ServiceInspect narrows to a job's flow when there is one; with no job here it checks the user's read access

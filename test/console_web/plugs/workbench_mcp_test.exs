@@ -836,6 +836,28 @@ defmodule ConsoleWeb.Plugs.WorkbenchMCPTest do
       assert text =~ "done"
     end
 
+    test "a mutating MCP tool call isn't sent until it's approved" do
+      inst = insert(:devbox_instance, user: admin(), workbench: build(:workbench))
+      thread = insert(:devbox_instance_session, instance: inst, user: inst.user)
+      linear = insert(:workbench_tool, tool: :linear, name: "eng", categories: [:ticketing])
+      insert(:workbench_tool_association, workbench: inst.workbench, tool: linear)
+      stub(Console.AI.Workbench.MCP, :list_tools, fn _ -> {:ok, [%Console.AI.MCP.Tool{name: "save_issue", input_schema: %{}}]} end)
+      reject(&Console.AI.Workbench.MCP.invoke/3)
+      {:ok, token, _} = Console.Devboxes.Credentials.console_token(inst)
+
+      session = devbox_handshake(token, inst.workbench_id, thread.id)
+      %{"result" => result} = devbox_call(token, inst.workbench_id, session, thread.id, "tools/call", %{
+        "name" => "linear_eng_save_issue",
+        "arguments" => %{"title" => "broken"}
+      })
+
+      assert hd(result["content"])["text"] =~ "waiting for the user's approval"
+      [approval] = Console.Repo.all(Console.Schema.WorkbenchMcpApproval)
+      assert approval.status == :pending
+      assert approval.arguments == %{"title" => "broken"}
+      assert approval.workbench_tool_id == linear.id
+    end
+
     test "a client's reply to the elicitation decides the approval" do
       user = admin()
       bench = insert(:workbench)

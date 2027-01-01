@@ -103,7 +103,9 @@ defmodule Console.AI.Workbench.MCP.Clients do
 
   defp client_name({_, id}), do: "Plural-#{id}"
 
-  defp fingerprint(%WorkbenchTool{tool: :mcp, mcp_server: %McpServer{} = s}),
+  @doc "Identifies the configuration a tool's client is started with, so a change to it can be noticed."
+  @spec fingerprint(WorkbenchTool.t) :: integer
+  def fingerprint(%WorkbenchTool{tool: :mcp, mcp_server: %McpServer{} = s}),
     do: :erlang.phash2({s.url, s.protocol, s.authentication})
-  defp fingerprint(%WorkbenchTool{tool: tool, configuration: conf}), do: :erlang.phash2({tool, conf})
+  def fingerprint(%WorkbenchTool{tool: tool, configuration: conf}), do: :erlang.phash2({tool, conf})
 end

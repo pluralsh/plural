@@ -1,7 +1,7 @@
 defmodule Console.AI.Workbench.MCP.Edits do
   @moduledoc """
-  The workbench MCP server's edit tools: kubernetes updates, deletes, node drains and pod execs, and the workbench's
-  function tools.  In the agent loop each of these parks a `WorkbenchJobActivity` for approval; an MCP session has no
+  The workbench MCP server's edit tools: kubernetes updates, deletes, node drains and pod execs, the workbench's
+  function tools, and the tools its MCP servers don't mark read-only.  In the agent loop each of these parks a `WorkbenchJobActivity` for approval; an MCP session has no
   job, so every call here is gated on a console-owned `Console.AI.Workbench.MCP.Approvals` record instead, raised as
   an interaction on the caller's devbox thread or as an MCP elicitation, and run by console once it's approved.
 
@@ -13,6 +13,8 @@ defmodule Console.AI.Workbench.MCP.Edits do
   alias Console.AI.Workbench.Tools
   alias Console.Repo
   alias Console.AI.Workbench.MCP.{Approvals, Toolset}
+  alias Console.AI.Workbench.MCP.Toolset.Proxied
+  alias Console.AI.Tools.Workbench.MCP, as: MCPTool
   alias Console.AI.Tools.Workbench.{FunctionCall, KubeDrain, KubeRequest, KubeShell}
   alias Console.AI.Tools.Workbench.Infrastructure.{KubeDelete, KubeExec, KubeUpdate}
   alias Console.AI.Tools.Workbench.Infrastructure.KubeDrain, as: KubeDrainTool
@@ -45,14 +47,14 @@ defmodule Console.AI.Workbench.MCP.Edits do
 
   @doc """
   The edit tools `user` may call on `bench`: none unless they can write the workbench, then the kubernetes actions
-  its default modes enable, and its function tools.
+  its default modes enable, its function tools, and its MCP servers' mutating tools.
   """
   @spec tools(Workbench.t, User.t) :: [struct]
   def tools(%Workbench{} = bench, %User{} = user) do
     case Policies.allow(bench, user, :write) do
       {:ok, _} ->
-        %{tools: tools} = bench = Repo.preload(bench, [tools: [:cloud_connection]])
-        kube_tools(bench, user) ++ Tools.function_tools(tools || [])
+        %{tools: tools} = bench = Repo.preload(bench, [tools: [:cloud_connection, :mcp_server]])
+        kube_tools(bench, user) ++ Tools.function_tools(tools || []) ++ proxied(tools || [])
       _ -> []
     end
   end
@@ -61,6 +63,7 @@ defmodule Console.AI.Workbench.MCP.Edits do
   @spec edit?(term) :: boolean
   def edit?(%mod{}) when mod in @kube, do: true
   def edit?(%FunctionCall{}), do: true
+  def edit?(%MCPTool{} = tool), do: not Proxied.readonly?(tool)
   def edit?(_), do: false
 
   @doc "The modules of the kubernetes edit tools."
@@ -145,11 +148,14 @@ defmodule Console.AI.Workbench.MCP.Edits do
     }
   end
 
-  # a function call is approved for the function it named, not whatever has that name when it runs
+  # a call is approved for the function or integration it named, not whatever has that name when it runs
   defp workbench_tool_id(%FunctionCall{tool: %{id: id}}), do: id
+  defp workbench_tool_id(%MCPTool{tool: %{id: id}}), do: id
   defp workbench_tool_id(_), do: nil
 
-  # implementing a tool only resolves it into a request, which is what the user approves; it runs nothing
+  # implementing a tool only resolves it into a request, which is what the user approves; it runs nothing.  an mcp
+  # tool has no such step, implementing it is the call itself
+  defp resolve(%MCPTool{}), do: {:ok, :approvable}
   defp resolve(tool) do
     case Tool.implement(tool, tool) do
       {:ok, %KubeRequest{}} -> {:ok, :approvable}
@@ -168,7 +174,14 @@ defmodule Console.AI.Workbench.MCP.Edits do
     * `:on_output` - `fun(chunk, seq)` called with a pod exec's output as it arrives
   """
   @spec perform(struct, User.t, keyword) :: {:ok, binary} | {:error, binary}
-  def perform(tool, %User{} = user, opts \\ []) do
+  def perform(tool, user, opts \\ [])
+  def perform(%MCPTool{} = tool, %User{}, _) do
+    case Tool.implement(tool, tool) do
+      {:ok, output} -> {:ok, stringify(output)}
+      {:error, err} -> {:error, stringify(err)}
+    end
+  end
+  def perform(tool, %User{} = user, opts) do
     case Tool.implement(tool, tool) do
       {:ok, %KubeRequest{} = req} -> kube_request(req, user)
       {:ok, %KubeDrain{} = drain} -> kube_drain(drain, user)
@@ -215,6 +228,8 @@ defmodule Console.AI.Workbench.MCP.Edits do
     end
   end
 
+  defp proxied(tools), do: Proxied.tools(tools) |> Enum.filter(&edit?/1)
+
   defp kube_tools(%Workbench{modes: %{kubernetes: %{} = k8s} = modes}, %User{} = user) do
     # a stand-in job carrying the workbench's default modes, so the tools' namespace restrictions apply as they do
     # for a job started from it
@@ -242,6 +257,9 @@ defmodule Console.AI.Workbench.MCP.Edits do
     do: lines(["cordon and drain node #{t.node} on cluster #{t.cluster}", reason(t)])
   defp summary(%FunctionCall{tool: wt, input: input} = t),
     do: lines(["call function #{wt.name} with input:", "```json\n#{Jason.encode!(input, pretty: true)}\n```", reason(t)])
+
+  defp summary(%MCPTool{tool: wt, mcp_tool: %{name: name}, input: input}),
+    do: lines(["call #{name} on #{wt.name} (#{wt.tool}) with input:", "```json\n#{Jason.encode!(input, pretty: true)}\n```"])
 
   defp ns(ns) when is_binary(ns) and byte_size(ns) > 0, do: "#{ns}/"
   defp ns(_), do: ""

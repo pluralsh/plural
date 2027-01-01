@@ -125,16 +125,62 @@ defmodule Console.AI.Workbench.MCP.ToolsetTest do
       assert "plrl_stack" in names
     end
 
-    test "exposes exa's allowlisted tools as read-only, and no other MCP server's" do
+    test "exposes the tools MCP servers mark read-only, and the rest only as edits for writers" do
+      cached()
+      bench = insert(:workbench)
+      for {type, attrs} <- [mcp: [mcp_server: insert(:mcp_server, name: "s")], linear: [], atlassian: []] do
+        tool = insert(:workbench_tool, [tool: type, name: "t"  <> to_string(type)] ++ attrs)
+        insert(:workbench_tool_association, workbench: bench, tool: tool)
+      end
+
+      expect(MCP, :list_tools, 3, fn _ ->
+        {:ok, [spec("get", %{"readOnlyHint" => true}), spec("save", %{"readOnlyHint" => false}), spec("unmarked")]}
+      end)
+      stub(MCP, :warm, fn _ -> :ok end)
+
+      reads = ~w(mcp_tmcp_get linear_tlinear_get atlassian_tatlassian_get)
+      edits = for t <- ~w(mcp_tmcp linear_tlinear atlassian_tatlassian), n <- ~w(save unmarked), do: "#{t}_#{n}"
+      names = fn user, opts ->
+        for %Console.AI.Tools.Workbench.MCP{} = tool <- Toolset.tools(bench, user, opts), do: Toolset.mcp_name(tool)
+      end
+
+      writer = insert(:user, roles: %{admin: true})
+      assert names.(writer, []) == reads
+      assert Enum.sort(names.(writer, edits: true)) == Enum.sort(reads ++ edits)
+      assert names.(insert(:user), edits: true) == reads
+    end
+
+    test "every tool of a server set to confirm needs an approval, whatever it says" do
+      cached()
+      bench = insert(:workbench)
+      tool = insert(:workbench_tool, tool: :mcp, name: "ask", mcp_server: insert(:mcp_server, confirm: true))
+      insert(:workbench_tool_association, workbench: bench, tool: tool)
+      expect(MCP, :list_tools, fn _ -> {:ok, [spec("get", %{"readOnlyHint" => true})]} end)
+      stub(MCP, :warm, fn _ -> :ok end)
+      admin = insert(:user, roles: %{admin: true})
+
+      refute "mcp_ask_get" in Enum.map(Toolset.tools(bench, admin), &Toolset.mcp_name/1)
+      found = Toolset.tools(bench, admin, edits: true) |> Enum.find(&Toolset.mcp_name(&1) == "mcp_ask_get")
+      assert Console.AI.Workbench.MCP.Edits.edit?(found)
+    end
+
+    test "a server's names that sanitize alike don't break the toolset" do
+      cached()
+      bench = insert(:workbench)
+      insert(:workbench_tool_association, workbench: bench, tool: insert(:workbench_tool, tool: :linear, name: "l"))
+      hint = %{"readOnlyHint" => true}
+      expect(MCP, :list_tools, fn _ -> {:ok, [spec("get.issue", hint), spec("get_issue", hint)]} end)
+
+      assert {:ok, %{"linear_l_get_issue" => _}} = Toolset.tools(bench, insert(:user)) |> Toolset.mcp_index()
+    end
+
+    test "exa's tools are read-only whether or not it marks them" do
       {user, bench, exa} = exa_bench()
-      server = insert(:mcp_server, name: "example", url: "http://localhost:3001/mcp")
-      for attrs <- [[tool: :mcp, mcp_server: server], [tool: :linear], [tool: :atlassian]],
-        do: insert(:workbench_tool_association, workbench: bench, tool: insert(:workbench_tool, attrs))
 
       # listed once, and then served from the cache
       expect(MCP, :list_tools, fn %{id: id} ->
         assert id == exa.id
-        {:ok, [spec("web_search_exa"), spec("web_fetch_exa"), spec("create_agent_exa")]}
+        {:ok, [spec("web_search_exa"), spec("web_fetch_exa")]}
       end)
 
       # a cached listing doesn't touch the client, so it's warmed for the calls to come
@@ -198,9 +244,10 @@ defmodule Console.AI.Workbench.MCP.ToolsetTest do
     stub(Console.TestCache, :put, fn key, val, _ -> Agent.update(store, &Map.put(&1, key, val)) end)
   end
 
-  defp spec(name) do
+  defp spec(name, annotations \\ %{}) do
     %MCPToolSpec{
       name: name,
+      annotations: annotations,
       description: "the #{name} tool",
       input_schema: %{"type" => "object", "properties" => %{"query" => %{"type" => "string"}}}
     }

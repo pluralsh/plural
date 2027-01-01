@@ -140,6 +140,11 @@ defmodule Console.GraphQl.Deployments.DevboxQueriesTest do
       exa = insert(:workbench_tool, tool: :exa, name: "web", categories: [:search])
       insert(:workbench_tool_association, workbench: bench, tool: slack)
       insert(:workbench_tool_association, workbench: bench, tool: exa)
+      specs = for name <- ~w(web_search_exa web_fetch_exa), do: %Console.AI.MCP.Tool{name: name}
+      stub(Console.TestCache, :get, fn
+        {:workbench_proxied_tools, _, _} -> {:ok, specs}
+        _ -> nil
+      end)
       reject(&Console.AI.Workbench.MCP.list_tools/1)
       inst = insert(:devbox_instance, workbench: bench)
 

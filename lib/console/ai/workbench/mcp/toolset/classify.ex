@@ -168,12 +168,12 @@ defmodule Console.AI.Workbench.MCP.Toolset.Classify do
 
   @doc """
   Whether a tool only reads.  The generic http tool is judged by its configured method,
-  an MCP-proxied one by whether it's on `Proxied`'s allowlist, everything else by module.
+  an MCP-proxied one by what its server says (see `Proxied`), everything else by module.
   """
   @spec readonly?(term) :: boolean
   def readonly?(%Http{tool: %WorkbenchTool{configuration: %{http: %{method: :get}}}}), do: true
   def readonly?(%Http{}), do: false
-  def readonly?(%MCPTool{} = tool), do: Proxied.exported?(tool)
+  def readonly?(%MCPTool{} = tool), do: Proxied.readonly?(tool)
   def readonly?(%mod{}), do: MapSet.member?(@readonly, mod)
   def readonly?(mod) when is_atom(mod), do: MapSet.member?(@readonly, mod)
   def readonly?(_), do: false

@@ -37,6 +37,8 @@ Each server tool appears to the agent as `linear_<tool name>_<server tool>`, whe
 
 Plural connects to Linear's read-write endpoint and does not limit which of its tools the agent can call. The API key's permissions and team restrictions decide what the agent can actually read and change. To block specific tools, deny them by name with a [workbench policy](/plural-features/policy-management/workbench-policies).
 
+Coding agents and [devboxes](/plural-features/workbenches/devboxes/integrations#the-plural-mcp-server) on the workbench get the same tools. Those the server marks read-only run directly, and any other needs a user's approval on every call.
+
 ## Create the Linear tool
 
 1. In Plural Console, open **Workbenches → Integrations**.

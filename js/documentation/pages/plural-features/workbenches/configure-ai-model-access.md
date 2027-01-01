@@ -1,6 +1,6 @@
 ---
-title: Set Up and Configure Plural AI
-description: Configure Plural AI and mix models to optimize cost and performance
+title: Configure AI model access
+description: Connect Plural to your LLM providers and mix models to optimize cost and performance
 ---
 
 The current state of generative AI is a sprawl of vendors offering products with different specialties and price points, and an optimal AI setup commonly uses models from multiple vendors or multiple models from the same vendor.  Plural provides several knobs designed to make that degree of customization seamless and compatible with a GitOps workflow.

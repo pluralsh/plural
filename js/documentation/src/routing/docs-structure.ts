@@ -164,7 +164,19 @@ export const docsStructure: DocSection[] = [
             ],
           },
           { path: 'configuration', title: 'Setting up a workbench' },
-          { path: 'coding-agent', title: 'Coding agent' },
+          {
+            path: 'configure-ai-model-access',
+            title: 'Configure AI model access',
+          },
+          {
+            path: 'coding-agent',
+            title: 'Background Coding Agent',
+            sections: [
+              { path: 'agent-runtime', title: 'Configure an agent runtime' },
+              { path: 'repository-prebake', title: 'Prebaked repositories' },
+              { path: 'remote-browser', title: 'Remote browser setup' },
+            ],
+          },
           {
             path: 'integrations',
             title: 'Integrations',
@@ -321,10 +333,18 @@ export const docsStructure: DocSection[] = [
           },
           { path: 'global-service', title: 'Global services' },
           {
+            path: 'secret-configuration',
+            title: 'Secret configuration',
+          },
+          {
             path: 'observer',
             title: 'Plural Observers in Continuous Deployment',
           },
           { path: 'pipelines', title: 'Pipelines' },
+          {
+            path: 'sentinels',
+            title: 'At-Scale Infrastructure Testing with Sentinels',
+          },
           {
             path: 'github-actions-ci',
             title: 'Integration with Github Actions/CI',
@@ -366,14 +386,6 @@ export const docsStructure: DocSection[] = [
         ],
       },
       {
-        path: 'service-catalog',
-        title: 'Service catalog',
-        sections: [
-          { path: 'creation', title: 'Creating your own catalog' },
-          { path: 'contribution-program', title: 'Contribution program' },
-        ],
-      },
-      {
         path: 'policy-management',
         title: 'Policy management',
         sections: [
@@ -386,48 +398,55 @@ export const docsStructure: DocSection[] = [
           { path: 'common-use-cases', title: 'Common use cases' },
         ],
       },
-      { path: 'kubernetes-dashboard', title: 'Kubernetes dashboard' },
       {
-        path: 'plural-ai',
-        title: 'Plural AI',
+        path: 'self-service',
+        title: 'Self service',
         sections: [
           {
-            path: 'ai-agent',
-            title: 'AI Background Agent',
+            path: 'service-catalog',
+            title: 'Service catalog',
             sections: [
-              {
-                path: 'configure-agent',
-                title: 'Agent configuration and usage',
-              },
-              {
-                path: 'repository-prebake',
-                title: 'Prebaked repositories',
-              },
-              {
-                path: 'remote-browser',
-                title: 'Remote browser setup',
-              },
+              { path: 'creation', title: 'Creating your own catalog' },
+              { path: 'contribution-program', title: 'Contribution program' },
             ],
           },
           {
-            path: 'sentinels',
-            title: 'At-Scale Infrastructure Testing with Sentinels',
-          },
-          {
-            path: 'multi-model-configuration',
-            title: 'Set Up and Configure Plural AI',
+            path: 'pr-automation',
+            title: 'Pull request automation',
+            sections: [
+              { path: 'crds', title: 'PR automation custom resources' },
+              {
+                path: 'governance',
+                title: 'PR Governance Controller',
+                sections: [
+                  { path: 'servicenow', title: 'ServiceNow Governance' },
+                  { path: 'webhook', title: 'Custom Webhook Governance' },
+                ],
+              },
+              {
+                path: 'ai-based-pr-automations',
+                title: 'Prompt-to-PR Automations',
+              },
+              {
+                path: 'description-patterns',
+                title: 'PR Description Patterns',
+              },
+              { path: 'testing', title: 'PR automation testing' },
+              { path: 'lua', title: 'Lua-based Pre-Processing' },
+              { path: 'pipelines', title: 'PR automation pipelines' },
+              { path: 'filters', title: 'Liquid Filters in PR Automation' },
+            ],
           },
         ],
       },
+      { path: 'kubernetes-dashboard', title: 'Kubernetes dashboard' },
       {
         path: 'flows',
         title: 'Plural Flows',
         sections: [
           { path: 'create-a-flow', title: 'Create a flow' },
-          { path: 'flow-ai', title: 'Plural AI and Flows' },
+          { path: 'workbenches', title: 'Link workbenches to flows' },
           { path: 'preview-environments', title: 'Preview Environments' },
-          { path: 'mcp', title: 'Flow MCP Server Integration' },
-          { path: 'mcp-auth', title: 'Flow MCP Server Authentication' },
           {
             path: 'scm-webhooks-and-pr-linking',
             title: 'SCM webhooks and PR linking',
@@ -449,30 +468,6 @@ export const docsStructure: DocSection[] = [
               { path: 'grafana', title: 'Grafana' },
             ],
           },
-        ],
-      },
-      {
-        path: 'pr-automation',
-        title: 'Pull request automation',
-        sections: [
-          { path: 'crds', title: 'PR automation custom resources' },
-          {
-            path: 'governance',
-            title: 'PR Governance Controller',
-            sections: [
-              { path: 'servicenow', title: 'ServiceNow Governance' },
-              { path: 'webhook', title: 'Custom Webhook Governance' },
-            ],
-          },
-          {
-            path: 'ai-based-pr-automations',
-            title: 'Prompt-to-PR Automations',
-          },
-          { path: 'description-patterns', title: 'PR Description Patterns' },
-          { path: 'testing', title: 'PR automation testing' },
-          { path: 'lua', title: 'Lua-based Pre-Processing' },
-          { path: 'pipelines', title: 'PR automation pipelines' },
-          { path: 'filters', title: 'Liquid Filters in PR Automation' },
         ],
       },
       {
@@ -510,6 +505,131 @@ export const docsStructure: DocSection[] = [
  *
  * */
 export const redirects = [
+  {
+    source: '/plural-features/flows/flow-ai',
+    destination: '/plural-features/flows/workbenches',
+    permanent: true,
+  },
+  {
+    source: '/plural-features/pr-automation/ai-based-pr-automations',
+    destination:
+      '/plural-features/self-service/pr-automation/ai-based-pr-automations',
+    permanent: true,
+  },
+  {
+    source: '/plural-features/pr-automation/crds',
+    destination: '/plural-features/self-service/pr-automation/crds',
+    permanent: true,
+  },
+  {
+    source: '/plural-features/pr-automation/description-patterns',
+    destination:
+      '/plural-features/self-service/pr-automation/description-patterns',
+    permanent: true,
+  },
+  {
+    source: '/plural-features/pr-automation/filters',
+    destination: '/plural-features/self-service/pr-automation/filters',
+    permanent: true,
+  },
+  {
+    source: '/plural-features/pr-automation/governance',
+    destination: '/plural-features/self-service/pr-automation/governance',
+    permanent: true,
+  },
+  {
+    source: '/plural-features/pr-automation/governance/servicenow',
+    destination:
+      '/plural-features/self-service/pr-automation/governance/servicenow',
+    permanent: true,
+  },
+  {
+    source: '/plural-features/pr-automation/governance/webhook',
+    destination:
+      '/plural-features/self-service/pr-automation/governance/webhook',
+    permanent: true,
+  },
+  {
+    source: '/plural-features/pr-automation',
+    destination: '/plural-features/self-service/pr-automation',
+    permanent: true,
+  },
+  {
+    source: '/plural-features/pr-automation/lua',
+    destination: '/plural-features/self-service/pr-automation/lua',
+    permanent: true,
+  },
+  {
+    source: '/plural-features/pr-automation/pipelines',
+    destination: '/plural-features/self-service/pr-automation/pipelines',
+    permanent: true,
+  },
+  {
+    source: '/plural-features/pr-automation/testing',
+    destination: '/plural-features/self-service/pr-automation/testing',
+    permanent: true,
+  },
+  {
+    source: '/plural-features/service-catalog/contribution-program',
+    destination:
+      '/plural-features/self-service/service-catalog/contribution-program',
+    permanent: true,
+  },
+  {
+    source: '/plural-features/service-catalog/creation',
+    destination: '/plural-features/self-service/service-catalog/creation',
+    permanent: true,
+  },
+  {
+    source: '/plural-features/service-catalog',
+    destination: '/plural-features/self-service/service-catalog',
+    permanent: true,
+  },
+  {
+    source: '/plural-features/flows/mcp',
+    destination: '/plural-features/workbenches/integrations/tools/mcp',
+    permanent: true,
+  },
+  {
+    source: '/plural-features/flows/mcp-auth',
+    destination: '/plural-features/workbenches/integrations/tools/mcp',
+    permanent: true,
+  },
+  {
+    source: '/plural-features/plural-ai',
+    destination: '/plural-features/workbenches',
+    permanent: true,
+  },
+  {
+    source: '/plural-features/plural-ai/ai-agent',
+    destination: '/plural-features/workbenches/coding-agent',
+    permanent: true,
+  },
+  {
+    source: '/plural-features/plural-ai/ai-agent/configure-agent',
+    destination: '/plural-features/workbenches/coding-agent/agent-runtime',
+    permanent: true,
+  },
+  {
+    source: '/plural-features/plural-ai/ai-agent/repository-prebake',
+    destination: '/plural-features/workbenches/coding-agent/repository-prebake',
+    permanent: true,
+  },
+  {
+    source: '/plural-features/plural-ai/ai-agent/remote-browser',
+    destination: '/plural-features/workbenches/coding-agent/remote-browser',
+    permanent: true,
+  },
+  {
+    source: '/plural-features/plural-ai/multi-model-configuration',
+    destination: '/plural-features/workbenches/configure-ai-model-access',
+    permanent: true,
+  },
+  {
+    source: '/plural-features/plural-ai/sentinels',
+    destination: '/plural-features/continuous-deployment/sentinels',
+    permanent: true,
+  },
   {
     source: '/plural-features/devboxes',
     destination: '/plural-features/workbenches/devboxes',
@@ -724,17 +844,18 @@ export const redirects = [
   },
   {
     source: '/service-catalog/creation',
-    destination: '/plural-features/service-catalog/creation',
+    destination: '/plural-features/self-service/service-catalog/creation',
     permanent: true,
   },
   {
     source: '/service-catalog/contributing',
-    destination: '/plural-features/service-catalog/contribution-program',
+    destination:
+      '/plural-features/self-service/service-catalog/contribution-program',
     permanent: true,
   },
   {
     source: '/service-catalog/overview',
-    destination: '/plural-features/service-catalog',
+    destination: '/plural-features/self-service/service-catalog',
     permanent: true,
   },
   {
@@ -744,62 +865,62 @@ export const redirects = [
   },
   {
     source: '/ai/setup',
-    destination: '/plural-features/plural-ai/multi-model-configuration',
+    destination: '/plural-features/workbenches/configure-ai-model-access',
     permanent: true,
   },
   {
     source: '/plural-features/plural-ai/setup',
-    destination: '/plural-features/plural-ai/multi-model-configuration',
+    destination: '/plural-features/workbenches/configure-ai-model-access',
     permanent: true,
   },
   {
     source: '/ai/architecture',
-    destination: '/plural-features/plural-ai',
+    destination: '/plural-features/workbenches',
     permanent: true,
   },
   {
     source: '/ai/cost',
-    destination: '/plural-features/plural-ai',
+    destination: '/plural-features/workbenches',
     permanent: true,
   },
   {
     source: '/plural-features/plural-ai/architecture',
-    destination: '/plural-features/plural-ai',
+    destination: '/plural-features/workbenches',
     permanent: true,
   },
   {
     source: '/plural-features/plural-ai/arch-diagram',
-    destination: '/plural-features/plural-ai',
+    destination: '/plural-features/workbenches',
     permanent: true,
   },
   {
     source: '/plural-features/plural-ai/cost',
-    destination: '/plural-features/plural-ai',
+    destination: '/plural-features/workbenches',
     permanent: true,
   },
   {
     source: '/ai/overview',
-    destination: '/plural-features/plural-ai',
+    destination: '/plural-features/workbenches',
     permanent: true,
   },
   {
     source: '/deployments/pr/crds',
-    destination: '/plural-features/pr-automation/crds',
+    destination: '/plural-features/self-service/pr-automation/crds',
     permanent: true,
   },
   {
     source: '/deployments/pr/testing',
-    destination: '/plural-features/pr-automation/testing',
+    destination: '/plural-features/self-service/pr-automation/testing',
     permanent: true,
   },
   {
     source: '/deployments/pr/pipelines',
-    destination: '/plural-features/pr-automation/pipelines',
+    destination: '/plural-features/self-service/pr-automation/pipelines',
     permanent: true,
   },
   {
     source: '/deployments/pr-automation',
-    destination: '/plural-features/pr-automation',
+    destination: '/plural-features/self-service/pr-automation',
     permanent: true,
   },
   {

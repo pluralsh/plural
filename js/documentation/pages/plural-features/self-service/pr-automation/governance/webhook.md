@@ -3,7 +3,7 @@ title: Custom Webhook Governance
 description: Implementing Webhook Based Custom Governance Controllers
 ---
 
-Some enterprises require bespoke governance, either because they are not standardized on ServiceNow or because they use it in a unique, tailor-built way.  Plural allows you to bridge that gap with a simple webhook-based protocol. Before implementing, it's worth briefly looking through the [docs on PR governance](/plural-features/pr-automation/governance) to familiarize yourself with the model.
+Some enterprises require bespoke governance, either because they are not standardized on ServiceNow or because they use it in a unique, tailor-built way.  Plural allows you to bridge that gap with a simple webhook-based protocol. Before implementing, it's worth briefly looking through the [docs on PR governance](/plural-features/self-service/pr-automation/governance) to familiarize yourself with the model.
 
 {% callout severity="info" header="Ensure Webhook Present!" %}
 For this to work, it's assumed you have an SCM webhook configured to provide Plural with an event stream for pull requests/merge requests from your SCM provider.  We support all major SCM providers, and webhooks are easy to set up at Self Service -> SCM Management.  Most SCM providers also have ways to limit the scope of webhook events to individual repository sets in case it cannot be implemented organization-wide.

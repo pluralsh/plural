@@ -11,6 +11,15 @@ At runtime, a **job** is created — the agent executes using the configured cap
 
 ![](/assets/workbenches/workbenches-overview.png)
 
+## Built on Plural AI
+
+Workbenches are the main feature of Plural AI, which also powers insights, chat and [background coding agents](/plural-features/workbenches/coding-agent) across the platform. It's designed around a few principles:
+
+* **Bring your own LLM** — use the provider your enterprise has already approved, without Plural sitting in the middle. See [Configure AI model access](/plural-features/workbenches/configure-ai-model-access).
+* **Self-hostable** — keep full data sovereignty. Plural isn't an AI lab, and doesn't train on your data.
+* **Always-on troubleshooting** — failed Kubernetes services, failed Terraform runs and other misfires are investigated consistently and summarized as insights, so you can skip the manual digging and fix the issue.
+* **Remote coding agents on Kubernetes** — run coding agents in parallel on your existing clusters, with Plural handling scheduling and the developer experience.
+
 ## Core concepts
 
 ### Workbench
@@ -43,6 +52,8 @@ Jobs can be started on demand or automatically:
 Webhook, cron, and chatbot bindings are configured on the workbench. See [Automating workbench jobs](/plural-features/workbenches/automation) for webhook and cron setup.
 
 ## Getting started
+
+Before you start, [configure AI model access](/plural-features/workbenches/configure-ai-model-access) so Plural can reach your LLM provider.
 
 1. Navigate to **Workbenches** in the Plural Console sidebar.
 2. Click **Create workbench** and step through the [creation wizard](/plural-features/workbenches/configuration).

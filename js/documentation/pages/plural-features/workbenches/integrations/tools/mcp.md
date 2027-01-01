@@ -66,7 +66,34 @@ When OAuth token exchange is enabled, Plural sends only the exchanged `Authoriza
 
 ### Servers registered as Kubernetes resources
 
-You can also register MCP servers with the `MCPServer` custom resource described in [Flow MCP servers](/plural-features/flows/mcp). If the resource sets `authentication.plural: true`, workbench connections send a Plural-signed JWT as the `Authorization` header, alongside any static headers. The JWT identifies the Console bot user, not the user who started the job, because one connection is shared by every job that uses the server. See [MCP server authentication](/plural-features/flows/mcp-auth) for how a server verifies these tokens.
+You can also register MCP servers from Git with the `MCPServer` custom resource on your management cluster:
+
+```yaml
+apiVersion: deployments.plural.sh/v1alpha1
+kind: MCPServer
+metadata:
+  name: internal-docs
+  namespace: infra
+spec:
+  url: https://mcp.example.com/mcp
+  authentication:
+    plural: true # send a Plural-signed JWT, see below
+  bindings:
+    read:
+      - groupName: sre # who can read this server
+```
+
+See the [`MCPServer` API reference](/api-reference/kubernetes/management-api-reference#mcpserver) for every field.
+
+### Verify Plural-signed tokens
+
+If the resource sets `authentication.plural: true`, workbench connections send a Plural-signed JWT as the `Authorization` header, alongside any static headers. To verify it, have your server:
+
+1. Read the bearer token from the `Authorization` header.
+2. Check its `ES256` signature against the public keys at `https://<your-console>/.well-known/jwks.json`, and reject expired tokens.
+3. Optionally, check the `groups` claim, which lists the Plural groups of the token's user.
+
+The JWT identifies the Console bot user, not the user who started the job, because one connection is shared by every job that uses the server. Don't rely on it to tell individual users apart.
 
 ## Create the MCP tool
 
@@ -154,5 +181,4 @@ Submit the job and watch its activity stream. To verify the integration, open an
 ## Related
 
 * [Workbench tools](/plural-features/workbenches/integrations/tools)
-* [Flow MCP servers](/plural-features/flows/mcp)
-* [MCP server authentication](/plural-features/flows/mcp-auth)
+* [`MCPServer` API reference](/api-reference/kubernetes/management-api-reference#mcpserver)

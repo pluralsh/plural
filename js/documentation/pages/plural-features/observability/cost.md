@@ -32,7 +32,7 @@ And recommendations to right-size workloads in a cluster:
 
 ## Deploy out of our Service Catalog
 
-Plural ships by default with a full [Service catalog](/plural-features/service-catalog) to easily deploy solutions across your stack, among them a setup of OpenCost.  This will:
+Plural ships by default with a full [Service catalog](/plural-features/self-service/service-catalog) to easily deploy solutions across your stack, among them a setup of OpenCost.  This will:
 
 * set up the OpenCost agent across your fleet
 * configure the Kubecost extractors to ship cost data back to Plural

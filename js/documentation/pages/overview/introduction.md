@@ -26,7 +26,7 @@ Plural integrates heavily with LLMs to enable complex automation within the real
 
 The goal of Plural's AI implementation is not to shoehorn LLMs into every infrastructure workflow, which is not just misguided but dangerous.  Instead, we're trying to automate the mindless gruntwork that comes with infrastructure, like troubleshooting well-known bugs, fixing YAML typos, and explaining the details of established technology like Kubernetes.  This is the sort of work that wastes precious engineering time and bogs down enterprises trying to build serious developer platforms.
 
-You can read more about it under {% doclink to="plural_features_plural_ai" %}Plural AI{% /doclink %}.
+You can read more about it under {% doclink to="plural_features_workbenches" %}Workbenches{% /doclink %}.
 
 ## Plural Service Catalog
 

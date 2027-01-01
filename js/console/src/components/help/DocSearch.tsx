@@ -1,6 +1,10 @@
 import { DocSearchModal } from '@docsearch/react'
 import { useKeyDown } from '@react-hooks-library/core'
 import { createPortal } from 'react-dom'
+import insights from 'search-insights'
+
+// algolia's client loads this from a public cdn if it isn't there yet
+;(window as { aa?: unknown }).aa ??= insights
 
 export function DocSearch({
   isOpen,

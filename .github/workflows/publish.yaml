@@ -118,7 +118,6 @@ jobs:
           cache-from: type=registry,ref=ghcr.io/pluralsh/console-cache:buildcache
           build-args: |
             GIT_COMMIT=${{ github.sha }}
-            VITE_PROD_SECRET_KEY=${{ secrets.VITE_PROD_SECRET_KEY }}
             VITE_SENTRY_DSN=${{ secrets.VITE_SENTRY_DSN }}
             SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}
       - name: Cosign sign

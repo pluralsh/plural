@@ -2,8 +2,10 @@ defmodule Console.Services.Users do
   use Console.Services.Base
   import Console.Policies.Users, only: [allow: 3]
   use Nebulex.Caching
+  require Logger
 
   alias Console.PubSub
+  alias Console.Services.Audits
   alias Console.Schema.{
     User,
     Invite,
@@ -303,14 +305,17 @@ defmodule Console.Services.Users do
   end
 
   @spec create_refresh_token(User.t) :: refresh_token_resp
-  def create_refresh_token(%User{id: user_id}) do
-    %RefreshToken{user_id: user_id}
+  def create_refresh_token(%User{id: user_id}, family_id \\ nil) do
+    %RefreshToken{user_id: user_id, family_id: family_id}
     |> RefreshToken.changeset()
     |> Repo.insert()
   end
 
   defp add_refresh_token(xact) do
-    add_operation(xact, :refresh, fn %{user: user} -> create_refresh_token(user) end)
+    add_operation(xact, :refresh, fn
+      %{user: user, token: %RefreshToken{} = prior} -> create_refresh_token(user, RefreshToken.family_id(prior))
+      %{user: user} -> create_refresh_token(user)
+    end)
     |> add_operation(:hydrated, fn %{refresh: token, user: user} ->
       {:ok, %{user | refresh_token: token}}
     end)
@@ -320,17 +325,39 @@ defmodule Console.Services.Users do
   Determines if a user can refresh their jwt and returns the user back if so.
 
   The prior refresh token is kept valid for a short grace period so concurrent
-  tabs can still refresh if they race with rotation.
+  tabs can still refresh if they race with rotation.  If it comes back from another
+  address, it was likely stolen.  As we can't know whether the thief or the user was
+  first to replace it, their whole session ends and the user has to log in again.
   """
   @spec authorize_refresh(binary) :: user_resp
   def authorize_refresh(token) when is_binary(token) do
+    ip = Audits.client_ip()
+    case replace_refresh_token(token, ip) do
+      {:error, {:reused, %RefreshToken{} = rt}} ->
+        Logger.warning("ending a session of user #{rt.user_id}: its refresh token was replaced for #{rt.replaced_ip}, then used from #{ip}")
+        with {:ok, _} <- delete_refresh_tokens(rt.user_id, RefreshToken.for_family(rt)),
+          do: {:error, "could not fetch refresh token"}
+      result -> result
+    end
+  end
+  def authorize_refresh(_), do: {:error, "no refresh token provided"}
+
+  defp replace_refresh_token(token, ip) do
     start_transaction()
+    |> add_operation(:lock, fn _ ->
+      case get_refresh_token(token) do
+        %RefreshToken{user_id: user_id} -> lock_sessions(user_id)
+        _ -> {:error, "could not fetch refresh token"}
+      end
+    end)
+    # read again, as it could have been replaced or deleted while waiting for the lock
     |> add_operation(:token, fn _ ->
-      case Repo.preload(get_refresh_token(token), [:user]) do
-        %RefreshToken{user: %User{}} = rt ->
-          if RefreshToken.expired?(rt),
-            do: {:error, "could not fetch refresh token"},
-            else: {:ok, rt}
+      with %RefreshToken{user: %User{}} = rt <- Repo.preload(get_refresh_token(token), [:user]),
+           {:reused, false} <- {:reused, RefreshToken.reused_elsewhere?(rt, ip) && rt},
+           false <- RefreshToken.expired?(rt) do
+        {:ok, rt}
+      else
+        {:reused, rt} -> {:error, {:reused, rt}}
         _ -> {:error, "could not fetch refresh token"}
       end
     end)
@@ -338,12 +365,42 @@ defmodule Console.Services.Users do
     |> add_refresh_token()
     |> add_operation(:retire, fn %{token: token} ->
       token
-      |> RefreshToken.retire()
+      |> RefreshToken.retire(ip)
       |> Repo.update()
     end)
     |> execute(extract: :hydrated)
   end
-  def authorize_refresh(_), do: {:error, "no refresh token provided"}
+
+  defp delete_refresh_tokens(user_id, query) do
+    start_transaction()
+    |> add_operation(:lock, fn _ -> lock_sessions(user_id) end)
+    |> add_operation(:delete, fn _ -> {:ok, Repo.delete_all(query)} end)
+    |> execute(extract: :delete)
+  end
+
+  # Held while replacing or deleting a user's refresh tokens, or a refresh that's underway could add a token to a session
+  # that's being ended
+  defp lock_sessions(user_id) do
+    User.for_ids([user_id])
+    |> User.with_lock()
+    |> Repo.one()
+    |> ok()
+  end
+
+  @doc """
+  Like `authorize_refresh/1`, but uses a token that was only just created again, and the user then comes back without a
+  new one.  Browsers do this on every page load, which shouldn't each create a token.
+  """
+  @spec renew_session(binary) :: user_resp
+  def renew_session(token) when is_binary(token) do
+    with %RefreshToken{} = rt <- get_refresh_token(token),
+         true <- RefreshToken.fresh?(rt),
+         %RefreshToken{user: %User{} = user} <- Repo.preload(rt, [:user]) do
+      {:ok, user}
+    else
+      _ -> authorize_refresh(token)
+    end
+  end
 
   def create_service_account(attrs) do
     %User{service_account: true}
@@ -843,9 +900,8 @@ defmodule Console.Services.Users do
   """
   @spec logout_user(User.t) :: user_resp
   def logout_user(%User{} = user) do
-    RefreshToken.for_user(user.id)
-    |> Repo.delete_all()
-    {:ok, user}
+    with {:ok, _} <- delete_refresh_tokens(user.id, RefreshToken.for_user(user.id)),
+      do: {:ok, user}
   end
 
   @doc """

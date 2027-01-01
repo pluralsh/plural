@@ -11930,6 +11930,7 @@ export type RootMutationType = {
   createPullRequestPointer?: Maybe<PullRequest>;
   /** Queues a prompt to be sent to a workbench job later. Requires prompt access to the job. */
   createQueuedPrompt?: Maybe<QueuedPrompt>;
+  /** @deprecated roles are no longer supported, give users and groups access with policy bindings */
   createRole?: Maybe<Role>;
   createScmConnection?: Maybe<ScmConnection>;
   createScmWebhook?: Maybe<ScmWebhook>;
@@ -12018,6 +12019,7 @@ export type RootMutationType = {
   deletePullRequest?: Maybe<PullRequest>;
   /** Deletes a queued prompt. Requires prompt access to the queued prompt's job. */
   deleteQueuedPrompt?: Maybe<QueuedPrompt>;
+  /** @deprecated roles are no longer supported, give users and groups access with policy bindings */
   deleteRole?: Maybe<Role>;
   deleteScmConnection?: Maybe<ScmConnection>;
   deleteScmWebhook?: Maybe<ScmWebhook>;
@@ -12217,6 +12219,7 @@ export type RootMutationType = {
   updatePullRequest?: Maybe<PullRequest>;
   /** a reusable mutation for updating rbac settings on core services */
   updateRbac?: Maybe<Scalars['Boolean']['output']>;
+  /** @deprecated roles are no longer supported, give users and groups access with policy bindings */
   updateRole?: Maybe<Role>;
   updateRunStep?: Maybe<RunStep>;
   updateScmConnection?: Maybe<ScmConnection>;

@@ -42,7 +42,10 @@ type RootQueryType {
 
   refreshTokens(after: String, first: Int, before: String, last: Int): RefreshTokenConnection
 
-  refresh(token: String!): User
+  refresh(
+    "the refresh token, blank to use the one in the refresh cookie (needs the x-plural-refresh-cookie header)"
+    token: String!
+  ): User
 
   me: User
 
@@ -1081,11 +1084,11 @@ type RootMutationType {
 
   deleteGroupMember(groupId: ID!, userId: ID!): GroupMember
 
-  createRole(attributes: RoleAttributes!): Role
+  createRole(attributes: RoleAttributes!): Role @deprecated(reason: "roles are no longer supported, give users and groups access with policy bindings")
 
-  updateRole(id: ID!, attributes: RoleAttributes!): Role
+  updateRole(id: ID!, attributes: RoleAttributes!): Role @deprecated(reason: "roles are no longer supported, give users and groups access with policy bindings")
 
-  deleteRole(id: ID!): Role
+  deleteRole(id: ID!): Role @deprecated(reason: "roles are no longer supported, give users and groups access with policy bindings")
 
   createAccessToken(
     scopes: [ScopeAttributes]

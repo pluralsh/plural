@@ -124,6 +124,20 @@ A few secrets remain. Know where they are, so you can protect or avoid them:
 | Secret | How to reduce the risk |
 | --- | --- |
 | Cluster deploy tokens | Narrowed automatically once a cluster federates |
-| Personal and service account access tokens | Use [federated credentials](/security/federated-credentials) for automation, and delete tokens you no longer need |
+| Personal and service account access tokens | Use [federated credentials](/security/federated-credentials) for automation, and delete tokens you no longer need. [Creating one from the console](#creating-access-tokens) takes a fresh login |
 | Source control credentials | Use a GitHub App where you can, rather than a personal access token |
 | Plural's own secrets, such as its encryption key, database URL and OIDC client secret | Load them from your cloud's secret manager with `secretStore` in the console chart |
+
+### Creating access tokens
+
+An access token outlives the browser session that creates it, so the console asks you to log in again first. This keeps a malicious script or browser extension from quietly turning your session into a lasting token. It covers your own tokens, those of service accounts, creating or changing [federated credentials](/security/federated-credentials), and making someone an admin or letting them assume a service account.
+
+- **Automation isn't affected.** A caller that already uses an access token or a federated credential can still create them, as can `ServiceAccount` and `FederatedCredential` resources.
+- **Stop impersonating first.** A service account can't log in again, so you can't create a token while impersonating one.
+- **It needs OIDC.** A console where people log in with a password doesn't ask.
+
+Your identity provider has to support `prompt=login` and return `auth_time` in its ID tokens. If yours can't, set `CONSOLE_DISABLE_ACCESS_TOKEN_SUDO` to `"true"` with `extraEnv` in the console chart.
+
+## Scripts in the browser
+
+The console only runs scripts it serves itself, enforced with a content security policy. If a proxy or CDN in front of your console adds its own scripts to the page, they're blocked. To allow them, set `CONSOLE_CSP_REPORT_ONLY` to `"true"` with `extraEnv` in the console chart, which reports violations in the browser's console instead of blocking them.

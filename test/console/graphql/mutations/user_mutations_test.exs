@@ -402,48 +402,26 @@ defmodule Console.GraphQl.UserMutationsTest do
   end
 
   describe "createRole" do
-    test "it can create a role" do
-      user = insert(:user, roles: %{admin: true})
+    test "it's no longer supported" do
+      {:ok, %{errors: [%{message: msg}]}} = run_query("""
+        mutation { createRole(attributes: {name: "role", repositories: ["*"], permissions: [READ]}) { id } }
+      """, %{}, %{current_user: insert(:user, roles: %{admin: true})})
 
-      {:ok, %{data: %{"createRole" => role}}} = run_query("""
-        mutation Create($attrs: RoleAttributes!) {
-          createRole(attributes: $attrs) {
-            name
-            permissions
-            repositories
-            roleBindings { user { id } }
-          }
-        }
-      """, %{
-        "attrs" => %{
-          "name" => "role",
-          "permissions" => ["READ"],
-          "repositories" => ["*"],
-          "roleBindings" => [%{"userId" => user.id}]
-        }
-      }, %{current_user: user})
-
-      assert role["name"] == "role"
-      assert role["permissions"] == ["READ"]
-      assert role["repositories"] == ["*"]
-      assert hd(role["roleBindings"])["user"]["id"] == user.id
+      assert msg =~ "createRole is deprecated"
+      refute Console.Repo.exists?(Console.Schema.Role)
     end
   end
 
   describe "updateRole" do
-    test "it can update a role" do
-      user = insert(:user, roles: %{admin: true})
+    test "it's no longer supported" do
       role = insert(:role)
 
-      {:ok, %{data: %{"updateRole" => role}}} = run_query("""
-        mutation Update($id: ID!, $attrs: RoleAttributes!) {
-          updateRole(id: $id, attributes: $attrs) {
-            roleBindings { user { id } }
-          }
-        }
-      """, %{"id" => role.id, "attrs" => %{"roleBindings" => [%{"userId" => user.id}]}}, %{current_user: user})
+      {:ok, %{errors: [%{message: msg}]}} = run_query("""
+        mutation Update($id: ID!) { updateRole(id: $id, attributes: {name: "other"}) { id } }
+      """, %{"id" => role.id}, %{current_user: insert(:user, roles: %{admin: true})})
 
-      assert hd(role["roleBindings"])["user"]["id"] == user.id
+      assert msg =~ "updateRole is deprecated"
+      assert refetch(role).name == role.name
     end
   end
 

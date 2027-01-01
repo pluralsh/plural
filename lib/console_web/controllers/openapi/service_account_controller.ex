@@ -5,6 +5,7 @@ defmodule ConsoleWeb.OpenAPI.ServiceAccountController do
 
   plug Scope, [resource: :user, action: :read] when action in [:index, :show, :show_by_email]
   plug Scope, [resource: :user, action: :write] when action in [:token]
+  plug ConsoleWeb.Plugs.SessionSudo when action in [:token]
 
   @doc """
   Lists all service accounts with pagination and optional search.

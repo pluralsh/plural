@@ -1,8 +1,11 @@
 defmodule Console.GraphQl.Users do
   use Console.GraphQl.Schema.Base
   alias Console.GraphQl.Resolvers.{User, Deployments}
-  alias Console.Middleware.{AllowJwt, RateLimit, Sandboxed}
+  alias Console.Middleware.{AllowJwt, Deprecated, RateLimit, RefreshCookie, Sandboxed}
   alias Console.Schema.Notification.{Severity, Status}
+
+  # existing ones still apply and can be deleted
+  @roles_deprecated "roles are no longer supported, give users and groups access with policy bindings"
 
   enum_from_list :permission, Console.Schema.Role, :permissions, []
   ecto_enum :severity, Severity
@@ -597,9 +600,10 @@ defmodule Console.GraphQl.Users do
 
     field :refresh, :user do
       middleware AllowJwt
-      arg :token, non_null(:string)
+      arg :token, non_null(:string), description: "the refresh token, blank to use the one in the refresh cookie (needs the x-plural-refresh-cookie header)"
 
       resolve &User.refresh/2
+      middleware RefreshCookie, :refresh
     end
   end
 
@@ -611,12 +615,14 @@ defmodule Console.GraphQl.Users do
       middleware RateLimit, by: :email
 
       safe_resolve &User.signin_user/2
+      middleware RefreshCookie
     end
 
     field :logout, :user do
       middleware Authenticated
 
       safe_resolve &User.logout/2
+      middleware RefreshCookie, :logout
     end
 
     field :login_link, :user do
@@ -625,6 +631,7 @@ defmodule Console.GraphQl.Users do
       middleware RateLimit
 
       safe_resolve &User.login_link/2
+      middleware RefreshCookie
     end
 
     field :read_notifications, :user do
@@ -641,6 +648,7 @@ defmodule Console.GraphQl.Users do
       middleware RateLimit
 
       safe_resolve &User.signup_user/2
+      middleware RefreshCookie
     end
 
     @desc "exchanges the code of a sudo login (see sudoLoginInfo) for a short lived sudo token, sent in the x-plural-sudo header"
@@ -660,6 +668,7 @@ defmodule Console.GraphQl.Users do
       arg :state,    :string
 
       safe_resolve &User.oauth_callback/2
+      middleware RefreshCookie
     end
 
     field :create_invite, :invite do
@@ -676,6 +685,7 @@ defmodule Console.GraphQl.Users do
 
     field :create_user, :user do
       middleware Authenticated
+      middleware SudoRequired, :grants_admin
       middleware Scope,
         resource: :user,
         action: :write
@@ -687,6 +697,7 @@ defmodule Console.GraphQl.Users do
 
     field :create_service_account, :user do
       middleware Authenticated
+      middleware SudoRequired, :grants_admin
       middleware Scope,
         resource: :user,
         action: :write
@@ -698,6 +709,7 @@ defmodule Console.GraphQl.Users do
 
     field :update_service_account, :user do
       middleware Authenticated
+      middleware SudoRequired, :grants_admin
       middleware Scope,
         resource: :user,
         action: :write
@@ -710,6 +722,7 @@ defmodule Console.GraphQl.Users do
 
     field :update_user, :user do
       middleware Authenticated
+      middleware SudoRequired, :grants_admin
       middleware Scope,
         resource: :user,
         action: :write
@@ -722,6 +735,7 @@ defmodule Console.GraphQl.Users do
 
     field :upsert_user, :user do
       middleware Authenticated
+      middleware SudoRequired, :grants_admin
       middleware Scope,
         resource: :user,
         action: :write
@@ -821,7 +835,8 @@ defmodule Console.GraphQl.Users do
       safe_resolve &User.delete_group_member/2
     end
 
-    field :create_role, :role do
+    field :create_role, :role, deprecate: "roles are no longer supported, give users and groups access with policy bindings" do
+      middleware Deprecated, @roles_deprecated
       middleware Authenticated
       middleware Scope,
         resource: :user,
@@ -833,7 +848,8 @@ defmodule Console.GraphQl.Users do
       safe_resolve &User.create_role/2
     end
 
-    field :update_role, :role do
+    field :update_role, :role, deprecate: "roles are no longer supported, give users and groups access with policy bindings" do
+      middleware Deprecated, @roles_deprecated
       middleware Authenticated
       middleware Scope,
         resource: :user,
@@ -846,7 +862,7 @@ defmodule Console.GraphQl.Users do
       safe_resolve &User.update_role/2
     end
 
-    field :delete_role, :role do
+    field :delete_role, :role, deprecate: "roles are no longer supported, give users and groups access with policy bindings" do
       middleware Authenticated
       middleware Scope,
         resource: :user,
@@ -860,6 +876,7 @@ defmodule Console.GraphQl.Users do
 
     field :create_access_token, :access_token do
       middleware Authenticated
+      middleware SudoRequired, :session
       arg :scopes, list_of(:scope_attributes)
       arg :expiry, :string, description: "the ttl of the access token, e.g. 1h, 1d, 1w"
 
@@ -894,6 +911,7 @@ defmodule Console.GraphQl.Users do
         resource: :user,
         action: :write
       middleware AdminRequired
+      middleware SudoRequired, :session
       arg :id,     non_null(:id)
       arg :scopes, list_of(:scope_attributes)
       arg :expiry, :string, description: "the ttl of the access token, e.g. 1h, 1d, 1w"
@@ -909,6 +927,7 @@ defmodule Console.GraphQl.Users do
       middleware Scope,
         resource: :user,
         action: :write
+      middleware SudoRequired, :session
       arg :id,         non_null(:id)
       arg :refresh,    :boolean, description: "whether to wipe all old tokens for this service account transactionally"
       arg :attributes, non_null(:access_token_attributes)

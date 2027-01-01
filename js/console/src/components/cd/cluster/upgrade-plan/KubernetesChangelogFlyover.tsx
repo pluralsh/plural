@@ -10,7 +10,6 @@ import {
 import { createColumnHelper } from '@tanstack/react-table'
 import { StackedText } from 'components/utils/table/StackedText'
 import { InlineLink } from 'components/utils/typography/InlineLink'
-import ejs from 'ejs'
 import {
   ClusterOverviewDetailsFragment,
   KubernetesChangelogFragment,
@@ -18,7 +17,7 @@ import {
 import { Link } from 'react-router-dom'
 import styled, { useTheme } from 'styled-components'
 import { toNiceVersion } from 'utils/semver'
-import changelogTemplate from './kubernetes-changelog-markdown.ejs?raw'
+import renderChangelog from './kubernetes-changelog-markdown.ejs'
 import { Body2BoldP, Body2P } from 'components/utils/typography/Text'
 
 const getPublicChangelogUrl = (version: string) =>
@@ -60,7 +59,7 @@ export function KubernetesChangelogFlyover({
       />
       <MdWrapperCardSC>
         <Markdown
-          text={ejs.render(changelogTemplate, { kubernetesChangelog }).trim()}
+          text={renderChangelog({ kubernetesChangelog }).trim()}
           components={{ hr: ChangelogHrSC }}
         />
       </MdWrapperCardSC>

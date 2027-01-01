@@ -1,14 +1,16 @@
 import { Chip, Switch } from '@pluralsh/design-system'
 import { useLogin } from 'components/contexts'
 import { Confirm } from 'components/utils/Confirm'
-import { UserFragment, useUpdateUserMutation } from 'generated/graphql'
+import { useSudoMutation } from 'components/sudo/useSudoMutation'
+import { UserFragment } from 'generated/graphql'
+import { UpdateUserDocument } from 'generated/graphql-documents'
 import { useCallback, useState } from 'react'
 import styled from 'styled-components'
 
 export function UserAdminCell({ user }: { user: UserFragment }) {
   const { me } = useLogin()
   const [confirm, setConfirm] = useState(false)
-  const [mutation, { loading, error }] = useUpdateUserMutation({
+  const [mutation, { loading, error }] = useSudoMutation(UpdateUserDocument, {
     onCompleted: () => setConfirm(false),
   })
   const editable = !!me?.roles?.admin

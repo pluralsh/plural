@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom'
 
 import { useTheme } from 'styled-components'
 
-import { setRefreshToken, setToken } from '../../helpers/auth'
+import { startSession } from '../../helpers/auth'
 
 import { useLoginLinkMutation } from 'generated/graphql'
 import { LoginPortal } from './LoginPortal'
@@ -17,9 +17,7 @@ export function LinkLogin() {
   const [mutation, { error }] = useLoginLinkMutation({
     variables: { key },
     onCompleted: ({ loginLink }) => {
-      const { jwt, refreshToken } = loginLink ?? {}
-      setToken(jwt)
-      setRefreshToken(refreshToken?.token)
+      startSession(loginLink ?? {})
       navigate('/')
     },
     onError: console.error,

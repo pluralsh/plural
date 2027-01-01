@@ -50,7 +50,6 @@ export const columns = [
     meta: { gridTemplate: `fit-content(300px)` },
     cell: function Cell({ getValue }) {
       const node = getValue()
-      const token = fetchToken()
 
       if (!node) return null
 
@@ -62,7 +61,7 @@ export const columns = [
             floating
             small
             startIcon={<InvoicesIcon />}
-            onClick={() => fetchPolicyReport(node.name, token)}
+            onClick={() => fetchPolicyReport(node.name, fetchToken() ?? '')}
           >
             Create report
           </Button>

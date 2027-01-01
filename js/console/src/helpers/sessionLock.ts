@@ -23,6 +23,9 @@ const writesCookie = (query: Parameters<typeof getMainDefinition>[0]) =>
 // Has the windows of a browser take turns with requests that write the session's cookie. The browser stores the cookie of
 // a response before we see it, so a refresh that's answered after another window's login would replace that login.
 //
+// One with a `stillWanted` in its context asks it once it's its turn, as the login it waited for can make it obsolete: a
+// refresh would then bring the prior user's session back.
+//
 // This goes right before the http link, so nothing that refreshes is waited on with the lock held.
 export const sessionLockLink = new ApolloLink((operation, forward) => {
   if (!navigator.locks || !writesCookie(operation.query))
@@ -36,6 +39,12 @@ export const sessionLockLink = new ApolloLink((operation, forward) => {
       new Promise<void>((release) => {
         if (closed) {
           release()
+
+          return
+        }
+        if (operation.getContext().stillWanted?.() === false) {
+          release()
+          observer.error(new Error('The session changed in the meantime'))
 
           return
         }

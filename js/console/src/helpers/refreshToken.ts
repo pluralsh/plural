@@ -43,7 +43,10 @@ const performTokenRefresh = async (session: string | null) => {
       variables: { token },
       fetchPolicy: 'no-cache',
       // outlives the page, or leaving it while the token is replaced would lose the new one
-      context: { fetchOptions: { keepalive: true } },
+      context: {
+        fetchOptions: { keepalive: true },
+        stillWanted: () => sessionVersion() === session,
+      },
     })
     .catch((err) => {
       if (isSessionOver(err)) return { data: undefined }

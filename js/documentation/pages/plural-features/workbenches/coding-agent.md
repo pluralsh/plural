@@ -14,7 +14,7 @@ Coding capabilities are optional. Workbenches that are purely operational (query
 
 Deploy an `AgentRuntime` on a cluster running the deployment operator before enabling coding in a workbench. By default, the coding agent runs in its harness pod. You can also configure a runtime to run the agent inside a dedicated devbox instance.
 
-See **[Configure an AgentRuntime](/plural-features/plural-ai/ai-agent)** for full setup instructions, including:
+See **[Configure an AgentRuntime](/plural-features/workbenches/ai-agent)** for full setup instructions, including:
 
 * Deploying the `AgentRuntime` CRD with your AI provider credentials (Claude, OpenCode, or Gemini)
 * Tuning pod resource requests and limits

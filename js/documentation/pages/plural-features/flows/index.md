@@ -22,13 +22,7 @@ It provides several key benefits:
 * Better intelligibility for end developers
 * Simplified permissions - which propagate to all components of a flow and can be mapped to your AD groups registered with Plural
 
-Because it gives us a clear boundary for what's related to what, and what a user is permitted to look into, we can use it as a decision point within Plural AI to provide a powerful copilot experience that helps end developers understand their infrastructure.  This includes:
-
-* Pre-made tool calls to query data about their services/clusters/etc
-* The ability to call out to Model Context Protocol (MCP) servers for external operations tasks
-* A built-in knowledge graph layer to continuously enrich the context available to the AI
-
-Plural Flows can also vector index PRs, query app log data, and respond to incoming alerts, extending our AI insight engine into a general troubleshooting tool for application code errors alongside its built-in support for Kubernetes misconfiguration.
+A flow also gives AI agents a clear boundary for which services belong together and who can work on them. You can [link workbenches to a flow](/plural-features/flows/workbenches), so its developers can troubleshoot and change their own services with an agent your platform team has set up.
 
 # Demo Video
 

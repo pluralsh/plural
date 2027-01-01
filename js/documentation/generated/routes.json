@@ -121,11 +121,11 @@
   },
   "/api-reference/kubernetes/management-api-reference": {
     "relPath": "/api-reference/kubernetes/management-api-reference.md",
-    "lastmod": "2026-12-31T17:23:57.000Z"
+    "lastmod": "2026-12-31T23:48:14.000Z"
   },
   "/api-reference/kubernetes/agent-api-reference": {
     "relPath": "/api-reference/kubernetes/agent-api-reference.md",
-    "lastmod": "2026-12-31T17:23:57.000Z"
+    "lastmod": "2026-12-31T23:48:14.000Z"
   },
   "/api-reference/graphql": {
     "relPath": "/api-reference/graphql.md",
@@ -209,7 +209,7 @@
   },
   "/plural-features/workbenches/devboxes/integrations": {
     "relPath": "/plural-features/workbenches/devboxes/integrations.md",
-    "lastmod": "2026-12-31T20:36:49.000Z"
+    "lastmod": "2027-01-01T03:16:44.000Z"
   },
   "/plural-features/workbenches/devboxes/environment-images": {
     "relPath": "/plural-features/workbenches/devboxes/environment-images.md",
@@ -223,9 +223,29 @@
     "relPath": "/plural-features/workbenches/configuration.md",
     "lastmod": "2026-10-20T19:27:25.000Z"
   },
+  "/plural-features/workbenches/configure-ai-model-access": {
+    "relPath": "/plural-features/workbenches/configure-ai-model-access.md",
+    "lastmod": "2027-01-01T18:00:14.475Z"
+  },
   "/plural-features/workbenches/coding-agent": {
     "relPath": "/plural-features/workbenches/coding-agent.md",
     "lastmod": "2026-12-16T16:20:35.000Z"
+  },
+  "/plural-features/workbenches/ai-agent": {
+    "relPath": "/plural-features/workbenches/ai-agent/index.md",
+    "lastmod": "2027-01-01T18:00:14.558Z"
+  },
+  "/plural-features/workbenches/ai-agent/configure-agent": {
+    "relPath": "/plural-features/workbenches/ai-agent/configure-agent.md",
+    "lastmod": "2027-01-01T18:00:14.625Z"
+  },
+  "/plural-features/workbenches/ai-agent/repository-prebake": {
+    "relPath": "/plural-features/workbenches/ai-agent/repository-prebake.md",
+    "lastmod": "2027-01-01T18:00:14.693Z"
+  },
+  "/plural-features/workbenches/ai-agent/remote-browser": {
+    "relPath": "/plural-features/workbenches/ai-agent/remote-browser.md",
+    "lastmod": "2027-01-01T18:00:14.767Z"
   },
   "/plural-features/workbenches/integrations": {
     "relPath": "/plural-features/workbenches/integrations.md",
@@ -513,11 +533,11 @@
   },
   "/plural-features/continuous-deployment/service-templating": {
     "relPath": "/plural-features/continuous-deployment/service-templating/index.md",
-    "lastmod": "2026-12-31T20:54:07.548Z"
+    "lastmod": "2027-01-01T18:00:16.117Z"
   },
   "/plural-features/continuous-deployment/service-templating/supporting-liquid-filters": {
     "relPath": "/plural-features/continuous-deployment/service-templating/supporting-liquid-filters.md",
-    "lastmod": "2026-12-31T20:54:07.614Z"
+    "lastmod": "2027-01-01T18:00:16.185Z"
   },
   "/plural-features/continuous-deployment/lua": {
     "relPath": "/plural-features/continuous-deployment/lua.md",
@@ -531,6 +551,10 @@
     "relPath": "/plural-features/continuous-deployment/global-service.md",
     "lastmod": "2026-10-20T19:27:25.000Z"
   },
+  "/plural-features/continuous-deployment/secret-configuration": {
+    "relPath": "/plural-features/continuous-deployment/secret-configuration.md",
+    "lastmod": "2027-01-01T18:00:16.314Z"
+  },
   "/plural-features/continuous-deployment/observer": {
     "relPath": "/plural-features/continuous-deployment/observer.md",
     "lastmod": "2026-10-20T19:27:25.000Z"
@@ -539,9 +563,13 @@
     "relPath": "/plural-features/continuous-deployment/pipelines.md",
     "lastmod": "2026-10-20T19:27:25.000Z"
   },
+  "/plural-features/continuous-deployment/sentinels": {
+    "relPath": "/plural-features/continuous-deployment/sentinels.md",
+    "lastmod": "2027-01-01T18:00:16.419Z"
+  },
   "/plural-features/continuous-deployment/github-actions-ci": {
     "relPath": "/plural-features/continuous-deployment/github-actions-ci.md",
-    "lastmod": "2026-12-31T20:33:35.000Z"
+    "lastmod": "2026-12-31T23:48:14.000Z"
   },
   "/plural-features/continuous-deployment/management-controllers-reconciliation-logic": {
     "relPath": "/plural-features/continuous-deployment/management-controllers-reconciliation-logic.md",
@@ -603,18 +631,6 @@
     "relPath": "/plural-features/stacks-iac-management/service-contexts.md",
     "lastmod": "2026-10-20T19:27:25.000Z"
   },
-  "/plural-features/service-catalog": {
-    "relPath": "/plural-features/service-catalog/index.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
-  },
-  "/plural-features/service-catalog/creation": {
-    "relPath": "/plural-features/service-catalog/creation.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
-  },
-  "/plural-features/service-catalog/contribution-program": {
-    "relPath": "/plural-features/service-catalog/contribution-program.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
-  },
   "/plural-features/policy-management": {
     "relPath": "/plural-features/policy-management/index.md",
     "lastmod": "2026-10-16T14:58:11.000Z"
@@ -635,36 +651,68 @@
     "relPath": "/plural-features/policy-management/common-use-cases.md",
     "lastmod": "2026-10-16T14:58:11.000Z"
   },
+  "/plural-features/self-service": {
+    "relPath": "/plural-features/self-service/index.md",
+    "lastmod": "2027-01-01T18:00:16.867Z"
+  },
+  "/plural-features/self-service/service-catalog": {
+    "relPath": "/plural-features/self-service/service-catalog/index.md",
+    "lastmod": "2027-01-01T18:00:16.936Z"
+  },
+  "/plural-features/self-service/service-catalog/creation": {
+    "relPath": "/plural-features/self-service/service-catalog/creation.md",
+    "lastmod": "2027-01-01T18:00:17.006Z"
+  },
+  "/plural-features/self-service/service-catalog/contribution-program": {
+    "relPath": "/plural-features/self-service/service-catalog/contribution-program.md",
+    "lastmod": "2027-01-01T18:00:17.074Z"
+  },
+  "/plural-features/self-service/pr-automation": {
+    "relPath": "/plural-features/self-service/pr-automation/index.md",
+    "lastmod": "2027-01-01T18:00:17.144Z"
+  },
+  "/plural-features/self-service/pr-automation/crds": {
+    "relPath": "/plural-features/self-service/pr-automation/crds.md",
+    "lastmod": "2027-01-01T18:00:17.213Z"
+  },
+  "/plural-features/self-service/pr-automation/governance": {
+    "relPath": "/plural-features/self-service/pr-automation/governance/index.md",
+    "lastmod": "2027-01-01T18:00:17.282Z"
+  },
+  "/plural-features/self-service/pr-automation/governance/servicenow": {
+    "relPath": "/plural-features/self-service/pr-automation/governance/servicenow.md",
+    "lastmod": "2027-01-01T18:00:17.353Z"
+  },
+  "/plural-features/self-service/pr-automation/governance/webhook": {
+    "relPath": "/plural-features/self-service/pr-automation/governance/webhook.md",
+    "lastmod": "2027-01-01T18:00:17.424Z"
+  },
+  "/plural-features/self-service/pr-automation/ai-based-pr-automations": {
+    "relPath": "/plural-features/self-service/pr-automation/ai-based-pr-automations.md",
+    "lastmod": "2027-01-01T18:00:17.492Z"
+  },
+  "/plural-features/self-service/pr-automation/description-patterns": {
+    "relPath": "/plural-features/self-service/pr-automation/description-patterns.md",
+    "lastmod": "2027-01-01T18:00:17.560Z"
+  },
+  "/plural-features/self-service/pr-automation/testing": {
+    "relPath": "/plural-features/self-service/pr-automation/testing.md",
+    "lastmod": "2027-01-01T18:00:17.629Z"
+  },
+  "/plural-features/self-service/pr-automation/lua": {
+    "relPath": "/plural-features/self-service/pr-automation/lua.md",
+    "lastmod": "2027-01-01T18:00:17.698Z"
+  },
+  "/plural-features/self-service/pr-automation/pipelines": {
+    "relPath": "/plural-features/self-service/pr-automation/pipelines.md",
+    "lastmod": "2027-01-01T18:00:17.768Z"
+  },
+  "/plural-features/self-service/pr-automation/filters": {
+    "relPath": "/plural-features/self-service/pr-automation/filters.md",
+    "lastmod": "2027-01-01T18:00:17.838Z"
+  },
   "/plural-features/kubernetes-dashboard": {
     "relPath": "/plural-features/kubernetes-dashboard/index.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
-  },
-  "/plural-features/plural-ai": {
-    "relPath": "/plural-features/plural-ai/index.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
-  },
-  "/plural-features/plural-ai/ai-agent": {
-    "relPath": "/plural-features/plural-ai/ai-agent/index.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
-  },
-  "/plural-features/plural-ai/ai-agent/configure-agent": {
-    "relPath": "/plural-features/plural-ai/ai-agent/configure-agent.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
-  },
-  "/plural-features/plural-ai/ai-agent/repository-prebake": {
-    "relPath": "/plural-features/plural-ai/ai-agent/repository-prebake.md",
-    "lastmod": "2026-12-31T17:23:57.000Z"
-  },
-  "/plural-features/plural-ai/ai-agent/remote-browser": {
-    "relPath": "/plural-features/plural-ai/ai-agent/remote-browser.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
-  },
-  "/plural-features/plural-ai/sentinels": {
-    "relPath": "/plural-features/plural-ai/sentinels.md",
-    "lastmod": "2026-10-30T03:01:56.000Z"
-  },
-  "/plural-features/plural-ai/multi-model-configuration": {
-    "relPath": "/plural-features/plural-ai/multi-model-configuration.md",
     "lastmod": "2026-10-20T19:27:25.000Z"
   },
   "/plural-features/flows": {
@@ -675,20 +723,12 @@
     "relPath": "/plural-features/flows/create-a-flow.md",
     "lastmod": "2026-10-20T19:27:25.000Z"
   },
-  "/plural-features/flows/flow-ai": {
-    "relPath": "/plural-features/flows/flow-ai.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
+  "/plural-features/flows/workbenches": {
+    "relPath": "/plural-features/flows/workbenches.md",
+    "lastmod": "2027-01-01T18:00:17.967Z"
   },
   "/plural-features/flows/preview-environments": {
     "relPath": "/plural-features/flows/preview-environments.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
-  },
-  "/plural-features/flows/mcp": {
-    "relPath": "/plural-features/flows/mcp.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
-  },
-  "/plural-features/flows/mcp-auth": {
-    "relPath": "/plural-features/flows/mcp-auth.md",
     "lastmod": "2026-10-20T19:27:25.000Z"
   },
   "/plural-features/flows/scm-webhooks-and-pr-linking": {
@@ -723,50 +763,6 @@
     "relPath": "/plural-features/observability/observability-webhooks/grafana.md",
     "lastmod": "2026-10-20T19:27:25.000Z"
   },
-  "/plural-features/pr-automation": {
-    "relPath": "/plural-features/pr-automation/index.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
-  },
-  "/plural-features/pr-automation/crds": {
-    "relPath": "/plural-features/pr-automation/crds.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
-  },
-  "/plural-features/pr-automation/governance": {
-    "relPath": "/plural-features/pr-automation/governance/index.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
-  },
-  "/plural-features/pr-automation/governance/servicenow": {
-    "relPath": "/plural-features/pr-automation/governance/servicenow.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
-  },
-  "/plural-features/pr-automation/governance/webhook": {
-    "relPath": "/plural-features/pr-automation/governance/webhook.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
-  },
-  "/plural-features/pr-automation/ai-based-pr-automations": {
-    "relPath": "/plural-features/pr-automation/ai-based-pr-automations.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
-  },
-  "/plural-features/pr-automation/description-patterns": {
-    "relPath": "/plural-features/pr-automation/description-patterns.md",
-    "lastmod": "2026-10-22T00:24:50.000Z"
-  },
-  "/plural-features/pr-automation/testing": {
-    "relPath": "/plural-features/pr-automation/testing.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
-  },
-  "/plural-features/pr-automation/lua": {
-    "relPath": "/plural-features/pr-automation/lua.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
-  },
-  "/plural-features/pr-automation/pipelines": {
-    "relPath": "/plural-features/pr-automation/pipelines.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
-  },
-  "/plural-features/pr-automation/filters": {
-    "relPath": "/plural-features/pr-automation/filters.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
-  },
   "/plural-features/projects-and-multi-tenancy": {
     "relPath": "/plural-features/projects-and-multi-tenancy/index.md",
     "lastmod": "2026-10-20T19:27:25.000Z"
@@ -777,27 +773,27 @@
   },
   "/security": {
     "relPath": "/security/index.md",
-    "lastmod": "2026-12-31T20:33:35.000Z"
+    "lastmod": "2026-12-31T23:48:14.000Z"
   },
   "/security/credentials-model": {
     "relPath": "/security/credentials-model.md",
-    "lastmod": "2026-12-31T20:33:35.000Z"
+    "lastmod": "2027-01-01T02:13:12.000Z"
   },
   "/security/federated-credentials": {
     "relPath": "/security/federated-credentials.md",
-    "lastmod": "2026-12-31T20:33:35.000Z"
+    "lastmod": "2026-12-31T23:48:14.000Z"
   },
   "/security/devbox-credentials": {
     "relPath": "/security/devbox-credentials.md",
-    "lastmod": "2026-12-31T20:54:08.876Z"
+    "lastmod": "2026-12-31T23:48:14.000Z"
   },
   "/security/temporary-credentials": {
     "relPath": "/security/temporary-credentials.md",
-    "lastmod": "2026-12-31T20:33:35.000Z"
+    "lastmod": "2026-12-31T23:48:14.000Z"
   },
   "/security/network-security": {
     "relPath": "/security/network-security.md",
-    "lastmod": "2026-12-31T20:33:35.000Z"
+    "lastmod": "2026-12-31T23:48:14.000Z"
   },
   "/resources": {
     "relPath": "/resources/index.md",
@@ -814,6 +810,102 @@
   "/resources/security": {
     "relPath": "/resources/security.md",
     "lastmod": "2026-10-20T19:27:25.000Z"
+  },
+  "/plural-features/flows/flow-ai": {
+    "relPath": "/plural-features/flows/workbenches.md",
+    "lastmod": "2027-01-01T18:00:18.397Z"
+  },
+  "/plural-features/pr-automation/ai-based-pr-automations": {
+    "relPath": "/plural-features/self-service/pr-automation/ai-based-pr-automations.md",
+    "lastmod": "2027-01-01T18:00:18.465Z"
+  },
+  "/plural-features/pr-automation/crds": {
+    "relPath": "/plural-features/self-service/pr-automation/crds.md",
+    "lastmod": "2027-01-01T18:00:18.533Z"
+  },
+  "/plural-features/pr-automation/description-patterns": {
+    "relPath": "/plural-features/self-service/pr-automation/description-patterns.md",
+    "lastmod": "2027-01-01T18:00:18.601Z"
+  },
+  "/plural-features/pr-automation/filters": {
+    "relPath": "/plural-features/self-service/pr-automation/filters.md",
+    "lastmod": "2027-01-01T18:00:18.669Z"
+  },
+  "/plural-features/pr-automation/governance": {
+    "relPath": "/plural-features/self-service/pr-automation/governance/index.md",
+    "lastmod": "2027-01-01T18:00:18.739Z"
+  },
+  "/plural-features/pr-automation/governance/servicenow": {
+    "relPath": "/plural-features/self-service/pr-automation/governance/servicenow.md",
+    "lastmod": "2027-01-01T18:00:18.808Z"
+  },
+  "/plural-features/pr-automation/governance/webhook": {
+    "relPath": "/plural-features/self-service/pr-automation/governance/webhook.md",
+    "lastmod": "2027-01-01T18:00:18.877Z"
+  },
+  "/plural-features/pr-automation": {
+    "relPath": "/plural-features/self-service/pr-automation/index.md",
+    "lastmod": "2027-01-01T18:00:18.946Z"
+  },
+  "/plural-features/pr-automation/lua": {
+    "relPath": "/plural-features/self-service/pr-automation/lua.md",
+    "lastmod": "2027-01-01T18:00:19.014Z"
+  },
+  "/plural-features/pr-automation/pipelines": {
+    "relPath": "/plural-features/self-service/pr-automation/pipelines.md",
+    "lastmod": "2027-01-01T18:00:19.083Z"
+  },
+  "/plural-features/pr-automation/testing": {
+    "relPath": "/plural-features/self-service/pr-automation/testing.md",
+    "lastmod": "2027-01-01T18:00:19.151Z"
+  },
+  "/plural-features/service-catalog/contribution-program": {
+    "relPath": "/plural-features/self-service/service-catalog/contribution-program.md",
+    "lastmod": "2027-01-01T18:00:19.218Z"
+  },
+  "/plural-features/service-catalog/creation": {
+    "relPath": "/plural-features/self-service/service-catalog/creation.md",
+    "lastmod": "2027-01-01T18:00:19.285Z"
+  },
+  "/plural-features/service-catalog": {
+    "relPath": "/plural-features/self-service/service-catalog/index.md",
+    "lastmod": "2027-01-01T18:00:19.355Z"
+  },
+  "/plural-features/flows/mcp": {
+    "relPath": "/plural-features/workbenches/integrations/tools/mcp.md",
+    "lastmod": "2026-10-20T19:27:25.000Z"
+  },
+  "/plural-features/flows/mcp-auth": {
+    "relPath": "/plural-features/workbenches/integrations/tools/mcp.md",
+    "lastmod": "2026-10-20T19:27:25.000Z"
+  },
+  "/plural-features/plural-ai": {
+    "relPath": "/plural-features/workbenches/index.md",
+    "lastmod": "2026-10-20T19:27:25.000Z"
+  },
+  "/plural-features/plural-ai/ai-agent": {
+    "relPath": "/plural-features/workbenches/ai-agent/index.md",
+    "lastmod": "2027-01-01T18:00:19.481Z"
+  },
+  "/plural-features/plural-ai/ai-agent/configure-agent": {
+    "relPath": "/plural-features/workbenches/ai-agent/configure-agent.md",
+    "lastmod": "2027-01-01T18:00:19.551Z"
+  },
+  "/plural-features/plural-ai/ai-agent/repository-prebake": {
+    "relPath": "/plural-features/workbenches/ai-agent/repository-prebake.md",
+    "lastmod": "2027-01-01T18:00:19.618Z"
+  },
+  "/plural-features/plural-ai/ai-agent/remote-browser": {
+    "relPath": "/plural-features/workbenches/ai-agent/remote-browser.md",
+    "lastmod": "2027-01-01T18:00:19.687Z"
+  },
+  "/plural-features/plural-ai/multi-model-configuration": {
+    "relPath": "/plural-features/workbenches/configure-ai-model-access.md",
+    "lastmod": "2027-01-01T18:00:19.757Z"
+  },
+  "/plural-features/plural-ai/sentinels": {
+    "relPath": "/plural-features/continuous-deployment/sentinels.md",
+    "lastmod": "2027-01-01T18:00:19.826Z"
   },
   "/plural-features/devboxes": {
     "relPath": "/plural-features/workbenches/devboxes/index.md",
@@ -833,7 +925,7 @@
   },
   "/getting-started/agent-api-reference": {
     "relPath": "/api-reference/kubernetes/agent-api-reference.md",
-    "lastmod": "2026-12-31T17:23:57.000Z"
+    "lastmod": "2026-12-31T23:48:14.000Z"
   },
   "/getting-started/readme": {
     "relPath": "/getting-started/index.md",
@@ -861,7 +953,7 @@
   },
   "/deployments/operator/api": {
     "relPath": "/api-reference/kubernetes/management-api-reference.md",
-    "lastmod": "2026-12-31T17:23:57.000Z"
+    "lastmod": "2026-12-31T23:48:14.000Z"
   },
   "/deployments/cli-quickstart": {
     "relPath": "/getting-started/first-steps/cli-quickstart.md",
@@ -984,72 +1076,72 @@
     "lastmod": "2026-12-18T15:49:06.000Z"
   },
   "/service-catalog/creation": {
-    "relPath": "/plural-features/service-catalog/creation.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
+    "relPath": "/plural-features/self-service/service-catalog/creation.md",
+    "lastmod": "2027-01-01T18:00:20.651Z"
   },
   "/service-catalog/contributing": {
-    "relPath": "/plural-features/service-catalog/contribution-program.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
+    "relPath": "/plural-features/self-service/service-catalog/contribution-program.md",
+    "lastmod": "2027-01-01T18:00:20.720Z"
   },
   "/service-catalog/overview": {
-    "relPath": "/plural-features/service-catalog/index.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
+    "relPath": "/plural-features/self-service/service-catalog/index.md",
+    "lastmod": "2027-01-01T18:00:20.790Z"
   },
   "/deployments/dashboard": {
     "relPath": "/plural-features/kubernetes-dashboard/index.md",
     "lastmod": "2026-10-20T19:27:25.000Z"
   },
   "/ai/setup": {
-    "relPath": "/plural-features/plural-ai/multi-model-configuration.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
+    "relPath": "/plural-features/workbenches/configure-ai-model-access.md",
+    "lastmod": "2027-01-01T18:00:20.878Z"
   },
   "/plural-features/plural-ai/setup": {
-    "relPath": "/plural-features/plural-ai/multi-model-configuration.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
+    "relPath": "/plural-features/workbenches/configure-ai-model-access.md",
+    "lastmod": "2027-01-01T18:00:20.949Z"
   },
   "/ai/architecture": {
-    "relPath": "/plural-features/plural-ai/index.md",
+    "relPath": "/plural-features/workbenches/index.md",
     "lastmod": "2026-10-20T19:27:25.000Z"
   },
   "/ai/cost": {
-    "relPath": "/plural-features/plural-ai/index.md",
+    "relPath": "/plural-features/workbenches/index.md",
     "lastmod": "2026-10-20T19:27:25.000Z"
   },
   "/plural-features/plural-ai/architecture": {
-    "relPath": "/plural-features/plural-ai/index.md",
+    "relPath": "/plural-features/workbenches/index.md",
     "lastmod": "2026-10-20T19:27:25.000Z"
   },
   "/plural-features/plural-ai/arch-diagram": {
-    "relPath": "/plural-features/plural-ai/index.md",
+    "relPath": "/plural-features/workbenches/index.md",
     "lastmod": "2026-10-20T19:27:25.000Z"
   },
   "/plural-features/plural-ai/cost": {
-    "relPath": "/plural-features/plural-ai/index.md",
+    "relPath": "/plural-features/workbenches/index.md",
     "lastmod": "2026-10-20T19:27:25.000Z"
   },
   "/ai/overview": {
-    "relPath": "/plural-features/plural-ai/index.md",
+    "relPath": "/plural-features/workbenches/index.md",
     "lastmod": "2026-10-20T19:27:25.000Z"
   },
   "/deployments/pr/crds": {
-    "relPath": "/plural-features/pr-automation/crds.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
+    "relPath": "/plural-features/self-service/pr-automation/crds.md",
+    "lastmod": "2027-01-01T18:00:21.126Z"
   },
   "/deployments/pr/testing": {
-    "relPath": "/plural-features/pr-automation/testing.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
+    "relPath": "/plural-features/self-service/pr-automation/testing.md",
+    "lastmod": "2027-01-01T18:00:21.193Z"
   },
   "/deployments/pr/pipelines": {
-    "relPath": "/plural-features/pr-automation/pipelines.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
+    "relPath": "/plural-features/self-service/pr-automation/pipelines.md",
+    "lastmod": "2027-01-01T18:00:21.261Z"
   },
   "/deployments/pr-automation": {
-    "relPath": "/plural-features/pr-automation/index.md",
-    "lastmod": "2026-10-20T19:27:25.000Z"
+    "relPath": "/plural-features/self-service/pr-automation/index.md",
+    "lastmod": "2027-01-01T18:00:21.328Z"
   },
   "/deployments/templating": {
     "relPath": "/plural-features/continuous-deployment/service-templating/index.md",
-    "lastmod": "2026-12-31T20:54:10.100Z"
+    "lastmod": "2027-01-01T18:00:21.398Z"
   },
   "/deployments/multi-tenancy": {
     "relPath": "/plural-features/projects-and-multi-tenancy/index.md",
@@ -1073,11 +1165,11 @@
   },
   "/management-api-reference": {
     "relPath": "/api-reference/kubernetes/management-api-reference.md",
-    "lastmod": "2026-12-31T17:23:57.000Z"
+    "lastmod": "2026-12-31T23:48:14.000Z"
   },
   "/agent-api-reference": {
     "relPath": "/api-reference/kubernetes/agent-api-reference.md",
-    "lastmod": "2026-12-31T17:23:57.000Z"
+    "lastmod": "2026-12-31T23:48:14.000Z"
   },
   "/plural-features/workbenches/tools": {
     "relPath": "/plural-features/workbenches/integrations/tools.md",

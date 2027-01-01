@@ -26,7 +26,7 @@ The following files can have Liquid templating applied to them:
 
 You will have the following data fields available for templating:
 
-- `configuration` - a `map[string]string` which contains any secrets configured for that service
+- `configuration` - a `map[string]string` which contains any secrets configured for that service, see [Secret configuration](/plural-features/continuous-deployment/secret-configuration)
 - `cluster` - a stripped-down struct containing metadata about a cluster
 - `imports` - imported data from Plural Stacks
 - `service` - a stripped-down representation of the current service's spec, including name, namespace, and Helm settings like values and values files

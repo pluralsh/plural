@@ -64,7 +64,7 @@ This will trigger Plural to attempt an auto-merge every 5 minutes from 1am-2am. 
 
 ## PR <> Plural Governance Correlation
 
-To understand how PR governance works, we recommend reading the [governance docs](/plural-features/pr-automation/governance).  That said, tying a PR to a governance controller is simple:
+To understand how PR governance works, we recommend reading the [governance docs](/plural-features/self-service/pr-automation/governance).  That said, tying a PR to a governance controller is simple:
 
 ```
 Plural governance: {governance-name}

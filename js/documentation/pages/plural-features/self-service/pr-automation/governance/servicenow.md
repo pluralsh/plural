@@ -3,7 +3,7 @@ title: ServiceNow Governance
 description: Dedicated PR <-> Change Request Sync into ServiceNow
 ---
 
-The ServiceNow governance controller allows a pull request to be synchronized with a ServiceNow change request, so enterprises can implement GitOps flexibly without sacrificing the auditing and governance posture they've built around the ServiceNow ecosystem.  Before implementing, it's worth briefly looking through the [docs on PR governance](/plural-features/pr-automation/governance) to familiarize yourself with the model.
+The ServiceNow governance controller allows a pull request to be synchronized with a ServiceNow change request, so enterprises can implement GitOps flexibly without sacrificing the auditing and governance posture they've built around the ServiceNow ecosystem.  Before implementing, it's worth briefly looking through the [docs on PR governance](/plural-features/self-service/pr-automation/governance) to familiarize yourself with the model.
 
 {% callout severity="info" header="Ensure Webhook Present!" %}
 For this to work, it's assumed you have an SCM webhook configured to provide Plural with an event stream for pull requests/merge requests from your SCM provider.  We support all major SCM providers, and webhooks are easy to set up at Self Service -> SCM Management.  Most SCM providers also have ways to limit the scope of webhook events to individual repository sets in case it cannot be implemented organization-wide.

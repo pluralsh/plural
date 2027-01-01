@@ -137,6 +137,9 @@ defmodule Console.AI.Workbench.MCP.ToolsetTest do
         {:ok, [spec("web_search_exa"), spec("web_fetch_exa"), spec("create_agent_exa")]}
       end)
 
+      # a cached listing doesn't touch the client, so it's warmed for the calls to come
+      expect(MCP, :warm, 3, fn %{id: id} -> assert id == exa.id; :ok end)
+
       for opts <- [[], [], [readonly: false]] do
         tools = Toolset.tools(bench, user, opts) |> Toolset.filter({:categories, [:search]})
         assert Enum.map(tools, &Toolset.mcp_name/1) == ["exa_web_web_search_exa", "exa_web_web_fetch_exa"]

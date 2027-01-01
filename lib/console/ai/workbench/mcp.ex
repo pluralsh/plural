@@ -1,8 +1,11 @@
 defmodule Console.AI.Workbench.MCP do
+  alias Anubis.MCP.Error
   alias Console.AI.MCP.Tool
   alias Console.AI.Tools.Workbench.MCP, as: MCPTool
   alias Console.AI.Workbench.MCP.{Basic, Linear, Atlassian, Exa, Github, Clients}
   alias Console.Schema.{WorkbenchTool, WorkbenchJob}
+
+  @ready_timeout :timer.seconds(10)
 
   @callback transport(%WorkbenchTool{}) :: {:streamable_http, list}
 
@@ -32,6 +35,13 @@ defmodule Console.AI.Workbench.MCP do
     end)
   end
 
+  @doc "Starts a tool's client in the background, or keeps a running one from idling out, ahead of calls to it."
+  @spec warm(WorkbenchTool.t) :: :ok
+  def warm(%WorkbenchTool{} = tool) do
+    Task.Supervisor.start_child(Console.AI.TaskSupervisor, fn -> Clients.ensure_started(tool) end)
+    :ok
+  end
+
   def expand_tools(%{} = tools, job), do: expand_tools(Map.values(tools), job)
   def expand_tools(tools, %WorkbenchJob{} = j) when is_list(tools) do
     Enum.filter(tools, &mcp?/1)
@@ -48,10 +58,7 @@ defmodule Console.AI.Workbench.MCP do
   end
 
   def list_tools(%WorkbenchTool{} = t) do
-    with {:ok, _} <- Clients.ensure_started(t) do
-      # a freshly started client may still be mid-handshake
-      Console.Retrier.retry(fn -> call(t, &Anubis.Client.list_tools/1) end, max: 8, pause: 150)
-    end
+    Console.Retrier.retry(fn -> call(t, &Anubis.Client.list_tools/1) end, max: 3, pause: 150)
     |> case do
       {:ok, %Anubis.MCP.Response{result: %{"tools" => found}}} when is_list(found) ->
         {:ok, Enum.flat_map(found, fn
@@ -74,17 +81,47 @@ defmodule Console.AI.Workbench.MCP do
   # a rejected request's error carries the server's url, and some servers (Exa) take their api key in its query
   defp describe(error), do: inspect(error) |> String.replace(~r/(apiKey=)[^&"\s]+/i, "\\1[redacted]")
 
-  # a client can expire between the lookup and the call.  only :noproc is retried, since the
-  # request provably never reached the server, so a tool call is never sent twice
+  # Clients are shared and outlive any one caller, so a call may find one that has just started, has expired, or whose
+  # session the server has dropped.  A fresh client is waited for and a dead one replaced, but a call is only retried
+  # when it provably never ran, so a tool call is never sent twice.
   defp call(t, fun, retries \\ 1) do
-    with {:ok, _} <- Clients.ensure_started(t) do
-      try do
-        fun.(Clients.name(t))
-      catch
-        :exit, {:noproc, _} when retries > 0 -> call(t, fun, retries - 1)
-        :exit, reason -> {:error, {:exit, reason}}
+    with {:ok, pid} <- Clients.ensure_started(t) do
+      case ready(t) do
+        :ok -> send_call(t, pid, fun, retries)
+        {:error, {:exit, {:timeout, _}}} = err ->
+          Clients.stop(pid)
+          err
+        err -> replace(t, pid, fun, retries, err)
       end
     end
+  end
+
+  defp send_call(t, pid, fun, retries) do
+    case safe(fn -> fun.(Clients.name(t)) end) do
+      {:error, {:exit, {:noproc, _}}} = err -> replace(t, pid, fun, retries, err)
+      {:error, %Error{reason: :send_failure, data: %{original_reason: reason}}} = err ->
+        if session_lost?(reason), do: replace(t, pid, fun, retries, err), else: err
+      res -> res
+    end
+  end
+
+  # the server turned the call away for its session, which the client won't open again by itself.  servers should
+  # answer a 404, which anubis reports as an expired session, but some answer a 400 naming the session id
+  defp session_lost?(:session_expired), do: true
+  defp session_lost?({:http_error, 400, body}) when is_binary(body), do: body =~ ~r/session.?id/i
+  defp session_lost?(_), do: false
+
+  defp replace(t, pid, fun, retries, err) do
+    Clients.stop(pid)
+    if retries > 0, do: call(t, fun, retries - 1), else: err
+  end
+
+  defp ready(t), do: safe(fn -> Anubis.Client.await_ready(Clients.name(t), timeout: @ready_timeout) end)
+
+  defp safe(fun) do
+    fun.()
+  catch
+    :exit, reason -> {:error, {:exit, reason}}
   end
 
   defp concat_content(content) when is_list(content) do

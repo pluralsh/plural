@@ -1,5 +1,7 @@
 defmodule Console.AI.Workbench.MCP.ClientsTest do
   use Console.DataCase, async: false
+  use Mimic
+  alias Anubis.MCP.Error
   alias Console.AI.Workbench.MCP
   alias Console.AI.Workbench.MCP.Clients
   alias Console.Schema.{McpServer, WorkbenchTool}
@@ -88,6 +90,48 @@ defmodule Console.AI.Workbench.MCP.ClientsTest do
     end
   end
 
+  describe "MCP.invoke/3" do
+    test "the first call after a client stops waits for the new one, and later calls share it" do
+      tool = echo_tool()
+      assert {:ok, "Echo: one"} = MCP.invoke(tool, "echo", %{"message" => "one"})
+      {:ok, pid} = Clients.ensure_started(tool)
+      assert {:ok, "Echo: two"} = MCP.invoke(tool, "echo", %{"message" => "two"})
+      assert {:ok, ^pid} = Clients.ensure_started(tool)
+
+      Clients.stop(pid)
+      assert {:ok, "Echo: three"} = MCP.invoke(tool, "echo", %{"message" => "three"})
+      {:ok, replacement} = Clients.ensure_started(tool)
+      refute replacement == pid
+    end
+
+    test "a session the server dropped is replaced, and the rejected call sent again" do
+      tool = echo_tool()
+      for reason <- [:session_expired, {:http_error, 400, "Bad Request: No valid session ID provided"}] do
+        {:ok, pid} = Clients.ensure_started(tool)
+        expect(Anubis.Client, :call_tool, fn _, _, _ -> {:error, Error.transport(:send_failure, %{original_reason: reason})} end)
+        expect(Anubis.Client, :call_tool, fn client, name, args ->
+          call_original(Anubis.Client, :call_tool, [client, name, args])
+        end)
+
+        assert {:ok, "Echo: hi"} = MCP.invoke(tool, "echo", %{"message" => "hi"})
+        refute {:ok, pid} == Clients.ensure_started(tool)
+      end
+    end
+
+    test "a call that may have run is never sent again" do
+      tool = echo_tool()
+      failures = [
+        fn -> exit({:timeout, :call}) end,
+        fn -> {:error, Error.transport(:send_failure, %{original_reason: {:http_error, 500, "boom"}})} end
+      ]
+
+      for failure <- failures do
+        expect(Anubis.Client, :call_tool, fn _, _, _ -> failure.() end)
+        assert {:error, _} = MCP.invoke(tool, "echo", %{"message" => "hi"})
+      end
+    end
+  end
+
   describe "MCP.start_clients/1" do
     test "only starts clients for MCP-backed tools" do
       server = insert(:mcp_server, url: "http://localhost:3001/mcp", protocol: :streamable_http)
@@ -114,6 +158,11 @@ defmodule Console.AI.Workbench.MCP.ClientsTest do
       {:ok, claims} = Console.Jwt.MCP.exchange(jwt)
       assert claims["sub"] == Console.Services.Users.get_bot!("console").email
     end
+  end
+
+  defp echo_tool() do
+    server = insert(:mcp_server, url: "http://localhost:3001/mcp", protocol: :streamable_http)
+    insert(:workbench_tool, tool: :mcp, name: "echo", mcp_server: server)
   end
 
   # Clients is app-wide, so clients other modules started (eg workbench engine runs) can

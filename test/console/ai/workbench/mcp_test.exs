@@ -44,6 +44,8 @@ defmodule Console.AI.Workbench.MCPTest do
     assert url =~ "exa-secret"
 
     stub(MCP.Clients, :ensure_started, fn _ -> {:ok, self()} end)
+    stub(MCP.Clients, :stop, fn _ -> :ok end)
+    stub(Anubis.Client, :await_ready, fn _, _ -> :ok end)
     stub(Anubis.Client, :call_tool, fn _, _, _ ->
       {:error, {:authorization_required, Challenge.from_response(url, 401, [])}}
     end)

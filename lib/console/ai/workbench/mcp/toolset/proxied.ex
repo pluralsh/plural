@@ -62,7 +62,11 @@ defmodule Console.AI.Workbench.MCP.Toolset.Proxied do
       {:ok, found}
     else
       {:error, error} -> failed(tool, error)
-      cached -> cached
+      # the listing can outlive the client, so bring it back before the session's first call needs it
+      {:ok, _} = cached ->
+        MCP.warm(tool)
+        cached
+      :error -> :error
     end
   end
 

@@ -410,10 +410,10 @@ defmodule Console.GraphQL.Mutations.Deployments.AgentMutationsTest do
 
   describe "agentPrReview" do
     test "converts the review input to typed structs" do
+      insert(:scm_connection, default: true)
       user = insert(:user)
       run = insert(:agent_run, user: user, mode: :review)
       pr = insert(:pull_request, url: "https://github.com/pluralsh/console/pull/42")
-      insert(:scm_connection, default: true)
 
       expect(Console.Deployments.Pr.Dispatcher, :agent_review, fn _, found, review ->
         assert found.id == pr.id

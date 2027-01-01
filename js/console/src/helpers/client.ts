@@ -27,8 +27,13 @@ import fragments from '../generated/fragments.json'
 import { fetchToken, REFRESH_COOKIE_HEADERS } from './auth'
 import { sudoHeaders } from './sudo'
 
-import { onErrorHandler, restoreSession } from './refreshToken'
+import {
+  ensureFreshToken,
+  onErrorHandler,
+  restoreSession,
+} from './refreshToken'
 import { shouldRetryRequest } from './retryPolicy'
+import { notifySocketReconnect } from './socketReconnect'
 
 import customFetch from './uploadLink'
 
@@ -207,7 +212,7 @@ export function buildClient(
       url: gqlwsUrl,
       lazy: true,
       connectionParams: async () => {
-        await restoreSession().catch(console.error)
+        await ensureFreshToken().catch(console.error)
         const authorization = currentAuthorization()
         return authorization ? { token: authorization } : {}
       },
@@ -217,6 +222,11 @@ export function buildClient(
       keepAlive: 5_000,
       // Never give up reconnecting — this is a long-lived application socket.
       retryAttempts: Infinity,
+      on: {
+        connected: (_socket, _payload, wasRetry) => {
+          if (wasRetry) notifySocketReconnect()
+        },
+      },
     })
   )
 

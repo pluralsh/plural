@@ -36,6 +36,7 @@ import {
   stopServiceAccountImpersonation,
 } from './impersonation'
 import {
+  ensureFreshToken,
   getRefreshedToken,
   onErrorHandler,
   restoreSession,
@@ -110,6 +111,27 @@ describe('session', () => {
 
     await getRefreshedToken()
     expect(query).toHaveBeenCalledTimes(2)
+  })
+
+  it('replaces a jwt that is about to expire before a websocket connects', async () => {
+    const jwt = (ttlSeconds: number) =>
+      `e30.${btoa(JSON.stringify({ exp: Date.now() / 1000 + ttlSeconds }))}.sig`
+    respond()
+
+    startSession({ jwt: jwt(600), refreshToken: null })
+    await ensureFreshToken()
+    expect(query).not.toHaveBeenCalled()
+
+    setToken(jwt(-60))
+    await ensureFreshToken()
+    expect(query).toHaveBeenCalledOnce()
+    expect(fetchToken()).toBe('jwt-2')
+
+    // a jwt without a session to refresh it with is used as it is
+    wipeSession()
+    setToken(jwt(-60))
+    await ensureFreshToken()
+    expect(query).toHaveBeenCalledOnce()
   })
 
   it('asks nothing of the server without a session', async () => {

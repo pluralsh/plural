@@ -1,4 +1,5 @@
-import { ApolloCache, useApolloClient } from '@apollo/client'
+import { ApolloCache, ApolloClient, useApolloClient } from '@apollo/client'
+import { useSubscriptionRecovery } from 'components/hooks/useSubscriptionRecovery'
 import {
   Delta,
   QueuedPromptTinyFragment,
@@ -21,17 +22,25 @@ import {
   WorkbenchJobFragmentDoc,
 } from 'generated/graphql-documents'
 import { sortBy } from 'lodash'
-import { useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   appendConnectionToEnd,
   updateCache,
   updateFragment,
 } from 'utils/graphql'
 import { isNonNullable } from 'utils/isNonNullable'
+import { onReturnToTab, RETURN_TO_TAB_MIN_HIDDEN_MS } from 'utils/visibility'
 import { isJobRunning } from './WorkbenchJobActivity'
 import { isWorkbenchJobAction } from './workbenchJobActionsUtils'
 
 const ACTION_QUERIES = ['WorkbenchJobActionSummary', 'WorkbenchJobActions']
+// everything on the job page that subscriptions keep current
+const JOB_QUERIES = new Set([
+  'WorkbenchJob',
+  'WorkbenchJobActivities',
+  'WorkbenchJobActivity',
+  ...ACTION_QUERIES,
+])
 
 // keyed by activity id
 type WorkbenchJobLatestThoughtMap = Record<string, WorkbenchJobThoughtFragment>
@@ -53,7 +62,17 @@ export function useWorkbenchJobStreams(
   >([])
   const thinkingKeyRef = useRef(0)
 
-  useWorkbenchJobDeltaSubscription({
+  // events published while the socket was down or the tab frozen are lost, and
+  // polling only covers jobs last seen running, so one that was resumed in the
+  // meantime would look finished until the page is reloaded
+  const catchUp = useCallback(() => refetchJobQueries(client), [client])
+  const recovery = { skip: !jobId, onRecover: catchUp }
+  useEffect(
+    () => onReturnToTab(catchUp, RETURN_TO_TAB_MIN_HIDDEN_MS),
+    [catchUp]
+  )
+
+  const jobDeltas = useWorkbenchJobDeltaSubscription({
     variables: { id: jobId ?? '' },
     skip: !jobId,
     onData: ({ data: { data } }) => {
@@ -61,6 +80,7 @@ export function useWorkbenchJobStreams(
       if (status && !isJobRunning(status)) setJobLevelThinking([])
     },
   })
+  useSubscriptionRecovery(jobDeltas, recovery)
 
   useWorkbenchJobProgressSubscription({
     variables: { jobId: jobId ?? '' },
@@ -76,10 +96,9 @@ export function useWorkbenchJobStreams(
     },
   })
 
-  useWorkbenchJobThoughtDeltaSubscription({
+  const thoughtDeltas = useWorkbenchJobThoughtDeltaSubscription({
     variables: { jobId: jobId ?? '' },
     skip: !jobId,
-    ignoreResults: true,
     onData: ({ data: { data } }) => {
       const thought = data?.workbenchJobThoughtDelta?.payload
       const activityId = thought?.activity?.id
@@ -88,9 +107,11 @@ export function useWorkbenchJobStreams(
       setLatestThoughtMap((prev) => ({ ...prev, [activityId]: thought }))
     },
   })
+  useSubscriptionRecovery(thoughtDeltas, recovery)
   useWorkbenchJobActivityDeltas(jobId, {
     skip: !activityQueryLoaded,
     onCreate: () => setJobLevelThinking([]),
+    onRecover: catchUp,
   })
   useQueuedPromptDeltaSubscription({
     variables: { jobId: jobId ?? '' },
@@ -124,14 +145,23 @@ export function useWorkbenchJobStreams(
 // keeps the job's cached activities, and the action queries fed by them, current
 export function useWorkbenchJobActivityDeltas(
   jobId: Nullable<string>,
-  { skip = false, onCreate }: { skip?: boolean; onCreate?: () => void } = {}
+  {
+    skip = false,
+    onCreate,
+    onRecover,
+  }: {
+    skip?: boolean
+    onCreate?: () => void
+    // called when deltas may have been missed
+    onRecover?: () => void
+  } = {}
 ) {
   const client = useApolloClient()
 
-  useWorkbenchJobActivityDeltaSubscription({
+  // not `ignoreResults`, which would also hide the errors to recover from
+  const activityDeltas = useWorkbenchJobActivityDeltaSubscription({
     variables: { jobId: jobId ?? '' },
     skip: !jobId || skip,
-    ignoreResults: true,
     onData: ({ data: { data } }) => {
       const activityDelta = data?.workbenchJobActivityDelta
       const activity = activityDelta?.payload
@@ -146,7 +176,15 @@ export function useWorkbenchJobActivityDeltas(
         client.refetchQueries({ include: ACTION_QUERIES })
     },
   })
+  useSubscriptionRecovery(activityDeltas, { skip: !jobId || skip, onRecover })
 }
+
+// only those on screen; identical requests in flight are shared, so it's fine
+// for several subscriptions to recover at once
+const refetchJobQueries = (client: ApolloClient<object>) =>
+  client.getObservableQueries('active').forEach((query) => {
+    if (JOB_QUERIES.has(query.queryName ?? '')) query.refetch().catch(() => {})
+  })
 
 export const appendActivityToCache = (
   cache: ApolloCache<object>,

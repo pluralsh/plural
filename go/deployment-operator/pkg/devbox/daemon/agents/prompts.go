@@ -276,11 +276,7 @@ func (m *Manager) runTurn(ctx context.Context, t *thread, qp *queuedPrompt) {
 		}
 		fg.Meta = acp.MetaStruct(res)
 	}
-	for _, in := range m.interactions {
-		if in.proto.GetThreadId() == t.id && in.proto.GetState() == devboxv1.InteractionState_INTERACTION_STATE_PENDING {
-			m.resolveInteractionLocked(in, devboxv1.InteractionState_INTERACTION_STATE_CANCELLED, nil, nil)
-		}
-	}
+	m.cancelInteractionsLocked(t)
 	m.reportPromptResultLocked(t, qp.promptID, fg.GetStopReason(), fg.GetError().GetMessage())
 	m.setForegroundLocked(s, fg)
 	for _, child := range m.childrenLocked(s.id) {
@@ -389,15 +385,38 @@ func (m *Manager) CancelPrompt(ctx context.Context, ref *devboxv1.ThreadRef) (bo
 		if stopped, err := m.stopTask(ctx, c, s.id, turnID); stopped && err == nil {
 			return true, nil
 		}
-		return true, m.cancelTurn(ctx, c, t)
+		return true, m.interruptAgent(ctx, c, t, s, turnID)
 	case turn:
-		return true, m.cancelTurn(ctx, c, t)
+		return true, m.interruptAgent(ctx, c, t, s, turnID)
 	case len(background) > 0:
 		return m.stopBackground(ctx, c, s, background)
 	case subagent:
-		return true, m.cancelTurn(ctx, c, t)
+		return true, m.interruptAgent(ctx, c, t, s, turnID)
 	}
 	return false, nil
+}
+
+// interruptAgent sends session/cancel for work the agent started itself, unless the thread has moved on from it (to a
+// prompt, another turn or another session) since the caller looked: that isn't what was asked to stop.
+func (m *Manager) interruptAgent(ctx context.Context, c *agentConn, t *thread, s *session, turnID string) error {
+	m.mu.Lock()
+	if t.session != s || t.running || s.autonomousTurn != turnID {
+		m.mu.Unlock()
+		return nil
+	}
+	m.cancelInteractionsLocked(t)
+	m.mu.Unlock()
+	if err := c.conn.Notify(ctx, acp.MethodSessionCancel, map[string]any{"sessionId": s.id}); err != nil {
+		return err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	// an inferred turn has no end signal, and the tool calls it was interrupted in may never report theirs. Should the
+	// agent go on after all, its output starts the turn again.
+	if s.inferredTurn && s.autonomousTurn == "" {
+		m.endAgentTurnLocked(s, "cancelled")
+	}
+	return nil
 }
 
 // stopTask asks the agent to stop one of its tasks. Tasks belong to the thread's session, whichever subagent runs them.
@@ -463,14 +482,19 @@ func (m *Manager) stopBackground(ctx context.Context, c *agentConn, s *session, 
 		fmt.Sprintf("%s: %s", why, strings.Join(left, ", ")), nil)
 }
 
-func (m *Manager) cancelTurn(ctx context.Context, c *agentConn, t *thread) error {
-	m.mu.Lock()
-	s := t.session
+// cancelInteractionsLocked cancels what t's turn was waiting on a human for.
+func (m *Manager) cancelInteractionsLocked(t *thread) {
 	for _, in := range m.interactions {
 		if in.proto.GetThreadId() == t.id && in.proto.GetState() == devboxv1.InteractionState_INTERACTION_STATE_PENDING {
 			m.resolveInteractionLocked(in, devboxv1.InteractionState_INTERACTION_STATE_CANCELLED, nil, nil)
 		}
 	}
+}
+
+func (m *Manager) cancelTurn(ctx context.Context, c *agentConn, t *thread) error {
+	m.mu.Lock()
+	s := t.session
+	m.cancelInteractionsLocked(t)
 	cancel := t.turnCancel
 	m.mu.Unlock()
 	if s == nil {

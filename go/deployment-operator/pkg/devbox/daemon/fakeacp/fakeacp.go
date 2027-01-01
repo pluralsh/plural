@@ -229,6 +229,11 @@ func (f *fakeAgent) HandleRequest(ctx context.Context, method string, raw json.R
 		if strings.HasPrefix(id, "mon-") {
 			return map[string]any{"stopped": false}, nil
 		}
+		// a task that ended by itself while the agent was getting to it
+		if strings.HasPrefix(id, "slow-") {
+			time.Sleep(500 * time.Millisecond)
+			return map[string]any{"stopped": false}, nil
+		}
 		f.update(sid, map[string]any{"sessionUpdate": "async_task_state_update", "asyncTaskId": id, "state": "stopped"})
 		return map[string]any{"stopped": true}, nil
 	case acp.MethodSessionPrompt:

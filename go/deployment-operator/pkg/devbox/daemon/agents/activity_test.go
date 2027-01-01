@@ -455,16 +455,91 @@ func TestCancelStopsTheAgentsOwnTurnThenItsBackgroundCommands(t *testing.T) {
 	}
 }
 
-// A turn with no task of its own can only be interrupted.
+// A turn with no task of its own can only be interrupted, and nothing reports its end: it ends with the interrupt, even
+// with a tool call in flight, so the next cancel reaches the background command.
 func TestCancelInterruptsAnUnannouncedTurn(t *testing.T) {
 	h, s, _ := idleThreadWithProcs(t)
+	asyncTask(h, s, acp.AsyncTaskSpawned, "bg-1", "local_bash", "running")
 	h.m.mu.Lock()
-	h.m.applyUpdateLocked(h.m.conns[claude], s.GetSessionId(), acp.Object{"sessionUpdate": "agent_message_chunk", "content": acp.Object{"type": "text", "text": "more"}})
+	h.m.applyUpdateLocked(h.m.conns[claude], s.GetSessionId(), acp.Object{"sessionUpdate": "tool_call", "toolCallId": "tc-long", "title": "make test", "kind": "execute", "status": "in_progress"})
 	h.m.mu.Unlock()
 	if ok, err := cancelThread(t, h, s); err != nil || !ok {
 		t.Fatalf("cancel: %v %v", ok, err)
 	}
 	eventually(t, "session/cancel", func() bool { return len(h.calls(t, acp.MethodSessionCancel)) == 1 })
+	if st, why := state(t, h); st != running || !strings.HasPrefix(why, "background") {
+		t.Fatalf("after the interrupt: %v (%s)", st, why)
+	}
+	if ok, err := cancelThread(t, h, s); err != nil || !ok {
+		t.Fatalf("cancelling the background command: %v %v", ok, err)
+	}
+	eventually(t, "the thread to go idle", func() bool { st, _ := state(t, h); return st == idle })
+}
+
+// A prompt that starts while the agent is still answering the stop isn't what was asked to stop.
+func TestCancelLeavesAPromptThatStartedMeanwhile(t *testing.T) {
+	h, s, _ := idleThreadWithProcs(t)
+	asyncTask(h, s, acp.AsyncTaskSpawned, "slow-turn-1", "turn", "running")
+	done := make(chan error, 1)
+	go func() {
+		_, err := h.m.CancelPrompt(context.Background(), &devboxv1.ThreadRef{InstanceId: instance, ThreadId: s.GetThreadId()})
+		done <- err
+	}()
+	eventually(t, "the stop call", func() bool { return stopCalls(t, h) == 1 })
+	asyncTask(h, s, acp.AsyncTaskStateUpdate, "slow-turn-1", "turn", "completed")
+	h.prompt(t, s, "p-new", "block")
+	eventually(t, "the new prompt's turn", func() bool {
+		h.m.mu.Lock()
+		defer h.m.mu.Unlock()
+		return promptTurnRunning(h.m.sessions[s.GetSessionId()])
+	})
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	// calls reach the agent in order, so a session/cancel would be logged before this one
+	if _, err := h.m.conns[claude].call(context.Background(), acp.MethodSessionList, map[string]any{}); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(h.calls(t, acp.MethodSessionCancel)); n != 0 {
+		t.Fatalf("the new prompt was cancelled (%d session/cancel)", n)
+	}
+	if ok, err := cancelThread(t, h, s); err != nil || !ok {
+		t.Fatalf("cancelling the prompt itself: %v %v", ok, err)
+	}
+}
+
+// terminal/kill reaches what a command left in its process group after exiting.
+func TestTerminalKillReachesTheGroupOfAnExitedCommand(t *testing.T) {
+	if _, err := os.Stat("/proc/self/stat"); err != nil {
+		t.Skip("needs /proc")
+	}
+	h, s, _ := idleThreadWithProcs(t)
+	pidFile := filepath.Join(t.TempDir(), "pid")
+	res, rerr := h.m.createClientTerminal(acp.Object{"sessionId": s.GetSessionId(), "command": "sh",
+		"args": []any{"-c", "sleep 60 >/dev/null 2>&1 & echo $! > " + pidFile}})
+	if rerr != nil {
+		t.Fatal(rerr)
+	}
+	id := res.(map[string]any)["terminalId"].(string)
+	h.m.termMu.Lock()
+	term := h.m.terms[id]
+	h.m.termMu.Unlock()
+	<-term.done
+	pid, err := os.ReadFile(pidFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	alive := func() bool {
+		stat, err := os.ReadFile("/proc/" + strings.TrimSpace(string(pid)) + "/stat")
+		return err == nil && !strings.Contains(string(stat), ") Z ")
+	}
+	if !alive() {
+		t.Fatal("the child didn't outlive its shell")
+	}
+	if _, rerr := h.m.clientTerminal(context.Background(), nil, acp.MethodTerminalKill, acp.MustJSON(acp.Object{"terminalId": id})); rerr != nil {
+		t.Fatal(rerr)
+	}
+	eventually(t, "the child to die", func() bool { return !alive() })
 }
 
 // What the agent can't stop is an error naming it, not a silent success, and the rest is stopped anyway.

@@ -160,7 +160,11 @@ func (m *Manager) clientTerminal(ctx context.Context, c *agentConn, method strin
 		t.kill()
 		return map[string]any{}, nil
 	case acp.MethodTerminalRelease:
-		t.kill()
+		select {
+		case <-t.done:
+		default:
+			t.kill()
+		}
 		m.termMu.Lock()
 		delete(m.terms, id)
 		m.termMu.Unlock()
@@ -170,14 +174,9 @@ func (m *Manager) clientTerminal(ctx context.Context, c *agentConn, method strin
 	return nil, &acp.RequestError{Code: -32601, Message: "method not found: " + method}
 }
 
-// kill ends the terminal's command and everything in its process group.
+// kill ends everything in the terminal's process group, which can outlive the command that started it.
 func (t *clientTerminal) kill() {
-	if t.cmd.Process == nil {
-		return
-	}
-	select {
-	case <-t.done:
-	default:
+	if t.cmd.Process != nil {
 		_ = syscall.Kill(-t.cmd.Process.Pid, syscall.SIGKILL)
 	}
 }

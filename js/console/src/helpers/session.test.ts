@@ -248,6 +248,10 @@ describe('session', () => {
   it("doesn't become someone else when their refresh token ends up in the cookie", async () => {
     const jwt = (sub: string) => `h.${btoa(JSON.stringify({ sub }))}.s`
     startSession({ jwt: jwt('user:b'), refreshToken: null })
+    await vi.waitFor(() =>
+      expect(localStorage.getItem('session-user')).toBeTruthy()
+    )
+    expect(localStorage.getItem('session-user')).not.toContain('user:b')
     setToken(null)
 
     respond(null, jwt('user:b'))

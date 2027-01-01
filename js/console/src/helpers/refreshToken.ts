@@ -54,8 +54,8 @@ const performTokenRefresh = async (session: string | null) => {
   const jwt = data?.refresh?.jwt
   if (!jwt) return undefined
   // the cookie is someone else's, so they have to log in again. A token older windows left us can be of a newer login
-  if (token === '' && !isOurSession(jwt)) return undefined
-  recordSessionUser(jwt)
+  if (token === '' && !(await isOurSession(jwt))) return undefined
+  await recordSessionUser(jwt)
   await saveRefreshedToken(data.refresh?.refreshToken?.token, token)
 
   const email = getImpersonatedEmail()

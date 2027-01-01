@@ -24,7 +24,7 @@ const REPLACED_TOKEN_GRACE_MS = 2 * 60 * 60 * 1000
 // The service account being impersonated, see ./impersonation
 export const IMPERSONATION_KEY = 'impersonated-service-account'
 
-// Whose session this is, the subject of its jwt. A response that was still on its way when someone else logged in can leave the
+// Whose session this is, a hash of its jwt's subject. A response that was still on its way when someone else logged in can leave the
 // prior user's refresh token in the cookie, which we can't see
 const SESSION_USER = 'session-user'
 
@@ -38,15 +38,17 @@ function jwtSubject(jwt: string): string | undefined {
   }
 }
 
-export function recordSessionUser(jwt: string) {
+export async function recordSessionUser(jwt: string) {
   const user = jwtSubject(jwt)
-  if (user) localStorage.setItem(SESSION_USER, user)
+  if (user) localStorage.setItem(SESSION_USER, await fingerprint(user))
 }
 
-export function isOurSession(jwt: string) {
-  const user = localStorage.getItem(SESSION_USER)
+export async function isOurSession(jwt: string) {
+  const recorded = localStorage.getItem(SESSION_USER)
+  if (!recorded) return true
+  const user = jwtSubject(jwt)
 
-  return !user || jwtSubject(jwt) === user
+  return !!user && (await fingerprint(user)) === recorded
 }
 
 // where older frontends stored their jwts. TODO: remove once no window can still be running one

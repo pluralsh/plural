@@ -12,6 +12,12 @@ end
 
 defmodule Console.AI.Workbench.Skills.Builtins do
   alias Console.AI.Workbench.Skill
+
+  # recompile when a skill is edited, as their contents are read into the module
+  for file <- ~w(canvas filesystem sandbox-scripting sandbox-builtins) do
+    @external_resource Console.priv_filename(["prompts", "workbench", "skills", "#{file}.md"])
+  end
+
   @canvas File.read!(Console.priv_filename(["prompts", "workbench", "skills", "canvas.md"]))
   @filesystem File.read!(Console.priv_filename(["prompts", "workbench", "skills", "filesystem.md"]))
   @sandbox_scripting File.read!(Console.priv_filename(["prompts", "workbench", "skills", "sandbox-scripting.md"]))

@@ -19,12 +19,12 @@ defmodule Console.AI.Tools.Workbench.CodemodeExamplesTest do
   setup do
     # one cluster that works and one that doesn't
     stub(ClusterList, :implement, fn %ClusterList{} ->
-      Jason.encode([%{handle: "prod", current_version: "1.33"}, %{handle: "down", current_version: "1.32"}])
+      Jason.encode([%{handle: "prod", current_version: "1.33"}, %{handle: "down", current_version: nil}])
     end)
 
     stub(RawKubeList, :implement, fn
       %RawKubeList{cluster: "down"} -> {:ok, "No cluster found matching handle=down"}
-      %RawKubeList{kind: "Pod"} -> {:ok, %{"items" => [pod("ok", "Running", 0), pod("bad", "Pending", 9)]}}
+      %RawKubeList{kind: "Pod"} -> {:ok, %{"items" => [pod("ok", "Running", 0), pod("bad", "Pending", 9), new_pod()]}}
     end)
 
     stub(RawKubeGet, :implement, fn %RawKubeGet{kind: "ReplicaSet", group: "apps", name: "web-1"} ->
@@ -39,7 +39,7 @@ defmodule Console.AI.Tools.Workbench.CodemodeExamplesTest do
 
   test "the description's examples run" do
     assert [_search, failing, _result] = Codemode.description(sandbox()) |> scripts() |> Enum.map(&run!/1)
-    assert %{"count" => 1, "failing" => [%{"cluster" => "prod", "pod" => "bad"}], "errors" => %{"down" => _}} = failing
+    assert %{"count" => 2, "failing" => [%{"cluster" => "prod", "pod" => "bad"}, %{"pod" => "new"}], "errors" => %{"down" => _}} = failing
   end
 
   test "the scripting skill's examples run" do
@@ -47,9 +47,9 @@ defmodule Console.AI.Tools.Workbench.CodemodeExamplesTest do
     assert [restarting, findings, pages, saved] = scripts(contents) |> Enum.map(&run!/1)
 
     assert %{"count" => 1, "worst" => [%{"pod" => "bad", "restarts" => 9}], "errors" => %{"down" => _}} = restarting
-    assert [%{"pod" => "bad", "conditions" => ["no nodes"], "deployment" => ["web"], "images" => ["web:1"]}] = findings
-    assert %{"total" => 2, "by_version" => %{"1.33" => 1, "1.32" => 1}} = pages
-    assert %{"pods" => 2, "phases" => %{"Running" => 1, "Pending" => 1}} = saved
+    assert [%{"pod" => "bad", "conditions" => ["no nodes"], "deployment" => ["web"], "images" => ["web:1"]}, %{"pod" => "new", "conditions" => []}] = findings
+    assert %{"total" => 2, "by_version" => %{"1.33" => 1, "unknown" => 1}} = pages
+    assert %{"pods" => 3, "phases" => %{"Running" => 1, "Pending" => 1, "unknown" => 1}} = saved
   end
 
   test "every agent can read the scripting skill its sandbox refers to" do
@@ -83,6 +83,9 @@ defmodule Console.AI.Tools.Workbench.CodemodeExamplesTest do
     assert {:ok, content} = Codemode.implement(%{sandbox() | python: python})
     Jason.decode!(content)["result"]
   end
+
+  # one that hasn't been given a status or owner
+  defp new_pod(), do: %{"metadata" => %{"name" => "new", "namespace" => "web"}, "status" => nil}
 
   defp pod(name, phase, restarts) do
     %{

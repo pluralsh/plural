@@ -49,11 +49,12 @@ def get(kind, name, version="v1", group=""):
 
 findings = []
 for pod in tools.list_k8s_resources(cluster="prod", version="v1", kind="Pod", namespace="web")["items"]:
-    if (pod.get("status") or {}).get("phase") == "Running":
+    status = pod.get("status") or {}
+    if status.get("phase") == "Running":
         continue
     owners = pod["metadata"].get("ownerReferences") or []
-    finding = {"pod": pod["metadata"]["name"], "phase": pod["status"].get("phase"), "conditions": [
-        c.get("message") for c in pod["status"].get("conditions") or [] if c.get("status") == "False"
+    finding = {"pod": pod["metadata"]["name"], "phase": status.get("phase"), "conditions": [
+        c.get("message") for c in status.get("conditions") or [] if c.get("status") == "False"
     ]}
     if owners and owners[0]["kind"] == "ReplicaSet":
         replicas = get("ReplicaSet", owners[0]["name"], group="apps")
@@ -76,7 +77,8 @@ while True:
 
 versions = {}
 for c in clusters:
-    versions[c["current_version"]] = versions.get(c["current_version"], 0) + 1
+    version = c.get("current_version") or "unknown"
+    versions[version] = versions.get(version, 0) + 1
 {"total": len(clusters), "by_version": versions}
 ```
 
@@ -93,7 +95,7 @@ Path("/scratch/web-pods.json").write_text(json.dumps(pods))
 
 phases = {}
 for p in pods:
-    phase = (p.get("status") or {}).get("phase")
+    phase = (p.get("status") or {}).get("phase") or "unknown"
     phases[phase] = phases.get(phase, 0) + 1
 {"saved": "/scratch/web-pods.json", "pods": len(pods), "phases": phases}
 ```

@@ -79,10 +79,6 @@ fragment StackRunFragment on StackRun {
             unlock
         }
     }
-    pluralCreds {
-        url
-        token
-    }
     actor { ...UserFragment }
     stack { ...InfrastructureStackFragment }
     state { ...StackStateFragment}
@@ -113,6 +109,8 @@ fragment StackRunMinimalFragment on StackRun {
     configuration { ...StackConfigurationFragment}
 }
 
+# What the stack run harness needs.  Only the cluster executing the run gets its pluralCreds, so they aren't in the other
+# fragments, which clients with a user's token select.
 fragment StackRunBaseFragment on StackRun {
     id
     type
@@ -473,6 +471,6 @@ query ListStackRuns($id: ID!, $after: String, $before: String, $first: Int, $las
 
 mutation TriggerRun($id: ID!) {
     triggerRun(id: $id) {
-        ...StackRunBaseFragment
+        ...StackRunMinimalFragment
     }
 }

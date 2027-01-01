@@ -1,50 +1,41 @@
-import {
-  fetchRefreshToken,
-  fetchToken,
-  getEncryptedAuthValue,
-  removeEncryptedAuthValue,
-  setEncryptedAuthValue,
-  setRefreshTokenForStorage,
-  setToken,
-} from './auth'
+import { announceSessionChange, IMPERSONATION_KEY } from './auth'
 
-const ORIGINAL_AUTH_TOKEN_KEY = 'impersonation-original-auth-token-v3'
-const ORIGINAL_REFRESH_TOKEN_KEY = 'impersonation-original-refresh-token-v3'
-const ORIGINAL_USER_LABEL_KEY = 'impersonation-original-user-label-v3'
+// Only who is impersonated is stored. The service account's jwt is minted with the original user's session, which stays
+// in place, whenever a window needs one (see `getRefreshedToken`).
 
-export function isImpersonatingServiceAccount() {
-  return !!getEncryptedAuthValue(ORIGINAL_AUTH_TOKEN_KEY)
+type Impersonation = { email: string; originalUserLabel?: Nullable<string> }
+
+function getImpersonation(): Impersonation | undefined {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(IMPERSONATION_KEY) ?? 'null')
+
+    return parsed?.email ? parsed : undefined
+  } catch {
+    return undefined
+  }
 }
 
-export function getOriginalUserLabel() {
-  return getEncryptedAuthValue(ORIGINAL_USER_LABEL_KEY)
-}
+export const getImpersonatedEmail = () => getImpersonation()?.email
 
+export const isImpersonatingServiceAccount = () => !!getImpersonation()
+
+export const getOriginalUserLabel = () => getImpersonation()?.originalUserLabel
+
+// the page needs a reload after starting or stopping, to load everything as the new user
 export function startServiceAccountImpersonation(
-  token: string,
+  email: string,
   originalUserLabel?: Nullable<string>
 ) {
-  if (!isImpersonatingServiceAccount()) {
-    setEncryptedAuthValue(ORIGINAL_AUTH_TOKEN_KEY, fetchToken())
-    setEncryptedAuthValue(ORIGINAL_REFRESH_TOKEN_KEY, fetchRefreshToken())
-    setEncryptedAuthValue(ORIGINAL_USER_LABEL_KEY, originalUserLabel)
-  }
+  const label = getOriginalUserLabel() ?? originalUserLabel
 
-  setToken(token)
-  setRefreshTokenForStorage(null)
+  localStorage.setItem(
+    IMPERSONATION_KEY,
+    JSON.stringify({ email, originalUserLabel: label })
+  )
+  announceSessionChange()
 }
 
 export function stopServiceAccountImpersonation() {
-  const originalToken = getEncryptedAuthValue(ORIGINAL_AUTH_TOKEN_KEY)
-  const originalRefreshToken = getEncryptedAuthValue(ORIGINAL_REFRESH_TOKEN_KEY)
-
-  setToken(originalToken)
-  setRefreshTokenForStorage(originalRefreshToken)
-  clearServiceAccountImpersonation()
-}
-
-export function clearServiceAccountImpersonation() {
-  removeEncryptedAuthValue(ORIGINAL_AUTH_TOKEN_KEY)
-  removeEncryptedAuthValue(ORIGINAL_REFRESH_TOKEN_KEY)
-  removeEncryptedAuthValue(ORIGINAL_USER_LABEL_KEY)
+  localStorage.removeItem(IMPERSONATION_KEY)
+  announceSessionChange()
 }

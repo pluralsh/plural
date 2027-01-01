@@ -209,25 +209,6 @@ func (g *Gateway) SetAgentBilling(ctx context.Context, req *devboxv1.SetAgentBil
 	return g.deps.Router.Daemon(inst.ActorID()).SetAgentBilling(ctx, req)
 }
 
-// SetConsoleSignIn records whether a console sign-in made inside the box may reach console as itself, and
-// re-applies the egress policy, which stops (or resumes) replacing Authorization on the console host.
-func (g *Gateway) SetConsoleSignIn(ctx context.Context, req *devboxv1.SetConsoleSignInRequest) (*devboxv1.SetConsoleSignInResponse, error) {
-	inst := g.get(req.GetInstanceId())
-	if inst == nil {
-		return nil, errNotFound(req.GetInstanceId())
-	}
-	inst.updateRequest(func(r *devboxv1.CreateInstanceRequest) {
-		r.ConsoleSignIn = req.GetEnabled()
-	})
-	if err := g.save(ctx, inst); err != nil {
-		return nil, errRecord(err)
-	}
-	if err := g.applyEgress(ctx, inst); err != nil {
-		return nil, status.Errorf(codes.Unavailable, "%v", err)
-	}
-	return &devboxv1.SetConsoleSignInResponse{}, nil
-}
-
 // ---- threads and turns ----
 
 func (g *Gateway) CreateThread(ctx context.Context, req *devboxv1.CreateThreadRequest) (*devboxv1.ThreadResponse, error) {

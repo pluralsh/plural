@@ -48,7 +48,7 @@ type InstanceInfo struct {
 	SCMHosts []string
 	// ConsoleHost is the console host serving the AI proxy and workbench MCP, e.g. console.example.com.
 	ConsoleHost string
-	// ConsoleSignIn is the owner's opt-in to signing in to console from inside the box. The console-host rule
+	// ConsoleSignIn is the runner's setting letting the owner sign in to console from inside the box. The console-host rule
 	// then injects nothing, and the authz processor swaps in the console credential only for the placeholder,
 	// so a real sign-in's Authorization reaches console (which checks it belongs to the owner).
 	ConsoleSignIn bool

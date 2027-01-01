@@ -1,9 +1,5 @@
-import { fetchToken, setToken, wipeRefreshToken, wipeToken } from 'helpers/auth'
-import {
-  clearServiceAccountImpersonation,
-  isImpersonatingServiceAccount,
-} from 'helpers/impersonation'
-import { jwtDecode } from 'jwt-decode'
+import { fetchToken, wipeSession } from 'helpers/auth'
+import { jwtExpiresWithin } from 'helpers/jwt'
 import {
   ComponentProps,
   createContext,
@@ -67,9 +63,7 @@ export function useCloudSetupUnfinished() {
 }
 
 function completeLogout() {
-  clearServiceAccountImpersonation()
-  wipeToken()
-  wipeRefreshToken()
+  wipeSession()
   ;(window as Window).location = '/login'
 }
 
@@ -90,35 +84,31 @@ export function LoginContextProvider({
   })
   const refreshLoading = useRef(false)
   const jwt = fetchToken()
-  const impersonating = isImpersonatingServiceAccount()
 
   const refresh = useCallback(() => {
     refreshLoading.current = true
 
-    return getRefreshedToken()
-      .then((jwt) => {
-        if (jwt) setToken(jwt)
-        else logout()
-      })
-      .catch(() => {
-        logout()
-      })
-      .finally(() => {
-        refreshLoading.current = false
-      })
+    return (
+      getRefreshedToken()
+        .then((jwt) => {
+          if (!jwt) logout()
+        })
+        // the session may be fine, requests refresh it again themselves
+        .catch(console.error)
+        .finally(() => {
+          refreshLoading.current = false
+        })
+    )
   }, [logout])
 
   useEffect(() => {
-    if (impersonating) return
-
     if (
       !refreshLoading.current &&
-      (!jwt ||
-        (getJwtExpiry(jwt) ?? 0) * 1000 < Date.now() + JWT_REFRESH_THRESHOLD)
+      (!jwt || jwtExpiresWithin(jwt, JWT_REFRESH_THRESHOLD))
     ) {
       refresh()
     }
-  }, [impersonating, jwt, refresh])
+  }, [jwt, refresh])
 
   const value = useMemo(
     () =>
@@ -142,11 +132,3 @@ export function LoginContextProvider({
 }
 
 export { LoginContext }
-
-function getJwtExpiry(jwt: string) {
-  try {
-    return jwtDecode(jwt)?.exp
-  } catch {
-    return undefined
-  }
-}

@@ -1,16 +1,14 @@
-import { ApolloError } from '@apollo/client'
 import { Button, FormField, Input, Modal } from '@pluralsh/design-system'
 import { ReactNode, useState } from 'react'
 import { useTheme } from 'styled-components'
 
 import { GqlError } from './Alert'
-import { AxiosError } from 'axios'
 
 export type ConfirmProps = {
   open: boolean
   close: Nullable<(...args: any[]) => unknown>
   title?: ReactNode
-  error?: ApolloError | AxiosError | null | undefined
+  error?: Error | null | undefined
   errorHeader?: string
   errorMessage?: string
   text?: ReactNode

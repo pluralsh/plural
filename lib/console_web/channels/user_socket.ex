@@ -6,7 +6,7 @@ defmodule ConsoleWeb.UserSocket do
   channel "pod:*", ConsoleWeb.ShellChannel
   channel "ai:*", ConsoleWeb.AIChannel
 
-  # a sign-in arriving from a devbox is held to its owner's opt-in (see Console.Devboxes.console_sign_in_allowed?/2)
+  # a sign-in arriving from a devbox is held to its owner and its runner's setting (see Console.Devboxes.console_sign_in_allowed?/2)
   def connect(params, socket, connect_info \\ %{}) do
     from = Console.Devboxes.sign_in_instance(connect_info[:x_headers])
     with {:ok, context} <- build_context(params),
@@ -23,8 +23,11 @@ defmodule ConsoleWeb.UserSocket do
 
   def build_context(params) do
     with {:ok, token} <- fetch_token(params),
-         {:ok, current_user, _claims} <- Console.Guardian.resource_from_token(token) do
-      {:ok, %{current_user: Console.Services.Rbac.preload(current_user)}}
+         {:ok, current_user, claims} <- Console.Guardian.resource_from_token(token) do
+      {:ok, %{
+        current_user: Console.Services.Rbac.preload(current_user),
+        session_sudo: Console.Sudo.session_required?(claims)
+      }}
     end
   end
 

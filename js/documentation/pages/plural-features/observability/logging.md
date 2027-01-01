@@ -41,7 +41,7 @@ Click any label to filter by that attribute. For example, click a namespace labe
 
 ## Deploy out of our Service Catalog
 
-Plural ships by default with a full [Service catalog](/plural-features/service-catalog) to easily deploy solutions across your stack, among them a setup of ElasticSearch + Logstash to support robust multi-cluster log aggregation.  This has the additional benefit of serving as a vector store for additional data used by our AI engine, if you wish to enable that.  In total, this will set up:
+Plural ships by default with a full [Service catalog](/plural-features/self-service/service-catalog) to easily deploy solutions across your stack, among them a setup of ElasticSearch + Logstash to support robust multi-cluster log aggregation.  This has the additional benefit of serving as a vector store for additional data used by our AI engine, if you wish to enable that.  In total, this will set up:
 
 * ElasticSearch using the [ECK operator](https://www.elastic.co/guide/en/cloud-on-k8s/current/k8s-deploy-eck.html)
 * Logstash (also using ECK) to aggregate logs at the cluster level and ship them to the single ElasticSearch instance

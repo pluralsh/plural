@@ -412,6 +412,14 @@ function DevboxPolicies({ box }: { box: DevboxFragment }) {
               <li>None</li>
             )}
           </ListSC>
+          <Body2BoldP css={{ marginTop: 8 }}>Console sign-in</Body2BoldP>
+          <ListSC>
+            <li>
+              {box.consoleSignIn
+                ? "Allowed: an instance's owner can sign in to console from inside it, and its agents can then act as them"
+                : 'Not allowed'}
+            </li>
+          </ListSC>
         </Card>
         <Card css={{ padding: 16 }}>
           <Body2BoldP>Idle policy</Body2BoldP>

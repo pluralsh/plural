@@ -198,6 +198,17 @@ defmodule Console.GraphQL.Queries.Deployments.AgentQueriesTest do
       assert found["pluralCreds"]["url"]
     end
 
+    test "only the cluster executing an agent run can fetch its plural creds" do
+      user = insert(:user)
+      run = insert(:agent_run, runtime: insert(:agent_runtime, cluster: insert(:cluster)), user: user)
+      query = "query AgentRun($id: ID!) { agentRun(id: $id) { id pluralCreds { token } } }"
+
+      for ctx <- [%{current_user: user}, %{current_user: admin_user()}, %{cluster: insert(:cluster)}] do
+        {:ok, %{errors: [_ | _]} = res} = run_query(query, %{"id" => run.id}, ctx)
+        refute get_in(res, [:data, "agentRun", "pluralCreds"])
+      end
+    end
+
     test "clusters only get download urls for attachments of agent runs they run" do
       cluster = insert(:cluster, allow_agents: true)
       run = insert(:agent_run, runtime: insert(:agent_runtime, cluster: cluster))

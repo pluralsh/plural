@@ -363,6 +363,12 @@ type ConsoleClient interface {
 	GetTemporaryCredentialByName(ctx context.Context, name string, interceptors ...clientv2.RequestInterceptor) (*GetTemporaryCredentialByName, error)
 	UpsertTemporaryCredential(ctx context.Context, attributes TemporaryCredentialAttributes, interceptors ...clientv2.RequestInterceptor) (*UpsertTemporaryCredential, error)
 	DeleteTemporaryCredential(ctx context.Context, id string, interceptors ...clientv2.RequestInterceptor) (*DeleteTemporaryCredential, error)
+	GetTemporaryCredentialTinyByName(ctx context.Context, name string, interceptors ...clientv2.RequestInterceptor) (*GetTemporaryCredentialTinyByName, error)
+	GetClusterIDForTemporaryCredential(ctx context.Context, handle string, interceptors ...clientv2.RequestInterceptor) (*GetClusterIDForTemporaryCredential, error)
+	GetTemporaryCredentialRequest(ctx context.Context, id string, interceptors ...clientv2.RequestInterceptor) (*GetTemporaryCredentialRequest, error)
+	CreateTemporaryCredentialRequest(ctx context.Context, attributes TemporaryCredentialRequestAttributes, interceptors ...clientv2.RequestInterceptor) (*CreateTemporaryCredentialRequest, error)
+	CancelTemporaryCredentialRequest(ctx context.Context, id string, interceptors ...clientv2.RequestInterceptor) (*CancelTemporaryCredentialRequest, error)
+	FetchTemporaryCredential(ctx context.Context, id string, interceptors ...clientv2.RequestInterceptor) (*FetchTemporaryCredential, error)
 	ListAccessTokens(ctx context.Context, cursor *string, before *string, last *int64, interceptors ...clientv2.RequestInterceptor) (*ListAccessTokens, error)
 	GetAccessToken(ctx context.Context, id string, interceptors ...clientv2.RequestInterceptor) (*GetAccessToken, error)
 	TokenExchange(ctx context.Context, token string, interceptors ...clientv2.RequestInterceptor) (*TokenExchange, error)
@@ -7853,7 +7859,6 @@ type StackRunFragment struct {
 	Variables     map[string]any                  "json:\"variables,omitempty\" graphql:\"variables\""
 	DryRun        bool                            "json:\"dryRun\" graphql:\"dryRun\""
 	StateUrls     *StackRunFragment_StateUrls     "json:\"stateUrls,omitempty\" graphql:\"stateUrls\""
-	PluralCreds   *StackRunFragment_PluralCreds   "json:\"pluralCreds,omitempty\" graphql:\"pluralCreds\""
 	Actor         *UserFragment                   "json:\"actor,omitempty\" graphql:\"actor\""
 	Stack         *InfrastructureStackFragment    "json:\"stack,omitempty\" graphql:\"stack\""
 	State         *StackStateFragment             "json:\"state,omitempty\" graphql:\"state\""
@@ -7936,12 +7941,6 @@ func (t *StackRunFragment) GetStateUrls() *StackRunFragment_StateUrls {
 		t = &StackRunFragment{}
 	}
 	return t.StateUrls
-}
-func (t *StackRunFragment) GetPluralCreds() *StackRunFragment_PluralCreds {
-	if t == nil {
-		t = &StackRunFragment{}
-	}
-	return t.PluralCreds
 }
 func (t *StackRunFragment) GetActor() *UserFragment {
 	if t == nil {
@@ -8902,6 +8901,7 @@ type TemporaryCredentialFragment struct {
 	Duration               string                                  "json:\"duration\" graphql:\"duration\""
 	ApprovalsRequired      int64                                   "json:\"approvalsRequired\" graphql:\"approvalsRequired\""
 	AllowAdminSelfApproval *bool                                   "json:\"allowAdminSelfApproval,omitempty\" graphql:\"allowAdminSelfApproval\""
+	SudoRequired           bool                                    "json:\"sudoRequired\" graphql:\"sudoRequired\""
 	Tags                   map[string]any                          "json:\"tags,omitempty\" graphql:\"tags\""
 	Project                *TemporaryCredentialFragment_Project    "json:\"project,omitempty\" graphql:\"project\""
 	Clusters               []*TemporaryCredentialFragment_Clusters "json:\"clusters,omitempty\" graphql:\"clusters\""
@@ -8953,6 +8953,12 @@ func (t *TemporaryCredentialFragment) GetAllowAdminSelfApproval() *bool {
 	}
 	return t.AllowAdminSelfApproval
 }
+func (t *TemporaryCredentialFragment) GetSudoRequired() bool {
+	if t == nil {
+		t = &TemporaryCredentialFragment{}
+	}
+	return t.SudoRequired
+}
 func (t *TemporaryCredentialFragment) GetTags() map[string]any {
 	if t == nil {
 		t = &TemporaryCredentialFragment{}
@@ -8994,6 +9000,94 @@ func (t *TemporaryCredentialFragment) GetUpdatedAt() *string {
 		t = &TemporaryCredentialFragment{}
 	}
 	return t.UpdatedAt
+}
+
+type TemporaryCredentialRequestFragment struct {
+	ID                string                           "json:\"id\" graphql:\"id\""
+	ExternalID        string                           "json:\"externalId\" graphql:\"externalId\""
+	Reason            *string                          "json:\"reason,omitempty\" graphql:\"reason\""
+	Status            TemporaryCredentialRequestStatus "json:\"status\" graphql:\"status\""
+	GroupName         string                           "json:\"groupName\" graphql:\"groupName\""
+	Duration          string                           "json:\"duration\" graphql:\"duration\""
+	ApprovalsRequired int64                            "json:\"approvalsRequired\" graphql:\"approvalsRequired\""
+	ClusterID         *string                          "json:\"clusterId,omitempty\" graphql:\"clusterId\""
+	PendingExpiresAt  *string                          "json:\"pendingExpiresAt,omitempty\" graphql:\"pendingExpiresAt\""
+	ApprovalExpiresAt *string                          "json:\"approvalExpiresAt,omitempty\" graphql:\"approvalExpiresAt\""
+	ExpiresAt         *string                          "json:\"expiresAt,omitempty\" graphql:\"expiresAt\""
+	Expired           bool                             "json:\"expired\" graphql:\"expired\""
+}
+
+func (t *TemporaryCredentialRequestFragment) GetID() string {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return t.ID
+}
+func (t *TemporaryCredentialRequestFragment) GetExternalID() string {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return t.ExternalID
+}
+func (t *TemporaryCredentialRequestFragment) GetReason() *string {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return t.Reason
+}
+func (t *TemporaryCredentialRequestFragment) GetStatus() *TemporaryCredentialRequestStatus {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return &t.Status
+}
+func (t *TemporaryCredentialRequestFragment) GetGroupName() string {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return t.GroupName
+}
+func (t *TemporaryCredentialRequestFragment) GetDuration() string {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return t.Duration
+}
+func (t *TemporaryCredentialRequestFragment) GetApprovalsRequired() int64 {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return t.ApprovalsRequired
+}
+func (t *TemporaryCredentialRequestFragment) GetClusterID() *string {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return t.ClusterID
+}
+func (t *TemporaryCredentialRequestFragment) GetPendingExpiresAt() *string {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return t.PendingExpiresAt
+}
+func (t *TemporaryCredentialRequestFragment) GetApprovalExpiresAt() *string {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return t.ApprovalExpiresAt
+}
+func (t *TemporaryCredentialRequestFragment) GetExpiresAt() *string {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return t.ExpiresAt
+}
+func (t *TemporaryCredentialRequestFragment) GetExpired() bool {
+	if t == nil {
+		t = &TemporaryCredentialRequestFragment{}
+	}
+	return t.Expired
 }
 
 type AccessTokenFragment struct {
@@ -16043,24 +16137,6 @@ func (t *StackRunEdgeFragment_Node_StackRunFragment_StateUrls) GetTerraform() *S
 	return t.Terraform
 }
 
-type StackRunEdgeFragment_Node_StackRunFragment_PluralCreds struct {
-	Token *string "json:\"token,omitempty\" graphql:\"token\""
-	URL   *string "json:\"url,omitempty\" graphql:\"url\""
-}
-
-func (t *StackRunEdgeFragment_Node_StackRunFragment_PluralCreds) GetToken() *string {
-	if t == nil {
-		t = &StackRunEdgeFragment_Node_StackRunFragment_PluralCreds{}
-	}
-	return t.Token
-}
-func (t *StackRunEdgeFragment_Node_StackRunFragment_PluralCreds) GetURL() *string {
-	if t == nil {
-		t = &StackRunEdgeFragment_Node_StackRunFragment_PluralCreds{}
-	}
-	return t.URL
-}
-
 type StackRunEdgeFragment_Node_StackRunFragment_Stack_InfrastructureStackFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_Env struct {
 	Name  string "json:\"name\" graphql:\"name\""
 	Value string "json:\"value\" graphql:\"value\""
@@ -16907,24 +16983,6 @@ func (t *StackRunFragment_StateUrls) GetTerraform() *StackRunFragment_StateUrls_
 		t = &StackRunFragment_StateUrls{}
 	}
 	return t.Terraform
-}
-
-type StackRunFragment_PluralCreds struct {
-	Token *string "json:\"token,omitempty\" graphql:\"token\""
-	URL   *string "json:\"url,omitempty\" graphql:\"url\""
-}
-
-func (t *StackRunFragment_PluralCreds) GetToken() *string {
-	if t == nil {
-		t = &StackRunFragment_PluralCreds{}
-	}
-	return t.Token
-}
-func (t *StackRunFragment_PluralCreds) GetURL() *string {
-	if t == nil {
-		t = &StackRunFragment_PluralCreds{}
-	}
-	return t.URL
 }
 
 type StackRunFragment_Stack_InfrastructureStackFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_Env struct {
@@ -37700,24 +37758,6 @@ func (t *ListClusterStacks_ClusterStackRuns_Edges_StackRunEdgeFragment_Node_Stac
 	return t.Terraform
 }
 
-type ListClusterStacks_ClusterStackRuns_Edges_StackRunEdgeFragment_Node_StackRunFragment_PluralCreds struct {
-	Token *string "json:\"token,omitempty\" graphql:\"token\""
-	URL   *string "json:\"url,omitempty\" graphql:\"url\""
-}
-
-func (t *ListClusterStacks_ClusterStackRuns_Edges_StackRunEdgeFragment_Node_StackRunFragment_PluralCreds) GetToken() *string {
-	if t == nil {
-		t = &ListClusterStacks_ClusterStackRuns_Edges_StackRunEdgeFragment_Node_StackRunFragment_PluralCreds{}
-	}
-	return t.Token
-}
-func (t *ListClusterStacks_ClusterStackRuns_Edges_StackRunEdgeFragment_Node_StackRunFragment_PluralCreds) GetURL() *string {
-	if t == nil {
-		t = &ListClusterStacks_ClusterStackRuns_Edges_StackRunEdgeFragment_Node_StackRunFragment_PluralCreds{}
-	}
-	return t.URL
-}
-
 type ListClusterStacks_ClusterStackRuns_Edges_StackRunEdgeFragment_Node_StackRunFragment_Stack_InfrastructureStackFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_Env struct {
 	Name  string "json:\"name\" graphql:\"name\""
 	Value string "json:\"value\" graphql:\"value\""
@@ -38868,24 +38908,6 @@ func (t *GetStackRun_StackRun_StackRunFragment_StateUrls) GetTerraform() *GetSta
 		t = &GetStackRun_StackRun_StackRunFragment_StateUrls{}
 	}
 	return t.Terraform
-}
-
-type GetStackRun_StackRun_StackRunFragment_PluralCreds struct {
-	Token *string "json:\"token,omitempty\" graphql:\"token\""
-	URL   *string "json:\"url,omitempty\" graphql:\"url\""
-}
-
-func (t *GetStackRun_StackRun_StackRunFragment_PluralCreds) GetToken() *string {
-	if t == nil {
-		t = &GetStackRun_StackRun_StackRunFragment_PluralCreds{}
-	}
-	return t.Token
-}
-func (t *GetStackRun_StackRun_StackRunFragment_PluralCreds) GetURL() *string {
-	if t == nil {
-		t = &GetStackRun_StackRun_StackRunFragment_PluralCreds{}
-	}
-	return t.URL
 }
 
 type GetStackRun_StackRun_StackRunFragment_Stack_InfrastructureStackFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_Env struct {
@@ -40201,24 +40223,6 @@ func (t *ListStackRuns_InfrastructureStack_Runs_Edges_Node_StackRunFragment_Stat
 	return t.Terraform
 }
 
-type ListStackRuns_InfrastructureStack_Runs_Edges_Node_StackRunFragment_PluralCreds struct {
-	Token *string "json:\"token,omitempty\" graphql:\"token\""
-	URL   *string "json:\"url,omitempty\" graphql:\"url\""
-}
-
-func (t *ListStackRuns_InfrastructureStack_Runs_Edges_Node_StackRunFragment_PluralCreds) GetToken() *string {
-	if t == nil {
-		t = &ListStackRuns_InfrastructureStack_Runs_Edges_Node_StackRunFragment_PluralCreds{}
-	}
-	return t.Token
-}
-func (t *ListStackRuns_InfrastructureStack_Runs_Edges_Node_StackRunFragment_PluralCreds) GetURL() *string {
-	if t == nil {
-		t = &ListStackRuns_InfrastructureStack_Runs_Edges_Node_StackRunFragment_PluralCreds{}
-	}
-	return t.URL
-}
-
 type ListStackRuns_InfrastructureStack_Runs_Edges_Node_StackRunFragment_Stack_InfrastructureStackFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_Env struct {
 	Name  string "json:\"name\" graphql:\"name\""
 	Value string "json:\"value\" graphql:\"value\""
@@ -40665,143 +40669,139 @@ func (t *ListStackRuns_InfrastructureStack) GetRuns() *ListStackRuns_Infrastruct
 	return t.Runs
 }
 
-type TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls_Terraform struct {
-	Address *string "json:\"address,omitempty\" graphql:\"address\""
-	Lock    *string "json:\"lock,omitempty\" graphql:\"lock\""
-	Unlock  *string "json:\"unlock,omitempty\" graphql:\"unlock\""
+type TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_Env struct {
+	Name  string "json:\"name\" graphql:\"name\""
+	Value string "json:\"value\" graphql:\"value\""
 }
 
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls_Terraform) GetAddress() *string {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_Env) GetName() string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls_Terraform{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_Env{}
 	}
-	return t.Address
+	return t.Name
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls_Terraform) GetLock() *string {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_Env) GetValue() string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls_Terraform{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_Env{}
 	}
-	return t.Lock
-}
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls_Terraform) GetUnlock() *string {
-	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls_Terraform{}
-	}
-	return t.Unlock
+	return t.Value
 }
 
-type TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls struct {
-	Terraform *TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls_Terraform "json:\"terraform,omitempty\" graphql:\"terraform\""
+type TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_EnvFrom struct {
+	ConfigMap string "json:\"configMap\" graphql:\"configMap\""
+	Secret    string "json:\"secret\" graphql:\"secret\""
 }
 
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls) GetTerraform() *TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls_Terraform {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_EnvFrom) GetConfigMap() string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_EnvFrom{}
 	}
-	return t.Terraform
+	return t.ConfigMap
 }
-
-type TriggerRun_TriggerRun_StackRunBaseFragment_PluralCreds struct {
-	Token *string "json:\"token,omitempty\" graphql:\"token\""
-	URL   *string "json:\"url,omitempty\" graphql:\"url\""
-}
-
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_PluralCreds) GetToken() *string {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_EnvFrom) GetSecret() string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_PluralCreds{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_EnvFrom{}
 	}
-	return t.Token
-}
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_PluralCreds) GetURL() *string {
-	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_PluralCreds{}
-	}
-	return t.URL
+	return t.Secret
 }
 
-type TriggerRun_TriggerRun_StackRunBaseFragment_Stack struct {
-	DeletedAt *string "json:\"deletedAt,omitempty\" graphql:\"deletedAt\""
-	ID        *string "json:\"id,omitempty\" graphql:\"id\""
+type TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Tolerations struct {
+	Effect   *string "json:\"effect,omitempty\" graphql:\"effect\""
+	Key      *string "json:\"key,omitempty\" graphql:\"key\""
+	Operator *string "json:\"operator,omitempty\" graphql:\"operator\""
+	Value    *string "json:\"value,omitempty\" graphql:\"value\""
 }
 
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Stack) GetDeletedAt() *string {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Tolerations) GetEffect() *string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Stack{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Tolerations{}
 	}
-	return t.DeletedAt
+	return t.Effect
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Stack) GetID() *string {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Tolerations) GetKey() *string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Stack{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Tolerations{}
 	}
-	return t.ID
+	return t.Key
+}
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Tolerations) GetOperator() *string {
+	if t == nil {
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Tolerations{}
+	}
+	return t.Operator
+}
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Tolerations) GetValue() *string {
+	if t == nil {
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Tolerations{}
+	}
+	return t.Value
 }
 
-type TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terraform struct {
+type TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terraform struct {
 	ApproveEmpty *bool  "json:\"approveEmpty,omitempty\" graphql:\"approveEmpty\""
 	Parallelism  *int64 "json:\"parallelism,omitempty\" graphql:\"parallelism\""
 	Refresh      *bool  "json:\"refresh,omitempty\" graphql:\"refresh\""
 	Tofu         *bool  "json:\"tofu,omitempty\" graphql:\"tofu\""
 }
 
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terraform) GetApproveEmpty() *bool {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terraform) GetApproveEmpty() *bool {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terraform{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terraform{}
 	}
 	return t.ApproveEmpty
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terraform) GetParallelism() *int64 {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terraform) GetParallelism() *int64 {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terraform{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terraform{}
 	}
 	return t.Parallelism
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terraform) GetRefresh() *bool {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terraform) GetRefresh() *bool {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terraform{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terraform{}
 	}
 	return t.Refresh
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terraform) GetTofu() *bool {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terraform) GetTofu() *bool {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terraform{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terraform{}
 	}
 	return t.Tofu
 }
 
-type TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terragrunt struct {
+type TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terragrunt struct {
 	ApproveEmpty *bool  "json:\"approveEmpty,omitempty\" graphql:\"approveEmpty\""
 	Parallelism  *int64 "json:\"parallelism,omitempty\" graphql:\"parallelism\""
 	Refresh      *bool  "json:\"refresh,omitempty\" graphql:\"refresh\""
 	RunAll       *bool  "json:\"runAll,omitempty\" graphql:\"runAll\""
 }
 
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terragrunt) GetApproveEmpty() *bool {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terragrunt) GetApproveEmpty() *bool {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terragrunt{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terragrunt{}
 	}
 	return t.ApproveEmpty
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terragrunt) GetParallelism() *int64 {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terragrunt) GetParallelism() *int64 {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terragrunt{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terragrunt{}
 	}
 	return t.Parallelism
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terragrunt) GetRefresh() *bool {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terragrunt) GetRefresh() *bool {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terragrunt{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terragrunt{}
 	}
 	return t.Refresh
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terragrunt) GetRunAll() *bool {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terragrunt) GetRunAll() *bool {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terragrunt{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terragrunt{}
 	}
 	return t.RunAll
 }
 
-type TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Pulumi struct {
+type TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Pulumi struct {
 	ApproveEmpty *bool   "json:\"approveEmpty,omitempty\" graphql:\"approveEmpty\""
 	BackendURL   *string "json:\"backendUrl,omitempty\" graphql:\"backendUrl\""
 	Parallel     *int64  "json:\"parallel,omitempty\" graphql:\"parallel\""
@@ -40809,65 +40809,65 @@ type TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfiguration
 	Stack        *string "json:\"stack,omitempty\" graphql:\"stack\""
 }
 
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Pulumi) GetApproveEmpty() *bool {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Pulumi) GetApproveEmpty() *bool {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Pulumi{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Pulumi{}
 	}
 	return t.ApproveEmpty
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Pulumi) GetBackendURL() *string {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Pulumi) GetBackendURL() *string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Pulumi{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Pulumi{}
 	}
 	return t.BackendURL
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Pulumi) GetParallel() *int64 {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Pulumi) GetParallel() *int64 {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Pulumi{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Pulumi{}
 	}
 	return t.Parallel
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Pulumi) GetRefresh() *bool {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Pulumi) GetRefresh() *bool {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Pulumi{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Pulumi{}
 	}
 	return t.Refresh
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Pulumi) GetStack() *string {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Pulumi) GetStack() *string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Pulumi{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Pulumi{}
 	}
 	return t.Stack
 }
 
-type TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Ansible struct {
+type TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Ansible struct {
 	ConfigFile     *string "json:\"configFile,omitempty\" graphql:\"configFile\""
 	Inventory      *string "json:\"inventory,omitempty\" graphql:\"inventory\""
 	Playbook       *string "json:\"playbook,omitempty\" graphql:\"playbook\""
 	PrivateKeyFile *string "json:\"privateKeyFile,omitempty\" graphql:\"privateKeyFile\""
 }
 
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Ansible) GetConfigFile() *string {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Ansible) GetConfigFile() *string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Ansible{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Ansible{}
 	}
 	return t.ConfigFile
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Ansible) GetInventory() *string {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Ansible) GetInventory() *string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Ansible{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Ansible{}
 	}
 	return t.Inventory
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Ansible) GetPlaybook() *string {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Ansible) GetPlaybook() *string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Ansible{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Ansible{}
 	}
 	return t.Playbook
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Ansible) GetPrivateKeyFile() *string {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Ansible) GetPrivateKeyFile() *string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Ansible{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Ansible{}
 	}
 	return t.PrivateKeyFile
 }
@@ -41738,6 +41738,67 @@ func (t *DeleteTemporaryCredential_DeleteTemporaryCredential_TemporaryCredential
 		t = &DeleteTemporaryCredential_DeleteTemporaryCredential_TemporaryCredentialFragment_Clusters{}
 	}
 	return t.ID
+}
+
+type GetTemporaryCredentialTinyByName_TemporaryCredential struct {
+	ID           string "json:\"id\" graphql:\"id\""
+	Name         string "json:\"name\" graphql:\"name\""
+	SudoRequired bool   "json:\"sudoRequired\" graphql:\"sudoRequired\""
+}
+
+func (t *GetTemporaryCredentialTinyByName_TemporaryCredential) GetID() string {
+	if t == nil {
+		t = &GetTemporaryCredentialTinyByName_TemporaryCredential{}
+	}
+	return t.ID
+}
+func (t *GetTemporaryCredentialTinyByName_TemporaryCredential) GetName() string {
+	if t == nil {
+		t = &GetTemporaryCredentialTinyByName_TemporaryCredential{}
+	}
+	return t.Name
+}
+func (t *GetTemporaryCredentialTinyByName_TemporaryCredential) GetSudoRequired() bool {
+	if t == nil {
+		t = &GetTemporaryCredentialTinyByName_TemporaryCredential{}
+	}
+	return t.SudoRequired
+}
+
+type GetClusterIdForTemporaryCredential_Cluster struct {
+	ID string "json:\"id\" graphql:\"id\""
+}
+
+func (t *GetClusterIdForTemporaryCredential_Cluster) GetID() string {
+	if t == nil {
+		t = &GetClusterIdForTemporaryCredential_Cluster{}
+	}
+	return t.ID
+}
+
+type FetchTemporaryCredential_FetchTemporaryCredential struct {
+	ExpiresAt string                             "json:\"expiresAt\" graphql:\"expiresAt\""
+	Request   TemporaryCredentialRequestFragment "json:\"request\" graphql:\"request\""
+	Token     *string                            "json:\"token,omitempty\" graphql:\"token\""
+}
+
+func (t *FetchTemporaryCredential_FetchTemporaryCredential) GetExpiresAt() string {
+	if t == nil {
+		t = &FetchTemporaryCredential_FetchTemporaryCredential{}
+	}
+	return t.ExpiresAt
+}
+func (t *FetchTemporaryCredential_FetchTemporaryCredential) GetRequest() *TemporaryCredentialRequestFragment {
+	if t == nil {
+		t = &FetchTemporaryCredential_FetchTemporaryCredential{}
+	}
+	return &t.Request
+}
+func (t *FetchTemporaryCredential_FetchTemporaryCredential) GetToken() *string {
+	if t == nil {
+		t = &FetchTemporaryCredential_FetchTemporaryCredential{}
+	}
+	return t.Token
 }
 
 type ListAccessTokens_AccessTokens_Edges struct {
@@ -56534,10 +56595,10 @@ func (t *ListStackRuns) GetInfrastructureStack() *ListStackRuns_InfrastructureSt
 }
 
 type TriggerRun struct {
-	TriggerRun *StackRunBaseFragment "json:\"triggerRun,omitempty\" graphql:\"triggerRun\""
+	TriggerRun *StackRunMinimalFragment "json:\"triggerRun,omitempty\" graphql:\"triggerRun\""
 }
 
-func (t *TriggerRun) GetTriggerRun() *StackRunBaseFragment {
+func (t *TriggerRun) GetTriggerRun() *StackRunMinimalFragment {
 	if t == nil {
 		t = &TriggerRun{}
 	}
@@ -56652,6 +56713,72 @@ func (t *DeleteTemporaryCredential) GetDeleteTemporaryCredential() *TemporaryCre
 		t = &DeleteTemporaryCredential{}
 	}
 	return t.DeleteTemporaryCredential
+}
+
+type GetTemporaryCredentialTinyByName struct {
+	TemporaryCredential *GetTemporaryCredentialTinyByName_TemporaryCredential "json:\"temporaryCredential,omitempty\" graphql:\"temporaryCredential\""
+}
+
+func (t *GetTemporaryCredentialTinyByName) GetTemporaryCredential() *GetTemporaryCredentialTinyByName_TemporaryCredential {
+	if t == nil {
+		t = &GetTemporaryCredentialTinyByName{}
+	}
+	return t.TemporaryCredential
+}
+
+type GetClusterIDForTemporaryCredential struct {
+	Cluster *GetClusterIdForTemporaryCredential_Cluster "json:\"cluster,omitempty\" graphql:\"cluster\""
+}
+
+func (t *GetClusterIDForTemporaryCredential) GetCluster() *GetClusterIdForTemporaryCredential_Cluster {
+	if t == nil {
+		t = &GetClusterIDForTemporaryCredential{}
+	}
+	return t.Cluster
+}
+
+type GetTemporaryCredentialRequest struct {
+	TemporaryCredentialRequest *TemporaryCredentialRequestFragment "json:\"temporaryCredentialRequest,omitempty\" graphql:\"temporaryCredentialRequest\""
+}
+
+func (t *GetTemporaryCredentialRequest) GetTemporaryCredentialRequest() *TemporaryCredentialRequestFragment {
+	if t == nil {
+		t = &GetTemporaryCredentialRequest{}
+	}
+	return t.TemporaryCredentialRequest
+}
+
+type CreateTemporaryCredentialRequest struct {
+	CreateTemporaryCredentialRequest *TemporaryCredentialRequestFragment "json:\"createTemporaryCredentialRequest,omitempty\" graphql:\"createTemporaryCredentialRequest\""
+}
+
+func (t *CreateTemporaryCredentialRequest) GetCreateTemporaryCredentialRequest() *TemporaryCredentialRequestFragment {
+	if t == nil {
+		t = &CreateTemporaryCredentialRequest{}
+	}
+	return t.CreateTemporaryCredentialRequest
+}
+
+type CancelTemporaryCredentialRequest struct {
+	CancelTemporaryCredentialRequest *TemporaryCredentialRequestFragment "json:\"cancelTemporaryCredentialRequest,omitempty\" graphql:\"cancelTemporaryCredentialRequest\""
+}
+
+func (t *CancelTemporaryCredentialRequest) GetCancelTemporaryCredentialRequest() *TemporaryCredentialRequestFragment {
+	if t == nil {
+		t = &CancelTemporaryCredentialRequest{}
+	}
+	return t.CancelTemporaryCredentialRequest
+}
+
+type FetchTemporaryCredential struct {
+	FetchTemporaryCredential *FetchTemporaryCredential_FetchTemporaryCredential "json:\"fetchTemporaryCredential,omitempty\" graphql:\"fetchTemporaryCredential\""
+}
+
+func (t *FetchTemporaryCredential) GetFetchTemporaryCredential() *FetchTemporaryCredential_FetchTemporaryCredential {
+	if t == nil {
+		t = &FetchTemporaryCredential{}
+	}
+	return t.FetchTemporaryCredential
 }
 
 type ListAccessTokens struct {
@@ -78797,10 +78924,6 @@ fragment StackRunFragment on StackRun {
 			unlock
 		}
 	}
-	pluralCreds {
-		url
-		token
-	}
 	actor {
 		... UserFragment
 	}
@@ -79758,10 +79881,6 @@ fragment StackRunFragment on StackRun {
 			lock
 			unlock
 		}
-	}
-	pluralCreds {
-		url
-		token
 	}
 	actor {
 		... UserFragment
@@ -81458,10 +81577,6 @@ fragment StackRunFragment on StackRun {
 			unlock
 		}
 	}
-	pluralCreds {
-		url
-		token
-	}
 	actor {
 		... UserFragment
 	}
@@ -81789,10 +81904,10 @@ func (c *Client) ListStackRuns(ctx context.Context, id string, after *string, be
 
 const TriggerRunDocument = `mutation TriggerRun ($id: ID!) {
 	triggerRun(id: $id) {
-		... StackRunBaseFragment
+		... StackRunMinimalFragment
 	}
 }
-fragment StackRunBaseFragment on StackRun {
+fragment StackRunMinimalFragment on StackRun {
 	id
 	type
 	status
@@ -81801,52 +81916,57 @@ fragment StackRunBaseFragment on StackRun {
 	tarball
 	workdir
 	manageState
-	variables
-	dryRun
-	stateUrls {
-		terraform {
-			address
-			lock
-			unlock
-		}
-	}
-	pluralCreds {
-		url
-		token
-	}
-	stack {
-		id
-		deletedAt
-	}
-	steps {
-		... RunStepFragment
-	}
-	files {
-		... StackFileFragment
+	jobSpec {
+		... JobSpecFragment
 	}
 	configuration {
 		... StackConfigurationFragment
 	}
-	environment {
-		... StackEnvironmentFragment
+}
+fragment JobSpecFragment on JobGateSpec {
+	namespace
+	raw
+	containers {
+		... ContainerSpecFragment
 	}
-	policyEngine {
-		... PolicyEngineFragment
+	labels
+	annotations
+	serviceAccount
+	requests {
+		... ContainerResourcesFragment
+	}
+	nodeSelector
+	tolerations {
+		key
+		operator
+		value
+		effect
 	}
 }
-fragment RunStepFragment on RunStep {
-	id
-	status
-	stage
+fragment ContainerSpecFragment on ContainerSpec {
 	name
-	cmd
+	image
 	args
-	requireApproval
-	index
+	env {
+		name
+		value
+	}
+	envFrom {
+		configMap
+		secret
+	}
 }
-fragment StackFileFragment on StackFile {
-	path
-	content
+fragment ContainerResourcesFragment on ContainerResources {
+	requests {
+		... ResourceRequestFragment
+	}
+	limits {
+		... ResourceRequestFragment
+	}
+}
+fragment ResourceRequestFragment on ResourceRequest {
+	cpu
+	memory
 }
 fragment StackConfigurationFragment on StackConfiguration {
 	image
@@ -81885,16 +82005,6 @@ fragment StackHookFragment on StackHook {
 	cmd
 	args
 	afterStage
-}
-fragment StackEnvironmentFragment on StackEnvironment {
-	name
-	value
-	secret
-}
-fragment PolicyEngineFragment on PolicyEngine {
-	type
-	maxSeverity
-	customPolicies
 }
 `
 
@@ -82233,6 +82343,7 @@ fragment TemporaryCredentialFragment on TemporaryCredential {
 	duration
 	approvalsRequired
 	allowAdminSelfApproval
+	sudoRequired
 	tags
 	project {
 		id
@@ -82306,6 +82417,7 @@ fragment TemporaryCredentialFragment on TemporaryCredential {
 	duration
 	approvalsRequired
 	allowAdminSelfApproval
+	sudoRequired
 	tags
 	project {
 		id
@@ -82379,6 +82491,7 @@ fragment TemporaryCredentialFragment on TemporaryCredential {
 	duration
 	approvalsRequired
 	allowAdminSelfApproval
+	sudoRequired
 	tags
 	project {
 		id
@@ -82452,6 +82565,7 @@ fragment TemporaryCredentialFragment on TemporaryCredential {
 	duration
 	approvalsRequired
 	allowAdminSelfApproval
+	sudoRequired
 	tags
 	project {
 		id
@@ -82502,6 +82616,212 @@ func (c *Client) DeleteTemporaryCredential(ctx context.Context, id string, inter
 
 	var res DeleteTemporaryCredential
 	if err := c.Client.Post(ctx, "DeleteTemporaryCredential", DeleteTemporaryCredentialDocument, &res, vars, interceptors...); err != nil {
+		if c.Client.ParseDataWhenErrors {
+			return &res, err
+		}
+
+		return nil, err
+	}
+
+	return &res, nil
+}
+
+const GetTemporaryCredentialTinyByNameDocument = `query GetTemporaryCredentialTinyByName ($name: String!) {
+	temporaryCredential(name: $name) {
+		id
+		name
+		sudoRequired
+	}
+}
+`
+
+func (c *Client) GetTemporaryCredentialTinyByName(ctx context.Context, name string, interceptors ...clientv2.RequestInterceptor) (*GetTemporaryCredentialTinyByName, error) {
+	vars := map[string]any{
+		"name": name,
+	}
+
+	var res GetTemporaryCredentialTinyByName
+	if err := c.Client.Post(ctx, "GetTemporaryCredentialTinyByName", GetTemporaryCredentialTinyByNameDocument, &res, vars, interceptors...); err != nil {
+		if c.Client.ParseDataWhenErrors {
+			return &res, err
+		}
+
+		return nil, err
+	}
+
+	return &res, nil
+}
+
+const GetClusterIDForTemporaryCredentialDocument = `query GetClusterIdForTemporaryCredential ($handle: String!) {
+	cluster(handle: $handle) {
+		id
+	}
+}
+`
+
+func (c *Client) GetClusterIDForTemporaryCredential(ctx context.Context, handle string, interceptors ...clientv2.RequestInterceptor) (*GetClusterIDForTemporaryCredential, error) {
+	vars := map[string]any{
+		"handle": handle,
+	}
+
+	var res GetClusterIDForTemporaryCredential
+	if err := c.Client.Post(ctx, "GetClusterIdForTemporaryCredential", GetClusterIDForTemporaryCredentialDocument, &res, vars, interceptors...); err != nil {
+		if c.Client.ParseDataWhenErrors {
+			return &res, err
+		}
+
+		return nil, err
+	}
+
+	return &res, nil
+}
+
+const GetTemporaryCredentialRequestDocument = `query GetTemporaryCredentialRequest ($id: ID!) {
+	temporaryCredentialRequest(id: $id) {
+		... TemporaryCredentialRequestFragment
+	}
+}
+fragment TemporaryCredentialRequestFragment on TemporaryCredentialRequest {
+	id
+	externalId
+	reason
+	status
+	groupName
+	duration
+	approvalsRequired
+	clusterId
+	pendingExpiresAt
+	approvalExpiresAt
+	expiresAt
+	expired
+}
+`
+
+func (c *Client) GetTemporaryCredentialRequest(ctx context.Context, id string, interceptors ...clientv2.RequestInterceptor) (*GetTemporaryCredentialRequest, error) {
+	vars := map[string]any{
+		"id": id,
+	}
+
+	var res GetTemporaryCredentialRequest
+	if err := c.Client.Post(ctx, "GetTemporaryCredentialRequest", GetTemporaryCredentialRequestDocument, &res, vars, interceptors...); err != nil {
+		if c.Client.ParseDataWhenErrors {
+			return &res, err
+		}
+
+		return nil, err
+	}
+
+	return &res, nil
+}
+
+const CreateTemporaryCredentialRequestDocument = `mutation CreateTemporaryCredentialRequest ($attributes: TemporaryCredentialRequestAttributes!) {
+	createTemporaryCredentialRequest(attributes: $attributes) {
+		... TemporaryCredentialRequestFragment
+	}
+}
+fragment TemporaryCredentialRequestFragment on TemporaryCredentialRequest {
+	id
+	externalId
+	reason
+	status
+	groupName
+	duration
+	approvalsRequired
+	clusterId
+	pendingExpiresAt
+	approvalExpiresAt
+	expiresAt
+	expired
+}
+`
+
+func (c *Client) CreateTemporaryCredentialRequest(ctx context.Context, attributes TemporaryCredentialRequestAttributes, interceptors ...clientv2.RequestInterceptor) (*CreateTemporaryCredentialRequest, error) {
+	vars := map[string]any{
+		"attributes": attributes,
+	}
+
+	var res CreateTemporaryCredentialRequest
+	if err := c.Client.Post(ctx, "CreateTemporaryCredentialRequest", CreateTemporaryCredentialRequestDocument, &res, vars, interceptors...); err != nil {
+		if c.Client.ParseDataWhenErrors {
+			return &res, err
+		}
+
+		return nil, err
+	}
+
+	return &res, nil
+}
+
+const CancelTemporaryCredentialRequestDocument = `mutation CancelTemporaryCredentialRequest ($id: ID!) {
+	cancelTemporaryCredentialRequest(id: $id) {
+		... TemporaryCredentialRequestFragment
+	}
+}
+fragment TemporaryCredentialRequestFragment on TemporaryCredentialRequest {
+	id
+	externalId
+	reason
+	status
+	groupName
+	duration
+	approvalsRequired
+	clusterId
+	pendingExpiresAt
+	approvalExpiresAt
+	expiresAt
+	expired
+}
+`
+
+func (c *Client) CancelTemporaryCredentialRequest(ctx context.Context, id string, interceptors ...clientv2.RequestInterceptor) (*CancelTemporaryCredentialRequest, error) {
+	vars := map[string]any{
+		"id": id,
+	}
+
+	var res CancelTemporaryCredentialRequest
+	if err := c.Client.Post(ctx, "CancelTemporaryCredentialRequest", CancelTemporaryCredentialRequestDocument, &res, vars, interceptors...); err != nil {
+		if c.Client.ParseDataWhenErrors {
+			return &res, err
+		}
+
+		return nil, err
+	}
+
+	return &res, nil
+}
+
+const FetchTemporaryCredentialDocument = `mutation FetchTemporaryCredential ($id: ID!) {
+	fetchTemporaryCredential(id: $id) {
+		token
+		expiresAt
+		request {
+			... TemporaryCredentialRequestFragment
+		}
+	}
+}
+fragment TemporaryCredentialRequestFragment on TemporaryCredentialRequest {
+	id
+	externalId
+	reason
+	status
+	groupName
+	duration
+	approvalsRequired
+	clusterId
+	pendingExpiresAt
+	approvalExpiresAt
+	expiresAt
+	expired
+}
+`
+
+func (c *Client) FetchTemporaryCredential(ctx context.Context, id string, interceptors ...clientv2.RequestInterceptor) (*FetchTemporaryCredential, error) {
+	vars := map[string]any{
+		"id": id,
+	}
+
+	var res FetchTemporaryCredential
+	if err := c.Client.Post(ctx, "FetchTemporaryCredential", FetchTemporaryCredentialDocument, &res, vars, interceptors...); err != nil {
 		if c.Client.ParseDataWhenErrors {
 			return &res, err
 		}
@@ -86624,6 +86944,12 @@ var DocumentOperationNames = map[string]string{
 	GetTemporaryCredentialByNameDocument:              "GetTemporaryCredentialByName",
 	UpsertTemporaryCredentialDocument:                 "UpsertTemporaryCredential",
 	DeleteTemporaryCredentialDocument:                 "DeleteTemporaryCredential",
+	GetTemporaryCredentialTinyByNameDocument:          "GetTemporaryCredentialTinyByName",
+	GetClusterIDForTemporaryCredentialDocument:        "GetClusterIdForTemporaryCredential",
+	GetTemporaryCredentialRequestDocument:             "GetTemporaryCredentialRequest",
+	CreateTemporaryCredentialRequestDocument:          "CreateTemporaryCredentialRequest",
+	CancelTemporaryCredentialRequestDocument:          "CancelTemporaryCredentialRequest",
+	FetchTemporaryCredentialDocument:                  "FetchTemporaryCredential",
 	ListAccessTokensDocument:                          "ListAccessTokens",
 	GetAccessTokenDocument:                            "GetAccessToken",
 	TokenExchangeDocument:                             "TokenExchange",

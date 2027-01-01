@@ -21,7 +21,7 @@ And cluster saturation views will look like:
 
 # Deploy out of our Service Catalog
 
-Plural ships by default with a full [Service catalog](/plural-features/service-catalog) to easily deploy solutions across your stack, among them a robust, scale-out setup of Prometheus using [VictoriaMetrics](https://docs.victoriametrics.com/).  This solves several key problems with mainline Prometheus:
+Plural ships by default with a full [Service catalog](/plural-features/self-service/service-catalog) to easily deploy solutions across your stack, among them a robust, scale-out setup of Prometheus using [VictoriaMetrics](https://docs.victoriametrics.com/).  This solves several key problems with mainline Prometheus:
 
 * Horizontal scaling - Prometheus scales only vertically, which is a poor fit for monitoring large sets of Kubernetes clusters that emit a very large volume of metrics, and increases operational burden. VictoriaMetrics supports a horizontally scalable cluster mode, which solves this entirely
 * Inefficient agent mode - Prometheus wasn't built for a remote-write model, and its agent mode still effectively requires a local Prometheus store on-cluster.  `vmagent` is a much better implementation and also adds support for other protocols like statsd.  Remote write is necessary for multi-cluster observability since you likely cannot ingress into all clusters to perform metrics scrapes.

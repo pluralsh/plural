@@ -93,7 +93,6 @@ jobs:
           cache-to: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && 'type=registry,ref=ghcr.io/pluralsh/console-cache:buildcache,mode=max' || format('type=registry,ref=ghcr.io/pluralsh/console-cache:buildcache-pr-{0},mode=max', github.event.pull_request.number) }}
           build-args: |
             GIT_COMMIT=${{ github.sha }}
-            VITE_PROD_SECRET_KEY=${{ secrets.VITE_PROD_SECRET_KEY }}
             VITE_SENTRY_DSN=${{ secrets.VITE_SENTRY_DSN }}
             SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}
 
@@ -112,7 +111,6 @@ jobs:
       #       GIT_COMMIT=${{ github.sha }}
       #       OS_VERSION=focal-20250404
       #       OS_VARIANT=ubuntu
-      #       VITE_PROD_SECRET_KEY=${{ secrets.VITE_PROD_SECRET_KEY }}
 
   vendor-pseudofs:
     needs: [vouch]

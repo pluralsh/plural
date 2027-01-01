@@ -46,6 +46,9 @@ const (
 	MethodTerminalWait      = "terminal/wait_for_exit"
 	MethodTerminalKill      = "terminal/kill"
 	MethodTerminalRelease   = "terminal/release"
+	// MethodAsyncTaskStop stops a background task the agent announced (claude-agent-acp's and codex-acp's extension,
+	// part of the asyncTasks capability).
+	MethodAsyncTaskStop = "_session/async_task/stop"
 )
 
 // RequestError is a JSON-RPC error.

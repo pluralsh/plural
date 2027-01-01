@@ -41,7 +41,7 @@ defmodule Console.Deployments.TemporaryCredentialElevationTest do
 
       {:ok, _} = TemporaryCredentials.approve_request(req.id, approver)
       {:ok, %{token: nil, expires_at: %DateTime{}, request: %{status: :fulfilled}}} =
-        TemporaryCredentials.fetch_token(req.id, user)
+        TemporaryCredentials.fetch_token(req.id, user, sudo: true)
     end
 
     test "a credential scoped to no clusters can't be requested on one" do

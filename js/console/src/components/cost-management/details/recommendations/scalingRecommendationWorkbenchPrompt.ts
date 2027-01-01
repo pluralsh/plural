@@ -1,13 +1,8 @@
 import { MentionKind } from 'components/ai/chatbot/input/autocomplete/mentionTypes'
 import { serializeChipAttrs } from 'components/utils/contentEditableChips'
 import { ClusterScalingRecommendationFragment } from 'generated/graphql'
-import ejs from 'ejs'
 import { filesize } from 'filesize'
-import scalingRecommendationWorkbenchPromptTemplate from './scaling-recommendation-workbench-prompt.ejs?raw'
-
-const renderScalingRecommendationWorkbenchPrompt = ejs.compile(
-  scalingRecommendationWorkbenchPromptTemplate
-)
+import renderScalingRecommendationWorkbenchPrompt from './scaling-recommendation-workbench-prompt.ejs'
 
 export type ScalingRecommendationCluster = {
   id: string

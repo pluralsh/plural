@@ -1,11 +1,11 @@
 defmodule Console.GraphQl.Deployments.TemporaryCredentialMutationsTest do
   use Console.DataCase, async: true
 
-  defp setup_request(status \\ :pending) do
+  defp setup_request(status \\ :pending, attrs \\ []) do
     requester = insert(:user)
     cluster = insert(:cluster, read_bindings: [%{user_id: requester.id}])
     approver = insert(:user)
-    cred = insert(:temporary_credential)
+    cred = insert(:temporary_credential, attrs)
     insert(:temporary_credential_cluster, credential: cred, cluster: cluster)
     insert(:policy_binding, policy_id: cred.request_policy_id, user: requester)
     insert(:policy_binding, policy_id: cred.approve_policy_id, user: approver)
@@ -96,6 +96,62 @@ defmodule Console.GraphQl.Deployments.TemporaryCredentialMutationsTest do
       assert res["request"]["status"] == "FULFILLED"
 
       {:ok, %{errors: [_]}} = run_query(query, %{"id" => req.id}, %{current_user: requester, sudo: true})
+    end
+
+    test "a credential can skip sudo mode, though approving never does" do
+      %{request: req, requester: requester} = setup_request(:approved, sudo_required: false)
+
+      {:ok, %{data: %{"fetchTemporaryCredential" => res}}} = run_query("""
+        mutation Fetch($id: ID!) { fetchTemporaryCredential(id: $id) { token } }
+      """, %{"id" => req.id}, %{current_user: requester})
+      assert res["token"]
+
+      %{request: req, approver: approver} = setup_request(:pending, sudo_required: false)
+      {:ok, %{errors: [%{message: msg}]}} = run_query("""
+        mutation Approve($id: ID!) { approveTemporaryCredentialRequest(id: $id) { id } }
+      """, %{"id" => req.id}, %{current_user: approver})
+      assert msg == Console.Middleware.SudoRequired.error()
+    end
+  end
+
+  describe "scoped tokens" do
+    test "they need the temporary_credential.write scope, and cluster.read" do
+      %{cred: cred, cluster: cluster, requester: requester} = setup_request(:pending, sudo_required: false)
+      create = """
+        mutation Create($attrs: TemporaryCredentialRequestAttributes!) {
+          createTemporaryCredentialRequest(attributes: $attrs) { id }
+        }
+      """
+      vars = %{"attrs" => %{"credentialId" => cred.id, "clusterId" => cluster.id}}
+      scoped = fn apis -> %{requester | scopes: Enum.map(apis, & %Console.Schema.AccessToken.Scope{api: &1})} end
+
+      for apis <- [["catalog.write"], ["cluster.read"], ["temporary_credential.read", "cluster.read"], ["temporary_credential.write"]] do
+        {:ok, %{errors: [_ | _]}} = run_query(create, vars, %{current_user: scoped.(apis)})
+      end
+
+      user = scoped.(["temporary_credential.write", "cluster.read"])
+      {:ok, %{data: %{"createTemporaryCredentialRequest" => %{"id" => id}}}} = run_query(create, vars, %{current_user: user})
+
+      Console.Repo.get!(Console.Schema.TemporaryCredentialRequest, id)
+      |> Ecto.Changeset.change(%{status: :approved, approval_expires_at: Timex.now() |> Timex.shift(minutes: 30)})
+      |> Console.Repo.update!()
+
+      fetch = "mutation Fetch($id: ID!) { fetchTemporaryCredential(id: $id) { token } }"
+      {:ok, %{errors: [_ | _]}} = run_query(fetch, %{"id" => id}, %{current_user: scoped.(["catalog.write"])})
+      {:ok, %{data: %{"fetchTemporaryCredential" => %{"token" => token}}}} = run_query(fetch, %{"id" => id}, %{current_user: user})
+      assert is_binary(token)
+    end
+
+    test "a read scope can look up a credential and a request" do
+      %{cred: cred, request: req, requester: requester} = setup_request()
+      user = %{requester | scopes: [%Console.Schema.AccessToken.Scope{api: "temporary_credential.read"}]}
+
+      {:ok, %{data: %{"temporaryCredential" => %{"id" => id}}}} = run_query(
+        "query Cred($name: String!) { temporaryCredential(name: $name) { id } }", %{"name" => cred.name}, %{current_user: user})
+      assert id == cred.id
+
+      {:ok, %{data: %{"temporaryCredentialRequest" => %{"status" => "PENDING"}}}} = run_query(
+        "query Req($id: ID!) { temporaryCredentialRequest(id: $id) { status } }", %{"id" => req.id}, %{current_user: user})
     end
   end
 

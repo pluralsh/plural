@@ -14,6 +14,7 @@ defmodule Console.GraphQl.Deployments.TemporaryCredential do
     field :duration,                  non_null(:string), description: "how long a fetched credential lasts, eg 30m, at most the console's CONSOLE_JIT_MAX_DURATION (1h by default)"
     field :approvals_required,        :integer, description: "how many distinct approvers must approve a request, 1 by default"
     field :allow_admin_self_approval, :boolean, description: "whether an admin may approve their own request, false by default"
+    field :sudo_required,             :boolean, description: "whether activating an approved request needs sudo mode, true by default.  Without it service accounts, eg a CI job's, can request and activate this credential too.  Approving always needs it"
     field :project_id,                :id, description: "only clusters in this project can use this credential"
     field :tags,                      :json, description: "only clusters with all of these tags (a map of name to value) can use this credential"
     field :clusters,                  list_of(:temporary_credential_cluster_attributes), description: "only these clusters, within the project and tags if set, can use this credential.  At least one of project, tags or clusters is required"
@@ -39,6 +40,7 @@ defmodule Console.GraphQl.Deployments.TemporaryCredential do
     field :duration,                  non_null(:string)
     field :approvals_required,        non_null(:integer)
     field :allow_admin_self_approval, :boolean
+    field :sudo_required,             non_null(:boolean), description: "whether activating an approved request needs sudo mode, service accounts can only use credentials that don't"
     field :tags,                      :map, description: "only clusters with all of these tags can use this credential"
 
     field :project_id,       :id, description: "only clusters in this project can use this credential"
@@ -127,6 +129,9 @@ defmodule Console.GraphQl.Deployments.TemporaryCredential do
 
     field :temporary_credential, :temporary_credential do
       middleware Authenticated
+      middleware Scope,
+        resource: :temporary_credential,
+        action: :read
       arg :id,   :id
       arg :name, :string
 
@@ -136,6 +141,9 @@ defmodule Console.GraphQl.Deployments.TemporaryCredential do
     @desc "a request, by id or by the external id of its approval link, visible to its requester and approvers"
     field :temporary_credential_request, :temporary_credential_request do
       middleware Authenticated
+      middleware Scope,
+        resource: :temporary_credential,
+        action: :read
       arg :id,          :id
       arg :external_id, :string
 
@@ -181,6 +189,9 @@ defmodule Console.GraphQl.Deployments.TemporaryCredential do
 
     field :create_temporary_credential_request, :temporary_credential_request do
       middleware Authenticated
+      middleware Scope,
+        resource: :temporary_credential,
+        action: :write
       arg :attributes, non_null(:temporary_credential_request_attributes)
 
       safe_resolve &Deployments.create_temporary_credential_request/2
@@ -211,10 +222,12 @@ defmodule Console.GraphQl.Deployments.TemporaryCredential do
       safe_resolve &Deployments.cancel_temporary_credential_request/2
     end
 
-    @desc "activates an approved request, once, as its requester: elevates your console sessions while it lasts, and returns its jwt if it names a cluster.  Needs sudo mode"
+    @desc "activates an approved request, once, as its requester: elevates your console sessions while it lasts, and returns its jwt if it names a cluster.  Needs sudo mode, unless the credential doesn't require it"
     field :fetch_temporary_credential, :temporary_credential_token do
       middleware Authenticated
-      middleware SudoRequired
+      middleware Scope,
+        resource: :temporary_credential,
+        action: :write
       arg :id, non_null(:id)
 
       safe_resolve &Deployments.fetch_temporary_credential/2

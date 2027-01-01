@@ -10,6 +10,7 @@ defmodule Console.AI.Workbench.MCP.Toolset.Classify do
   alias Console.AI.Tools.Agent.{ServiceComponent, Stack}
   alias Console.AI.Tools.Workbench.{DescribeComponent, Http, Infrastructure, Observability}
   alias Console.AI.Tools.Workbench.Filesystem
+  alias Console.AI.Tools.Workbench.MCP, as: MCPTool
   alias Console.AI.Tools.Workbench.Observability.Plrl
   alias Console.AI.Tools.Workbench.Integration.{
     AzureDevops,
@@ -25,6 +26,7 @@ defmodule Console.AI.Workbench.MCP.Toolset.Classify do
     Slack,
     Teams
   }
+  alias Console.AI.Workbench.MCP.Toolset.Proxied
   alias Console.Schema.WorkbenchTool
 
   @observability [
@@ -166,11 +168,12 @@ defmodule Console.AI.Workbench.MCP.Toolset.Classify do
 
   @doc """
   Whether a tool only reads.  The generic http tool is judged by its configured method,
-  everything else by module.
+  an MCP-proxied one by what its server says (see `Proxied`), everything else by module.
   """
   @spec readonly?(term) :: boolean
   def readonly?(%Http{tool: %WorkbenchTool{configuration: %{http: %{method: :get}}}}), do: true
   def readonly?(%Http{}), do: false
+  def readonly?(%MCPTool{} = tool), do: Proxied.readonly?(tool)
   def readonly?(%mod{}), do: MapSet.member?(@readonly, mod)
   def readonly?(mod) when is_atom(mod), do: MapSet.member?(@readonly, mod)
   def readonly?(_), do: false

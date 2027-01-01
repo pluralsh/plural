@@ -101,6 +101,6 @@ serviceAccount:
     eks.amazonaws.com/role-arn: {{ cluster.metadata.externaldnsRoleArn }}
 ```
 
-If you added secrets, you can access them with something like `{{ configuration.YOUR_SECRET_NAME }}` and if you want to use service contexts, we recommend checking the docs {% doclink to="terraform-interop" %}here{% /doclink %}.
+If you added secrets, you can access them with something like `{{ configuration.YOUR_SECRET_NAME }}`, as described in [Secret configuration](/plural-features/continuous-deployment/secret-configuration). If you want to use service contexts, we recommend checking the docs {% doclink to="terraform-interop" %}here{% /doclink %}.
 
 Often there's a lot of overlap between configuration on the same cluster, so the metadata blob will be smaller than you might expect.

@@ -42,7 +42,6 @@ const (
 	Control_SnapshotInstance_FullMethodName       = "/devbox.v1.Control/SnapshotInstance"
 	Control_DeleteSnapshot_FullMethodName         = "/devbox.v1.Control/DeleteSnapshot"
 	Control_SetAgentBilling_FullMethodName        = "/devbox.v1.Control/SetAgentBilling"
-	Control_SetConsoleSignIn_FullMethodName       = "/devbox.v1.Control/SetConsoleSignIn"
 	Control_RebaseInstance_FullMethodName         = "/devbox.v1.Control/RebaseInstance"
 	Control_CreateThread_FullMethodName           = "/devbox.v1.Control/CreateThread"
 	Control_ListThreads_FullMethodName            = "/devbox.v1.Control/ListThreads"
@@ -99,9 +98,6 @@ type ControlClient interface {
 	// SetAgentBilling restarts one agent connection with different billing ("Switch to Plural AI proxy") and
 	// resumes its threads.
 	SetAgentBilling(ctx context.Context, in *SetAgentBillingRequest, opts ...grpc.CallOption) (*SetAgentBillingResponse, error)
-	// SetConsoleSignIn lets (or stops) a console sign-in made inside the box reach console as itself, instead of
-	// egress replacing its Authorization with the instance's console credential. Re-applies the egress policy.
-	SetConsoleSignIn(ctx context.Context, in *SetConsoleSignInRequest, opts ...grpc.CallOption) (*SetConsoleSignInResponse, error)
 	// RebaseInstance moves an instance to another template revision of its runner, normally the current one: a
 	// new environment image or a new devbox-daemon. A running instance is suspended (synchronously), pointed at
 	// the revision's template and resumed, which cold-boots it: processes and root filesystem changes are lost,
@@ -245,16 +241,6 @@ func (c *controlClient) SetAgentBilling(ctx context.Context, in *SetAgentBilling
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SetAgentBillingResponse)
 	err := c.cc.Invoke(ctx, Control_SetAgentBilling_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *controlClient) SetConsoleSignIn(ctx context.Context, in *SetConsoleSignInRequest, opts ...grpc.CallOption) (*SetConsoleSignInResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SetConsoleSignInResponse)
-	err := c.cc.Invoke(ctx, Control_SetConsoleSignIn_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -576,9 +562,6 @@ type ControlServer interface {
 	// SetAgentBilling restarts one agent connection with different billing ("Switch to Plural AI proxy") and
 	// resumes its threads.
 	SetAgentBilling(context.Context, *SetAgentBillingRequest) (*SetAgentBillingResponse, error)
-	// SetConsoleSignIn lets (or stops) a console sign-in made inside the box reach console as itself, instead of
-	// egress replacing its Authorization with the instance's console credential. Re-applies the egress policy.
-	SetConsoleSignIn(context.Context, *SetConsoleSignInRequest) (*SetConsoleSignInResponse, error)
 	// RebaseInstance moves an instance to another template revision of its runner, normally the current one: a
 	// new environment image or a new devbox-daemon. A running instance is suspended (synchronously), pointed at
 	// the revision's template and resumed, which cold-boots it: processes and root filesystem changes are lost,
@@ -671,9 +654,6 @@ func (UnimplementedControlServer) DeleteSnapshot(context.Context, *DeleteSnapsho
 }
 func (UnimplementedControlServer) SetAgentBilling(context.Context, *SetAgentBillingRequest) (*SetAgentBillingResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetAgentBilling not implemented")
-}
-func (UnimplementedControlServer) SetConsoleSignIn(context.Context, *SetConsoleSignInRequest) (*SetConsoleSignInResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method SetConsoleSignIn not implemented")
 }
 func (UnimplementedControlServer) RebaseInstance(context.Context, *RebaseInstanceRequest) (*RebaseInstanceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RebaseInstance not implemented")
@@ -923,24 +903,6 @@ func _Control_SetAgentBilling_Handler(srv interface{}, ctx context.Context, dec 
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(ControlServer).SetAgentBilling(ctx, req.(*SetAgentBillingRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _Control_SetConsoleSignIn_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SetConsoleSignInRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(ControlServer).SetConsoleSignIn(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: Control_SetConsoleSignIn_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ControlServer).SetConsoleSignIn(ctx, req.(*SetConsoleSignInRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1505,10 +1467,6 @@ var Control_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetAgentBilling",
 			Handler:    _Control_SetAgentBilling_Handler,
-		},
-		{
-			MethodName: "SetConsoleSignIn",
-			Handler:    _Control_SetConsoleSignIn_Handler,
 		},
 		{
 			MethodName: "RebaseInstance",

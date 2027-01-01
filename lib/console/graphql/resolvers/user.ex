@@ -33,9 +33,13 @@ defmodule Console.GraphQl.Resolvers.User do
     |> Map.new()
     |> case do
       %{key: ^k, email: email} when is_binary(email) ->
-        Users.get_user_by_email(email)
-        |> ok()
-        |> with_jwt()
+        with %User{} = user <- Users.get_user_by_email(email),
+             # browsers only keep the jwt in memory, so without one a reload would end the session
+             {:ok, token} <- Users.create_refresh_token(user) do
+          with_jwt({:ok, %{user | refresh_token: token}})
+        else
+          _ -> {:error, "unauthorized"}
+        end
       _ -> {:error, "unauthorized"}
     end
   end
@@ -104,6 +108,11 @@ defmodule Console.GraphQl.Resolvers.User do
 
   def logout(_, %{context: %{current_user: user}}), do: Users.logout_user(user)
 
+  # a blank token means the one in the session's cookie, only there for clients that opted into it
+  def refresh(%{token: ""}, %{context: %{refresh_cookie: %{token: token}}}) when is_binary(token) and token != "" do
+    Users.renew_session(token)
+    |> with_jwt()
+  end
   def refresh(%{token: token}, _) do
     Users.authorize_refresh(token)
     |> with_jwt()
@@ -299,9 +308,13 @@ defmodule Console.GraphQl.Resolvers.User do
     {:ok, Enum.at(@colors, rem(integral, length(@colors)))}
   end
 
+  # scripts in the page can get at it, so it's kept short.  The frontend renews it 5 minutes early, which
+  # `RefreshToken.fresh?/1` has to stay under
+  @session_ttl {15, :minutes}
+
   # the jwt of an interactive login, the only one a console elevation reaches, see `Console.Guardian.session_claims/0`
   defp with_jwt({:ok, user}) do
-    with {:ok, token, _} <- Console.Guardian.encode_and_sign(user, Console.Guardian.session_claims()),
+    with {:ok, token, _} <- Console.Guardian.encode_and_sign(user, Console.Guardian.session_claims(), ttl: @session_ttl),
         do: {:ok, %{user | jwt: token}}
   end
   defp with_jwt(error), do: error

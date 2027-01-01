@@ -33,12 +33,6 @@ defmodule Console.Devboxes.Control do
   @callback set_agent_billing(instance, launch :: map) :: result
   @doc "Installs a refreshed subscription credential bundle on a running instance"
   @callback push_credential(instance, credential :: map) :: result
-  @doc """
-  Lets (or stops) a console sign-in made inside the box reach console as itself: egress then leaves a
-  non-placeholder Authorization on console-host requests alone, rather than replacing it with the instance's
-  console credential
-  """
-  @callback set_console_sign_in(instance, enabled :: boolean) :: result
 
   @doc """
   `session/new`, with an optional first prompt (`opts.prompt`, content blocks, and `opts.prompt_id`).  Resolves to
@@ -121,7 +115,6 @@ defmodule Console.Devboxes.Control do
     rebase_instance: 2,
     set_agent_billing: 2,
     push_credential: 2,
-    set_console_sign_in: 2,
     create_thread: 3,
     list_sessions: 1,
     import_thread: 2,

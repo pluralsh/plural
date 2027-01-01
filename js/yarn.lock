@@ -824,6 +824,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@docsearch/css@npm:3.9.0":
+  version: 3.9.0
+  resolution: "@docsearch/css@npm:3.9.0"
+  checksum: 10/088a05f7e7d5192feee1f5c8bfffcba13c87de2c45588080513be238ee974406ca9ad2fe7434082ad0ca23f54c0d39d486903da780904a03cbbfbe05db488cfe
+  languageName: node
+  linkType: hard
+
 "@docsearch/css@npm:4.6.3":
   version: 4.6.3
   resolution: "@docsearch/css@npm:4.6.3"
@@ -3392,20 +3399,6 @@ __metadata:
   peerDependencies:
     react: ^16.14 || ^17.0 || ^18.0 || ^19.0
   checksum: 10/f7eeb1eaaabec06cadd513e8e7ede00e1b2a909e4767fe0e52d3268fa67e902e1f698ad377fb57c316f14efdab180e80ee27dad4ab4e41fb40d1ead7b1487d5d
-  languageName: node
-  linkType: hard
-
-"@noble/ciphers@npm:^2.2.0":
-  version: 2.4.0
-  resolution: "@noble/ciphers@npm:2.4.0"
-  checksum: 10/7ab9e5d892293d047232b4340956d93b022e6cf8cc2fd547df9cd4be5d286cd962d69947bcc99a2d99db02098225c4627cfd26ae78517f17a7bcfbc077ab1c6d
-  languageName: node
-  linkType: hard
-
-"@noble/hashes@npm:^2.2.0":
-  version: 2.4.0
-  resolution: "@noble/hashes@npm:2.4.0"
-  checksum: 10/88d4cdd6cef00f412a39f65bda1d24cba2264c6cacdd1c6c48d7ed66fd9be865ffb7231024fb81177975c684b8a463879b89c5ae6960370b05a546c0fd8afa2c
   languageName: node
   linkType: hard
 
@@ -7214,6 +7207,7 @@ __metadata:
     "@apollo/sandbox": "npm:2.7.4"
     "@babel/core": "npm:7.29.7"
     "@biomejs/biome": "npm:2.5.15"
+    "@docsearch/css": "npm:3.9.0"
     "@docsearch/react": "npm:4.6.3"
     "@emotion/is-prop-valid": "npm:1.4.0"
     "@emotion/react": "npm:11.14.0"
@@ -7230,6 +7224,7 @@ __metadata:
     "@graphql-codegen/typescript-react-apollo": "npm:4.4.2"
     "@graphql-typed-document-node/core": "npm:3.2.0"
     "@hey-api/openapi-ts": "npm:0.0.0-next-20260930190945"
+    "@monaco-editor/react": "npm:4.7.0"
     "@mui/material": "npm:7.3.11"
     "@mui/system": "npm:7.3.11"
     "@mui/x-tree-view": "npm:8.29.2"
@@ -7281,7 +7276,6 @@ __metadata:
     dayjs: "npm:1.11.23"
     diff: "npm:9.0.0"
     ejs: "npm:4.0.1"
-    encrypt-storage: "npm:3.0.4"
     escape-carriage: "npm:1.3.1"
     fast-xml-parser: "npm:5.11.2"
     filesize: "npm:11.0.26"
@@ -7297,6 +7291,7 @@ __metadata:
     jwt-decode: "npm:4.0.0"
     kubernetes-resource-parser: "npm:0.1.0"
     lodash: "npm:4.18.1"
+    monaco-editor: "npm:0.57.0"
     npm-run-all2: "npm:9.0.3"
     oxlint: "npm:1.89.0"
     oxlint-tsgolint: "npm:7.0.2004"
@@ -7317,6 +7312,7 @@ __metadata:
     rehype-raw: "npm:7.0.0"
     rehype-sanitize: "npm:6.0.0"
     remark-gfm: "npm:4.0.1"
+    search-insights: "npm:2.15.0"
     semver: "npm:7.8.5"
     streamsaver: "npm:2.0.6"
     styled-components: "npm:6.6.0"
@@ -8319,16 +8315,6 @@ __metadata:
   version: 2.1.0
   resolution: "empathic@npm:2.1.0"
   checksum: 10/8f90322f559a0097c4da7abd177131a2589334a9056e5af9b71c79861b76f4f5b7c8043f93ad6a88f1016b21ee683c0fe3be564b87c8db4bfa9ed360be962aac
-  languageName: node
-  linkType: hard
-
-"encrypt-storage@npm:3.0.4":
-  version: 3.0.4
-  resolution: "encrypt-storage@npm:3.0.4"
-  dependencies:
-    "@noble/ciphers": "npm:^2.2.0"
-    "@noble/hashes": "npm:^2.2.0"
-  checksum: 10/6eb8903d40c3a5252705d3e52d35870865202f4a85322f3a6e91f9010ae7936baf86f1cafce5698bd1b37a4b2d35f005d301c6be4d35479fcc132a1594c87911
   languageName: node
   linkType: hard
 
@@ -12630,6 +12616,13 @@ __metadata:
   version: 0.28.0
   resolution: "scheduler@npm:0.28.0"
   checksum: 10/2a936a3729df438bd42e6af7a16a62b83543796209c9d2e637f3d7b198bd5c25c5909478a9da4f66923d290e01997816338cf740587c440448863783bd33d31d
+  languageName: node
+  linkType: hard
+
+"search-insights@npm:2.15.0":
+  version: 2.15.0
+  resolution: "search-insights@npm:2.15.0"
+  checksum: 10/87b5ca470d1fbdd7aebfedc0cefbe671b68e60176648135e077c43a3d9dc00fea95908857d2a3ee482cdcfb00e2141b3817e43e998ee58e463e166e10c306104
   languageName: node
   linkType: hard
 

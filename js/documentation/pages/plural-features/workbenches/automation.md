@@ -112,6 +112,6 @@ See [Automating workbench follow-up](/plural-features/workbenches/follow-up-auto
 
 ## Flow-triggered jobs
 
-Workbenches can also be triggered from a [Plural Flow](/plural-features/flows). On the flow detail page, click **Start workbench job** to select a workbench and enter a prompt. The resulting job is scoped to the flow's services and pipelines, giving the agent the right context for that application boundary.
+You can also start jobs from a [Plural Flow](/plural-features/flows) that the workbench is linked to. On the flow's page, click **Start workbench job**, choose a linked workbench and enter a prompt. When the job looks up Plural services, it only sees the ones in that flow.
 
-See [Plural Flows](/plural-features/flows) for more on how flows and workbenches work together.
+See [Link workbenches to flows](/plural-features/flows/workbenches) for setup, and for who can run these jobs.

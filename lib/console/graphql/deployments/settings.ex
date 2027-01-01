@@ -1240,6 +1240,7 @@ defmodule Console.GraphQl.Deployments.Settings do
 
     field :create_federated_credential, :federated_credential do
       middleware Authenticated
+      middleware SudoRequired, :session
       arg :attributes, non_null(:federated_credential_attributes)
 
       resolve &Deployments.create_federated_credential/2
@@ -1247,6 +1248,7 @@ defmodule Console.GraphQl.Deployments.Settings do
 
     field :update_federated_credential, :federated_credential do
       middleware Authenticated
+      middleware SudoRequired, :session
       arg :id, non_null(:id)
       arg :attributes, non_null(:federated_credential_attributes)
 

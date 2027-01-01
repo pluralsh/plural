@@ -11,8 +11,8 @@ defmodule ConsoleWeb.GraphqlWSSocket do
   @impl Absinthe.GraphqlWS.Socket
   def handle_init(params, socket) do
     with {:ok, token} <- fetch_token(params),
-         {:ok, current_user} <- resolve_user(token),
-         # a sign-in arriving from a devbox is held to its owner's opt-in
+         {:ok, current_user, claims} <- resolve_user(token),
+         # a sign-in arriving from a devbox is held to its owner and its runner's setting
          from = sign_in_instance(socket),
          true <- Console.Devboxes.console_sign_in_allowed?(from, current_user) do
       # closes when the owner blocks sign-ins from that devbox or it ends
@@ -20,7 +20,7 @@ defmodule ConsoleWeb.GraphqlWSSocket do
       :timer.send_interval(@gql_ping_interval, :gql_ws_keepalive)
       # subscriptions authorize every delivery against this user, so its groups must be loaded up front
       current_user = Console.Services.Rbac.preload(current_user)
-      {:ok, %{name: current_user.email}, assign_context(socket, current_user: current_user)}
+      {:ok, %{name: current_user.email}, assign_context(socket, current_user: current_user, session_sudo: Console.Sudo.session_required?(claims))}
     else
       _ -> {:error, %{}, socket}
     end
@@ -45,14 +45,14 @@ defmodule ConsoleWeb.GraphqlWSSocket do
 
   defp resolve_user("console-" <> _ = token) do
     case Users.get_by_token(token) do
-      %User{} = user -> {:ok, user}
+      %User{} = user -> {:ok, user, nil}
       _ -> {:error, :unauthorized}
     end
   end
 
   defp resolve_user(token) do
     case Console.Guardian.resource_from_token(token) do
-      {:ok, %User{} = user, _claims} -> {:ok, user}
+      {:ok, %User{} = user, claims} -> {:ok, user, claims}
       _ -> {:error, :unauthorized}
     end
   end

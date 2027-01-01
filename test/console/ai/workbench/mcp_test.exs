@@ -2,12 +2,10 @@ defmodule Console.AI.Workbench.MCPTest do
   use Console.DataCase, async: false
   use Mimic
 
+  alias Anubis.Client.Authorization.Challenge
   alias Console.AI.Workbench.MCP
   alias Console.Schema.{McpServer, WorkbenchTool}
   alias Console.Schema.DeploymentSettings.OauthToken
-
-  Mimic.copy(Anubis.Client)
-  Mimic.copy(Console.AI.Workbench.MCP.Clients)
 
   test "initializes a workbench MCP transport with an exchanged OAuth token" do
     stub(Console.Cache, :get, fn _ ->
@@ -39,9 +37,30 @@ defmodule Console.AI.Workbench.MCPTest do
     assert options[:headers] == %{"Authorization" => "Bearer mcp-access-token"}
   end
 
+  test "errors don't carry the api key in an exa url" do
+    exa = insert(:workbench_tool, tool: :exa, name: "web", configuration: %{exa: %{api_key: "exa-secret"}})
+    {:streamable_http, opts} = MCP.transport(exa)
+    url = opts[:base_url] <> opts[:mcp_path]
+    assert url =~ "exa-secret"
+
+    stub(MCP.Clients, :ensure_started, fn _ -> {:ok, self()} end)
+    stub(MCP.Clients, :stop, fn _ -> :ok end)
+    stub(Anubis.Client, :await_ready, fn _, _ -> :ok end)
+    stub(Anubis.Client, :call_tool, fn _, _, _ ->
+      {:error, {:authorization_required, Challenge.from_response(url, 401, [])}}
+    end)
+
+    assert {:error, message} = MCP.invoke(exa, "web_search_exa", %{"query" => "elixir"})
+    assert message =~ "authorization_required"
+    refute message =~ "exa-secret"
+    assert {:error, message} = MCP.invoke_structured(exa, "web_search_exa", %{"query" => "elixir"})
+    refute message =~ "exa-secret"
+  end
+
   describe "tools with an output schema" do
     setup do
-      stub(Console.AI.Workbench.MCP.Clients, :ensure_started, fn _ -> {:ok, self()} end)
+      stub(MCP.Clients, :ensure_started, fn _ -> {:ok, self()} end)
+      stub(Anubis.Client, :await_ready, fn _, _ -> :ok end)
       schema = %{"type" => "object", "properties" => %{"temp" => %{"type" => "number"}}}
       mcp_tool = Console.AI.MCP.Tool.new(%{"name" => "weather", "inputSchema" => %{}, "outputSchema" => schema})
       {:ok, schema: schema, tool: %Console.AI.Tools.Workbench.MCP{tool: %WorkbenchTool{id: "id", tool: :mcp, name: "wx"}, mcp_tool: mcp_tool, input: %{}}}

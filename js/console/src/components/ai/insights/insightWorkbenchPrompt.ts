@@ -1,12 +1,10 @@
 import { MentionKind } from 'components/ai/chatbot/input/autocomplete/mentionTypes'
 import { serializeChipAttrs } from 'components/utils/contentEditableChips'
-import ejs from 'ejs'
 import { AiInsightFragment } from 'generated/graphql'
-import insightWorkbenchPromptTemplate from './insight-workbench-prompt.ejs?raw'
+import renderInsightWorkbenchPrompt from './insight-workbench-prompt.ejs'
 
 const insightHeadingPattern = /^(#{1,6})\s+(.+?)\s*$/gm
 const includedSections = new Set(['summary', 'root cause'])
-const renderInsightWorkbenchPrompt = ejs.compile(insightWorkbenchPromptTemplate)
 
 type KubernetesIdentityResource = {
   id: string

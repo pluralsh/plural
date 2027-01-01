@@ -121,12 +121,12 @@ func (s *authzServer) Process(stream extprocv3.ExternalProcessor_ProcessServer) 
 
 // ConsoleInstanceHeader names the devbox instance a console-host request came from. Egress overwrites it on
 // every console request from a box, so console can hold a user's own sign-in arriving from a box (in a header, a
-// session or a websocket's params) to the instance's owner and opt-in; a client elsewhere sending it only
+// session or a websocket's params) to the instance's owner and its runner's setting; a client elsewhere sending it only
 // restricts itself.
 const ConsoleInstanceHeader = "x-plural-devbox-instance"
 
-// consoleRequest tags a console-host request with its instance. Without the owner's console sign-in opt-in,
-// Substrate has already replaced its Authorization with the instance's console credential. With it, Substrate
+// consoleRequest tags a console-host request with its instance. Unless its runner allows console sign-in,
+// Substrate has already replaced its Authorization with the instance's console credential. If it does, Substrate
 // injects nothing for the host (see BuildPolicy), so here the box's own clients, which send the placeholder, get
 // that credential, while any other Authorization (a sign-in made in the box's browser, say) passes through for
 // console to check.

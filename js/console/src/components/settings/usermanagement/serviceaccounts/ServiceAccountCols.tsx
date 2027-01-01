@@ -16,11 +16,9 @@ import { GqlError } from 'components/utils/Alert'
 import { Confirm } from 'components/utils/Confirm'
 import { Body1P, Body2P, StrongSC } from 'components/utils/typography/Text'
 import UserInfo from 'components/utils/UserInfo'
-import {
-  useDeleteUserMutation,
-  UserFragment,
-  useServiceAccountAccessTokenMutation,
-} from 'generated/graphql.ts'
+import { useSudoMutation } from 'components/sudo/useSudoMutation'
+import { useDeleteUserMutation, UserFragment } from 'generated/graphql.ts'
+import { ServiceAccountAccessTokenDocument } from 'generated/graphql-documents'
 import { FormEvent, useState } from 'react'
 import styled from 'styled-components'
 
@@ -109,8 +107,9 @@ function CreateServiceAccountTokenForm({
   const [expiry, setExpiry] = useState('')
   const [selectedScopes, setSelectedScopes] = useState<string[]>([])
 
-  const [mutation, { data, loading, error }] =
-    useServiceAccountAccessTokenMutation({
+  const [mutation, { data, loading, error }] = useSudoMutation(
+    ServiceAccountAccessTokenDocument,
+    {
       variables: {
         id: serviceAccount.id,
         refresh,
@@ -121,7 +120,8 @@ function CreateServiceAccountTokenForm({
           }),
         },
       },
-    })
+    }
+  )
 
   const allowSubmit = !loading
   const onSubmit = (e: FormEvent) => {

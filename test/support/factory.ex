@@ -437,6 +437,9 @@ defmodule Console.Factory do
     %Schema.AccessToken.Scope{}
   end
 
+  # Only one can be the default, and each test is a single transaction, so a test inserting one waits for any other that did.
+  # Insert a default one before anything else that's unique (eg a pull request with a fixed url): two tests doing so in
+  # opposite orders wait for each other, and postgres fails one with a deadlock.
   def scm_connection_factory do
     %Schema.ScmConnection{
       type: :github,

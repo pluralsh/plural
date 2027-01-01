@@ -97,7 +97,7 @@ Once onboarded, you'll get a few main workflows connected to your cluster:
 
 * GitOps Continuous Deployment - learn more [here](/plural-features/continuous-deployment)
 * Kubernetes Dashboarding - learn more [here](/plural-features/kubernetes-dashboard)
-* Plural AI - learn more [here](/plural-features/plural-ai)
+* Workbenches and Plural AI - learn more [here](/plural-features/workbenches)
 * Plural Flows - learn more [here](/plural-features/flows)
 
 If you want a robust, repeatable and scalable way to provision clusters, or other forms of cloud infrastructure, we definitely recommend looking into [Stacks](/plural-features/stacks-iac-management).

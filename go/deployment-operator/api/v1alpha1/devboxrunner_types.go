@@ -207,6 +207,15 @@ type DevboxRunnerSpec struct {
 	// +kubebuilder:validation:Optional
 	AllowedRepositories []string `json:"allowedRepositories,omitempty"`
 
+	// ConsoleSignIn lets the owner of an instance sign in to console as themselves from inside its box, e.g. to use
+	// the console UI in the box's browser. Defaults to false, where requests to console from a box always carry the
+	// instance's own narrow credential, which is all its agents need. It applies to live instances too.
+	//
+	// Security: agents in the box can read that sign-in and act as its owner in console, with everything they can do
+	// there. Leave it off unless developing against console itself needs it.
+	// +kubebuilder:validation:Optional
+	ConsoleSignIn *bool `json:"consoleSignIn,omitempty"`
+
 	// HTTPAllowlist are extra hosts instances may reach, on top of the built-in ones.
 	// +kubebuilder:validation:Optional
 	// +kubebuilder:validation:MaxItems=256

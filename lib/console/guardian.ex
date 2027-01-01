@@ -82,6 +82,11 @@ defmodule Console.Guardian do
   @spec session_claims() :: map
   def session_claims(), do: %{@session => true}
 
+  @doc "Whether a jwt's claims are those of an interactive login, see `session_claims/0`"
+  @spec session?(map | nil) :: boolean
+  def session?(%{@session => true}), do: true
+  def session?(_), do: false
+
   @doc """
   The cluster a valid temporary credential jwt is for.  It's still never a login, this only lets services that key
   their state by cluster (like the dashboard api's cache) recognize one.

@@ -324,6 +324,8 @@ config :console,
       get_env("CONSOLE_AGENT_HELM_VALUES")
   end),
   qove_key: get_env("CONSOLE_QOVE_PUBLIC_KEY"),
+  csp_report_only: get_env("CONSOLE_CSP_REPORT_ONLY") == "true",
+  access_token_sudo: get_env("CONSOLE_DISABLE_ACCESS_TOKEN_SUDO") != "true",
   cloud_override: get_env("CONSOLE_CLOUD_OVERRIDE")
 
 if git_url && String.starts_with?(git_url, "https") do

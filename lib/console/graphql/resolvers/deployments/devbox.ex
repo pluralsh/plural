@@ -420,9 +420,6 @@ defmodule Console.GraphQl.Resolvers.Deployments.Devbox do
   def set_devbox_agent_billing(%{instance_id: id, attributes: attrs}, %{context: %{current_user: user}}),
     do: Devboxes.set_agent_billing(id, attrs, user)
 
-  def set_devbox_console_sign_in(%{instance_id: id, enabled: enabled}, %{context: %{current_user: user}}),
-    do: Devboxes.set_console_sign_in(id, enabled, user)
-
   def list_agent_credentials(_, %{context: %{current_user: user}}), do: {:ok, AgentCredentials.list(user)}
 
   def link_agent_credential(%{attributes: attrs}, %{context: %{current_user: user}}),

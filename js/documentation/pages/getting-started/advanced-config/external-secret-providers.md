@@ -73,7 +73,6 @@ secretStore:
   role: ~       # vault
   authPath: ~   # vault, defaults to kubernetes
   namespace: ~  # vault enterprise namespace
-  remoteShell: true # set false to disable remote shells into the node, see below
 ```
 
 With `secretStore.consolidate: true` (in addition to `secretStore.enabled`), the chart writes the placeholder `__PLRL_SECRET_STORE_PLACEHOLDER__` into the Kubernetes secret for `JWT_SECRET`, `ERLANG_COOKIE`, `AES_KEY` and `ADMIN_PASSWORD` whenever the matching `secrets.*` value is unset. The Console treats the placeholder as unset. This keeps the secret's keys present on existing (legacy) installs, so nothing that mounts or references them breaks, without the real values ever passing through Helm. Without `consolidate` (the default), the Kubernetes secret is unchanged and keeps whatever `secrets.*` values are set, for backwards compatibility.
@@ -159,31 +158,3 @@ These steps move a standard install, where secrets live in `secrets.*` (and `con
 5. **Roll out and verify.** The pods restart because the chart's secret checksum changes. If they crash, `kubectl logs` shows a `failed to load secrets from ...` error with the cause, usually missing permissions or a wrong `name`.
 
 To roll back, set `secretStore.enabled: false` and restore the `secrets.*` values.
-
-## Erlang cookie and remote shells
-
-The Erlang release reads its cookie from the environment before the VM boots, so a store-managed `ERLANG_COOKIE` is handled in two steps:
-
-1. As soon as the secret loads, the Console sets the store cookie on the running node, before it clusters with any other replica.
-2. It also writes the cookie to `/tmp/.erlang-cookie` (an `emptyDir`, readable only by the Console user). The release's `env.sh` prefers that file over `ERLANG_COOKIE`, so `bin/console remote`, `rpc` and `eval` run from `kubectl exec` use the live cookie without any extra steps:
-
-   ```sh
-   kubectl exec -it deploy/console -n plrl-console -c console -- /opt/app/bin/console remote
-   ```
-
-Set `CONSOLE_COOKIE_FILE` through `extraEnv` to write the cookie somewhere else. When the store doesn't provide `ERLANG_COOKIE`, no file is written and the cookie from the Kubernetes secret is used exactly as before.
-
-### Disabling remote shells
-
-Some deployments shouldn't allow anyone with `kubectl exec` access to attach a shell to the running node. Set `secretStore.remoteShell: false` to turn the cookie file off:
-
-```yaml
-secretStore:
-  remoteShell: false
-```
-
-The Console then never writes the cookie to disk in the pod, and removes any file left over from an earlier start. `bin/console remote`, `rpc` and `eval` run from the pod only see the placeholder cookie, so they can't connect to the node. Clustering between replicas isn't affected, because each node still sets the store cookie in memory. This only works when the store provides `ERLANG_COOKIE`; a cookie that comes from the Kubernetes secret is always available to the pod's environment.
-
-{% callout severity="info" %}
-Rotating the cookie in your secret store has the same effect as rotating `secrets.erlang`: during a rollout, pods started with the old and new cookies can't cluster with each other until every pod is replaced.
-{% /callout %}

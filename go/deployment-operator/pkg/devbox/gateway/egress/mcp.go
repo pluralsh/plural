@@ -149,7 +149,7 @@ func (m *mcpServer) installPullRequestTools(s *server.MCPServer) {
 		mcp.WithString("body", mcp.Required(), mcp.Description("The body/description of the pull request")),
 		mcp.WithString("head", mcp.Required(), mcp.Description(headDescription)),
 		changeTypeArg(),
-		mcp.WithString("base", mcp.Description("The branch to merge into. Defaults to the checkout's default branch.")),
+		mcp.WithString("base", mcp.Required(), mcp.Description(baseDescription)),
 		mcp.WithBoolean("draft", mcp.Description("Open the pull request as a draft")),
 		mcp.WithArray("labels", mcp.WithStringItems(), mcp.Description("Labels to apply")),
 		mcp.WithArray("relatedUrls", mcp.WithStringItems(), mcp.Description("URLs of related pull requests in other repositories")),
@@ -160,14 +160,14 @@ func (m *mcpServer) installPullRequestTools(s *server.MCPServer) {
 		mcp.WithDescription("Open one pull request per repository for a change that spans several repositories. Each pull request links to the others."),
 		mcp.WithArray("pullRequests", mcp.Required(), mcp.Description("One entry per repository"), mcp.Items(map[string]any{
 			"type":     "object",
-			"required": []string{"repository", "title", "body", "head", "changeType"},
+			"required": []string{"repository", "title", "body", "head", "base", "changeType"},
 			"properties": map[string]any{
 				"repository": map[string]any{"type": "string", "description": "Remote URL, workspace path or checkout directory name"},
 				"title":      map[string]any{"type": "string"},
 				"body":       map[string]any{"type": "string"},
 				"head":       map[string]any{"type": "string", "description": headDescription},
 				"changeType": map[string]any{"type": "string", "enum": changeTypes, "description": changeTypeDescription},
-				"base":       map[string]any{"type": "string"},
+				"base":       map[string]any{"type": "string", "description": baseDescription},
 				"draft":      map[string]any{"type": "boolean"},
 			},
 		})),
@@ -180,6 +180,8 @@ func (m *mcpServer) installPullRequestTools(s *server.MCPServer) {
 
 const headDescription = "The pushed branch with the changes, named devbox/<short-description> after what it changes. " +
 	"A thread's placeholder branch, devbox/<thread-id>, is refused: rename it before pushing."
+
+const baseDescription = "The branch to merge into, usually the repository's default branch. Check which that is, rather than assuming main."
 
 var changeTypes = []string{
 	string(client.PrChangeTypeGitops),
@@ -290,7 +292,7 @@ func (m *mcpServer) openPullRequest(ctx context.Context, in prInput, toolCall st
 	if !ok {
 		return nil, errors.New("unauthenticated")
 	}
-	for name, v := range map[string]string{"repository": in.Repository, "title": in.Title, "body": in.Body, "head": in.Head, "changeType": in.ChangeType} {
+	for name, v := range map[string]string{"repository": in.Repository, "title": in.Title, "body": in.Body, "head": in.Head, "base": in.Base, "changeType": in.ChangeType} {
 		if strings.TrimSpace(v) == "" {
 			return nil, fmt.Errorf("%s is required", name)
 		}
@@ -306,12 +308,8 @@ func (m *mcpServer) openPullRequest(ctx context.Context, in prInput, toolCall st
 	if err != nil {
 		return nil, err
 	}
-	base := in.Base
-	if base == "" && checkout != nil {
-		base = checkout.GetDefaultBranch()
-	}
 
-	difficulty, shas := m.sizePullRequest(ctx, caller.Instance, in, repo, checkout, base)
+	difficulty, shas := m.sizePullRequest(ctx, caller.Instance, in, repo, checkout)
 	// The MCP client hanging up mustn't cancel console mid-create: it may have opened the pull request but not yet
 	// recorded it for this instance. Console finishes both regardless, this only stops us aborting the call.
 	pctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), pullRequestTimeout)
@@ -325,7 +323,7 @@ func (m *mcpServer) openPullRequest(ctx context.Context, in prInput, toolCall st
 			Title:       in.Title,
 			Body:        in.Body,
 			HeadBranch:  in.Head,
-			BaseBranch:  base,
+			BaseBranch:  in.Base,
 			Draft:       in.Draft,
 			Labels:      in.Labels,
 			RelatedUrls: in.RelatedURLs,
@@ -358,9 +356,9 @@ func validateHead(info *InstanceInfo, head string) error {
 
 // sizePullRequest counts the branch's changed lines in the instance's checkout, as agent runs do. A failure only
 // costs the line count and SHAs, never the pull request.
-func (m *mcpServer) sizePullRequest(ctx context.Context, info *InstanceInfo, in prInput, repo string, checkout *devboxv1.Checkout, base string) (*devboxv1.PullRequestDifficulty, []*devboxv1.CommitSha) {
+func (m *mcpServer) sizePullRequest(ctx context.Context, info *InstanceInfo, in prInput, repo string, checkout *devboxv1.Checkout) (*devboxv1.PullRequestDifficulty, []*devboxv1.CommitSha) {
 	difficulty := &devboxv1.PullRequestDifficulty{ChangeType: in.ChangeType}
-	if m.diffs == nil || base == "" {
+	if m.diffs == nil {
 		return difficulty, nil
 	}
 	target := repo
@@ -368,7 +366,7 @@ func (m *mcpServer) sizePullRequest(ctx context.Context, info *InstanceInfo, in 
 		target = checkout.GetName()
 	}
 	st, err := m.diffs.GetBranchDiffStat(ctx, &devboxv1.BranchDiffStatRequest{
-		InstanceId: info.InstanceID, Repository: target, Base: base, Head: in.Head,
+		InstanceId: info.InstanceID, Repository: target, Base: in.Base, Head: in.Head,
 	})
 	if err != nil {
 		m.log.Info("couldn't size the pull request's branch", "instance", info.InstanceID, "repository", repo, "error", err.Error())
@@ -377,7 +375,7 @@ func (m *mcpServer) sizePullRequest(ctx context.Context, info *InstanceInfo, in 
 	difficulty.Lines = st.GetAdditions() + st.GetDeletions()
 	return difficulty, []*devboxv1.CommitSha{
 		{Branch: in.Head, Sha: st.GetHeadSha()},
-		{Branch: base, Sha: st.GetBaseSha()},
+		{Branch: in.Base, Sha: st.GetBaseSha()},
 	}
 }
 

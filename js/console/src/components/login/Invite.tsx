@@ -4,7 +4,7 @@ import { WelcomeHeader } from 'components/utils/WelcomeHeader'
 import { ComponentProps, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 
-import { setRefreshToken, setToken } from '../../helpers/auth'
+import { startSession } from '../../helpers/auth'
 
 import { LabelledInput } from '../utils/LabelledInput'
 
@@ -94,9 +94,7 @@ export default function Invite() {
   const [mutation, { loading, error: signupError }] = useSignUpMutation({
     variables: { inviteId: inviteId ?? '', attributes },
     onCompleted: ({ signup }) => {
-      const { jwt, refreshToken } = signup ?? {}
-      setToken(jwt)
-      setRefreshToken(refreshToken?.token)
+      startSession(signup ?? {})
       navigate('/')
     },
     onError: console.error,

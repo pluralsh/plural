@@ -241,6 +241,7 @@ var _ = Describe("TemporaryCredential Controller", Ordered, func() {
 					lo.FromPtr(attrs.ApprovalsRequired) == 2 &&
 					attrs.ProjectID == nil && attrs.Tags == nil &&
 					attrs.AllowAdminSelfApproval != nil && !*attrs.AllowAdminSelfApproval &&
+					lo.FromPtr(attrs.SudoRequired) &&
 					len(attrs.Clusters) == 1 && attrs.Clusters[0].ClusterID == clusterID &&
 					len(attrs.RequestBindings) == 1 && lo.FromPtr(attrs.RequestBindings[0].UserID) == userID &&
 					len(attrs.ApproveBindings) == 1 && lo.FromPtr(attrs.ApproveBindings[0].GroupID) == groupID

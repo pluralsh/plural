@@ -65,14 +65,15 @@ export function ServiceAccountImpersonationModal({
     }).catch(fail)
     if (!result) return
 
-    const jwt = result.data?.impersonateServiceAccount?.jwt
-    if (!jwt) return fail(new Error('Impersonation did not return a JWT.'))
+    // checks that we may, the reloaded page then gets its own jwt
+    const email = result.data?.impersonateServiceAccount?.email
+    if (!email) return fail(new Error('Impersonation failed.'))
 
     // computed outside `try`: React Compiler can't handle `?.` inside try/catch
     const originalUserEmail = me?.email
     try {
       // writes to storage, which can throw (e.g. blocked in private mode)
-      startServiceAccountImpersonation(jwt, originalUserEmail)
+      startServiceAccountImpersonation(email, originalUserEmail)
     } catch (err) {
       return fail(err)
     }

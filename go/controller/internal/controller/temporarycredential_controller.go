@@ -171,6 +171,7 @@ func (r *TemporaryCredentialReconciler) attributes(ctx context.Context, credenti
 		// Send the Console defaults explicitly, so that removing a field from the spec resets it.
 		ApprovalsRequired:      lo.ToPtr(lo.FromPtrOr(credential.Spec.ApprovalsRequired, 1)),
 		AllowAdminSelfApproval: lo.ToPtr(lo.FromPtr(credential.Spec.AllowAdminSelfApproval)),
+		SudoRequired:           lo.ToPtr(lo.FromPtrOr(credential.Spec.SudoRequired, true)),
 		ProjectID:              projectID,
 		Tags:                   tags,
 		Clusters:               clusters,

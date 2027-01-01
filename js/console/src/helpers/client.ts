@@ -11,6 +11,7 @@ import { createPersistedQueryLink } from '@apollo/client/link/persisted-queries'
 import { RetryLink } from '@apollo/client/link/retry'
 import { GraphQLWsLink } from '@apollo/client/link/subscriptions'
 import { getMainDefinition } from '@apollo/client/utilities'
+import { sessionLockLink } from './sessionLock'
 import { createLink } from './absintheUploadLink'
 import { createClient } from 'graphql-ws'
 import { Socket as PhoenixSocket } from 'phoenix'
@@ -23,11 +24,16 @@ import {
 import { isDocumentHidden, onReturnToTab } from 'utils/visibility'
 
 import fragments from '../generated/fragments.json'
-import { fetchToken } from './auth'
+import { fetchToken, REFRESH_COOKIE_HEADERS } from './auth'
 import { sudoHeaders } from './sudo'
 
-import { onErrorHandler } from './refreshToken'
+import {
+  ensureFreshToken,
+  onErrorHandler,
+  restoreSession,
+} from './refreshToken'
 import { shouldRetryRequest } from './retryPolicy'
+import { notifySocketReconnect } from './socketReconnect'
 
 import customFetch from './uploadLink'
 
@@ -135,7 +141,9 @@ export const { client, socket } = buildClient(
 
 export const authlessClient = new ApolloClient({
   devtools,
-  link: createLink({ uri: GQL_URL }),
+  link: sessionLockLink.concat(
+    createLink({ uri: GQL_URL, headers: REFRESH_COOKIE_HEADERS })
+  ),
   cache: new InMemoryCache(authlessCacheConfig),
 })
 
@@ -164,9 +172,14 @@ export function buildClient(
 
     return token ? `Bearer ${token}` : undefined
   }
-  const httpLink = createLink({ uri: gqlUrl, fetch: customFetch })
+  const httpLink = createLink({
+    uri: gqlUrl,
+    fetch: customFetch,
+    headers: REFRESH_COOKIE_HEADERS,
+  })
 
-  const authLink = setContext(({ operationName }, { headers }) => {
+  const authLink = setContext(async ({ operationName }, { headers }) => {
+    await restoreSession()
     const authorization = currentAuthorization()
     const authHeaders = authorization ? { authorization } : {}
 
@@ -198,7 +211,8 @@ export function buildClient(
     createClient({
       url: gqlwsUrl,
       lazy: true,
-      connectionParams: () => {
+      connectionParams: async () => {
+        await ensureFreshToken().catch(console.error)
         const authorization = currentAuthorization()
         return authorization ? { token: authorization } : {}
       },
@@ -208,6 +222,11 @@ export function buildClient(
       keepAlive: 5_000,
       // Never give up reconnecting — this is a long-lived application socket.
       retryAttempts: Infinity,
+      on: {
+        connected: (_socket, _payload, wasRetry) => {
+          if (wasRetry) notifySocketReconnect()
+        },
+      },
     })
   )
 
@@ -215,7 +234,10 @@ export function buildClient(
     getPersistedQueryLinkOptions()
   )
 
-  const gqlLink = errorLink.concat(persistedQueryLink).concat(httpLink)
+  const gqlLink = errorLink
+    .concat(persistedQueryLink)
+    .concat(sessionLockLink)
+    .concat(httpLink)
 
   const splitLink = split(
     ({ query }) => {

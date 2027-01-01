@@ -1,6 +1,7 @@
 defmodule Console.AI.Workbench.MCP.ApprovalsTest do
   use Console.DataCase, async: false
   use Mimic
+  alias Console.AI.Workbench.MCP
   alias Console.AI.Workbench.MCP.Approvals
   alias Console.Devboxes.{Control, Ingest, Threads}
   alias Console.Schema.{DevboxInstanceInteraction, WorkbenchMcpApproval}
@@ -454,6 +455,32 @@ defmodule Console.AI.Workbench.MCP.ApprovalsTest do
       {:ok, approval} = Executor.run(%{approval | status: :approved})
       assert approval.result =~ "shipped"
     end
+
+    test "an approved MCP tool call runs, with the arguments that were approved" do
+      {user, bench, tool, _} = mcp_bench()
+      expect(MCP, :invoke, fn %{id: id}, "save", %{"title" => "x"} ->
+        assert id == tool.id
+        {:ok, "saved"}
+      end)
+
+      {:ok, approval} = mcp_approval(bench, user, tool)
+      {:ok, approval} = Executor.run(%{approval | status: :approved})
+      assert approval.result == "saved"
+    end
+
+    test "an MCP tool call doesn't run if its server was reconfigured or its tool replaced since" do
+      {user, bench, tool, server} = mcp_bench()
+      reject(&MCP.invoke/3)
+
+      {:ok, approval} = mcp_approval(bench, user, insert(:workbench_tool))
+      {:ok, approval} = Executor.run(%{approval | status: :approved})
+      assert approval.error =~ "replaced"
+
+      {:ok, approval} = mcp_approval(bench, user, tool)
+      server |> Ecto.Changeset.change(updated_at: Timex.now() |> Timex.shift(minutes: 5)) |> Console.Repo.update!()
+      {:ok, approval} = Executor.run(%{approval | status: :approved})
+      assert approval.error =~ "changed"
+    end
   end
 
   describe "#sweep/0" do
@@ -504,6 +531,18 @@ defmodule Console.AI.Workbench.MCP.ApprovalsTest do
       at -> approval |> Ecto.Changeset.change(expires_at: at) |> Console.Repo.update!()
     end
   end
+
+  defp mcp_bench() do
+    bench = insert(:workbench)
+    server = insert(:mcp_server)
+    tool = insert(:workbench_tool, tool: :mcp, name: "docs", mcp_server: server)
+    insert(:workbench_tool_association, workbench: bench, tool: tool)
+    stub(MCP, :list_tools, fn _ -> {:ok, [%Console.AI.MCP.Tool{name: "save", input_schema: %{}}]} end)
+    {admin_user(), bench, tool, server}
+  end
+
+  defp mcp_approval(bench, user, tool),
+    do: Approvals.create(%{tool: "mcp_docs_save", arguments: %{"title" => "x"}, workbench_tool_id: tool.id}, bench, user)
 
   defp function_tool(bench, name) do
     tool = insert(:workbench_tool,

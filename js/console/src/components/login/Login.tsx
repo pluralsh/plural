@@ -18,8 +18,7 @@ import { useTheme } from 'styled-components'
 import {
   fetchToken,
   saveChallenge,
-  setRefreshToken,
-  setToken,
+  startSession,
   wipeChallenge,
 } from '../../helpers/auth'
 import { localized } from '../../helpers/hostname'
@@ -181,9 +180,7 @@ export default function Login() {
     useSignInMutation({
       variables: form,
       onCompleted: ({ signIn }) => {
-        const { jwt, refreshToken } = signIn || {}
-        setToken(jwt)
-        setRefreshToken(refreshToken?.token)
+        startSession(signIn ?? {})
         navigate(getLoginReturnPath())
       },
       onError: console.error,

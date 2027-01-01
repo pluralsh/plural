@@ -639,11 +639,11 @@ defmodule Console.Deployments.AgentsTest do
 
   describe "agent_pr_review/3" do
     test "publishes a typed review and saves its summary comment id" do
+      connection = insert(:scm_connection, default: true)
       user = insert(:user)
       runtime = insert(:agent_runtime, cluster: insert(:cluster))
       run = insert(:agent_run, runtime: runtime, user: user, mode: :review)
       pr = insert(:pull_request, url: "https://github.com/pluralsh/console/pull/123")
-      connection = insert(:scm_connection, default: true)
 
       review =
         Review.new(%{
@@ -676,6 +676,7 @@ defmodule Console.Deployments.AgentsTest do
     end
 
     test "uses the saved comment id when updating a review summary" do
+      insert(:scm_connection, default: true)
       user = insert(:user)
       run = insert(:agent_run, user: user, mode: :review)
       pr =
@@ -683,8 +684,6 @@ defmodule Console.Deployments.AgentsTest do
           url: "https://github.com/pluralsh/console/pull/124",
           review_comment_id: "review-1"
         )
-
-      insert(:scm_connection, default: true)
 
       review =
         Review.new(%{

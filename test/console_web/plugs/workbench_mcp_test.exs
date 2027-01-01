@@ -313,6 +313,34 @@ defmodule ConsoleWeb.Plugs.WorkbenchMCPTest do
       assert opts[:body] =~ "postgres"
     end
 
+    test "it lists and calls an attached exa's tools" do
+      user = admin()
+      bench = insert(:workbench)
+      exa = insert(:workbench_tool, tool: :exa, name: "web", categories: [:search])
+      insert(:workbench_tool_association, workbench: bench, tool: exa)
+      schema = %{"type" => "object", "properties" => %{"query" => %{"type" => "string"}}, "required" => ["query"]}
+
+      stub(Console.AI.Workbench.MCP, :list_tools, fn _ ->
+        {:ok, [%Console.AI.MCP.Tool{name: "web_search_exa", description: "searches", input_schema: schema}]}
+      end)
+      expect(Console.AI.Workbench.MCP, :invoke, fn _, "web_search_exa", %{"query" => "elixir"} -> {:ok, "found"} end)
+
+      {user, bench, session} = handshake(user, bench, "?categories=search")
+      %{"result" => %{"tools" => [tool]}} = call(user, bench, session, "tools/list", %{}, "?categories=search")
+
+      assert tool["name"] == "exa_web_web_search_exa"
+      assert tool["inputSchema"] == schema
+      assert tool["annotations"]["readOnlyHint"]
+
+      %{"result" => result} = call(user, bench, session, "tools/call", %{
+        "name" => tool["name"],
+        "arguments" => %{"query" => "elixir"}
+      }, "?categories=search")
+
+      refute result["isError"]
+      assert hd(result["content"])["text"] == "found"
+    end
+
     test "a tool's upstream error comes back as its message, not a crash" do
       user = admin()
       bench = insert(:workbench)
@@ -806,6 +834,28 @@ defmodule ConsoleWeb.Plugs.WorkbenchMCPTest do
       assert_receive {:prompt, id, text}, 5_000
       assert id == thread.id
       assert text =~ "done"
+    end
+
+    test "a mutating MCP tool call isn't sent until it's approved" do
+      inst = insert(:devbox_instance, user: admin(), workbench: build(:workbench))
+      thread = insert(:devbox_instance_session, instance: inst, user: inst.user)
+      linear = insert(:workbench_tool, tool: :linear, name: "eng", categories: [:ticketing])
+      insert(:workbench_tool_association, workbench: inst.workbench, tool: linear)
+      stub(Console.AI.Workbench.MCP, :list_tools, fn _ -> {:ok, [%Console.AI.MCP.Tool{name: "save_issue", input_schema: %{}}]} end)
+      reject(&Console.AI.Workbench.MCP.invoke/3)
+      {:ok, token, _} = Console.Devboxes.Credentials.console_token(inst)
+
+      session = devbox_handshake(token, inst.workbench_id, thread.id)
+      %{"result" => result} = devbox_call(token, inst.workbench_id, session, thread.id, "tools/call", %{
+        "name" => "linear_eng_save_issue",
+        "arguments" => %{"title" => "broken"}
+      })
+
+      assert hd(result["content"])["text"] =~ "waiting for the user's approval"
+      [approval] = Console.Repo.all(Console.Schema.WorkbenchMcpApproval)
+      assert approval.status == :pending
+      assert approval.arguments == %{"title" => "broken"}
+      assert approval.workbench_tool_id == linear.id
     end
 
     test "a client's reply to the elicitation decides the approval" do

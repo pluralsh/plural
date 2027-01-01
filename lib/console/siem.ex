@@ -99,7 +99,7 @@ defmodule Console.Siem do
     |> Console.drop_nils()
   end
   defp temporary_credential_details(%Console.Schema.TemporaryCredential{} = cred) do
-    Map.take(cred, ~w(name group_name duration approvals_required allow_admin_self_approval)a)
+    Map.take(cred, ~w(name group_name duration approvals_required allow_admin_self_approval sudo_required)a)
   end
   defp temporary_credential_details(_), do: %{}
 end

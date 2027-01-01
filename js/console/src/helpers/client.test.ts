@@ -21,7 +21,11 @@ import {
   refetchPollingQueries,
 } from './client'
 
-vi.mock('./auth', () => ({ fetchToken: () => null }))
+vi.mock('./auth', () => ({
+  fetchToken: () => null,
+  hasSession: () => false,
+  REFRESH_COOKIE_HEADERS: { 'x-plural-refresh-cookie': 'true' },
+}))
 
 const publicId = 'abc123='
 const timeRange = {

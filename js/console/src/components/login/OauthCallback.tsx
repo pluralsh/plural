@@ -8,7 +8,7 @@ import { useTheme } from 'styled-components'
 import { GqlError } from 'components/utils/Alert'
 import { FullPageLoadingIndicator } from 'components/utils/LoadingIndicator'
 
-import { getChallenge, setRefreshToken, setToken } from '../../helpers/auth'
+import { getChallenge, startSession } from '../../helpers/auth'
 import { localized } from '../../helpers/hostname'
 
 import { useApolloClient } from '@apollo/client'
@@ -69,9 +69,7 @@ function LoginCallback() {
       redirect: localized('/oauth/callback'),
     } as OauthCallbackMutationVariables,
     onCompleted: (result) => {
-      const { jwt, refreshToken } = result?.oauthCallback || {}
-      setToken(jwt)
-      setRefreshToken(refreshToken?.token)
+      startSession(result?.oauthCallback ?? {})
 
       const challenge = getChallenge()
       if (challenge) {

@@ -43,6 +43,8 @@ Bind federated credentials to a dedicated, least-privilege user (like `ci-bot@ex
 You can actually use Plural AI to generate these with its built-in Kubernetes API discovery integration! Be sure to select your management cluster in the chat context.
 {% /callout %}
 
+See [Federated credentials](/security/federated-credentials) for the full model, other CI providers and the token exchange API.
+
 ## Define the PR Automation
 
 In this case, we're going to have GitHub Actions trigger a PR automation, though it can also perform other API actions, like kicking off a Plural Pipeline. To show how it works, here's an example PR automation spec:

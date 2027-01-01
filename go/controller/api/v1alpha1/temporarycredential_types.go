@@ -126,6 +126,13 @@ type TemporaryCredentialSpec struct {
 	// +kubebuilder:validation:Optional
 	AllowAdminSelfApproval *bool `json:"allowAdminSelfApproval,omitempty"`
 
+	// SudoRequired controls whether the requester must log in again (sudo mode) to activate an approved request.
+	// Defaults to true. Service accounts can't do that, so set it to false for a credential they should be able to
+	// use, e.g. from a CI job. They can then request it for a cluster if requestBindings allow them to.
+	// Approving a request always requires a person in sudo mode.
+	// +kubebuilder:validation:Optional
+	SudoRequired *bool `json:"sudoRequired,omitempty"`
+
 	// ProjectRef limits the clusters a request can name to also get a jwt to those in this Project, further
 	// narrowed by tags and clusterRefs if those are set as well. With none of projectRef, tags and clusterRefs
 	// set, the credential only elevates Console permissions.

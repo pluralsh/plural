@@ -223,6 +223,14 @@ func (f *fakeAgent) HandleRequest(ctx context.Context, method string, raw json.R
 		}
 		f.mu.Unlock()
 		return nil, nil
+	case acp.MethodAsyncTaskStop:
+		id := acp.Str(params, "asyncTaskId")
+		// like claude-agent-acp, which refuses to stop a Monitor
+		if strings.HasPrefix(id, "mon-") {
+			return map[string]any{"stopped": false}, nil
+		}
+		f.update(sid, map[string]any{"sessionUpdate": "async_task_state_update", "asyncTaskId": id, "state": "stopped"})
+		return map[string]any{"stopped": true}, nil
 	case acp.MethodSessionPrompt:
 		return f.prompt(sid, params)
 	}

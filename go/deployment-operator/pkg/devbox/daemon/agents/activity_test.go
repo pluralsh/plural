@@ -1,9 +1,11 @@
 package agents
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -413,4 +415,72 @@ func TestV2TurnsAreJudgedOnTheirOwn(t *testing.T) {
 	if st, why := state(t, h); st != idle {
 		t.Fatalf("a compaction-only turn after one that worked: %v (%s)", st, why)
 	}
+}
+
+func cancelThread(t *testing.T, h *harnessT, s *devboxv1.Session) (bool, error) {
+	t.Helper()
+	return h.m.CancelPrompt(context.Background(), &devboxv1.ThreadRef{InstanceId: instance, ThreadId: s.GetThreadId()})
+}
+
+func stopCalls(t *testing.T, h *harnessT) int {
+	t.Helper()
+	return len(h.calls(t, acp.MethodAsyncTaskStop))
+}
+
+// The thread shows running for a turn the agent started itself, so cancelling must stop it, though no prompt of ours
+// runs. The background command behind it goes on until the thread is cancelled again.
+func TestCancelStopsTheAgentsOwnTurnThenItsBackgroundCommands(t *testing.T) {
+	h, s, _ := idleThreadWithProcs(t)
+	asyncTask(h, s, acp.AsyncTaskSpawned, "bg-1", "local_bash", "running")
+	asyncTask(h, s, acp.AsyncTaskSpawned, "autonomous-turn-1", "turn", "running")
+
+	if ok, err := cancelThread(t, h, s); err != nil || !ok {
+		t.Fatalf("cancelling the agent's turn: %v %v", ok, err)
+	}
+	eventually(t, "only the background command to run", func() bool {
+		st, why := state(t, h)
+		return st == running && strings.HasPrefix(why, "background")
+	})
+	if n := stopCalls(t, h); n != 1 {
+		t.Fatalf("%d stop calls after the first cancel, want the turn's alone", n)
+	}
+
+	if ok, err := cancelThread(t, h, s); err != nil || !ok {
+		t.Fatalf("cancelling the background command: %v %v", ok, err)
+	}
+	eventually(t, "the thread to go idle", func() bool { st, _ := state(t, h); return st == idle })
+
+	if ok, err := cancelThread(t, h, s); err != nil || ok {
+		t.Fatalf("cancelling an idle thread: %v %v", ok, err)
+	}
+}
+
+// A turn with no task of its own can only be interrupted.
+func TestCancelInterruptsAnUnannouncedTurn(t *testing.T) {
+	h, s, _ := idleThreadWithProcs(t)
+	h.m.mu.Lock()
+	h.m.applyUpdateLocked(h.m.conns[claude], s.GetSessionId(), acp.Object{"sessionUpdate": "agent_message_chunk", "content": acp.Object{"type": "text", "text": "more"}})
+	h.m.mu.Unlock()
+	if ok, err := cancelThread(t, h, s); err != nil || !ok {
+		t.Fatalf("cancel: %v %v", ok, err)
+	}
+	eventually(t, "session/cancel", func() bool { return len(h.calls(t, acp.MethodSessionCancel)) == 1 })
+}
+
+// What the agent can't stop is an error naming it, not a silent success, and the rest is stopped anyway.
+func TestCancelNamesTheCommandsItCouldNotStop(t *testing.T) {
+	h, s, _ := idleThreadWithProcs(t)
+	spawnMonitor(h, s, "mon-1")
+	asyncTask(h, s, acp.AsyncTaskSpawned, "bg-1", "local_bash", "running")
+	ok, err := cancelThread(t, h, s)
+	if err == nil || ok || !strings.Contains(err.Error(), "can't stop") {
+		t.Fatalf("cancel: %v %v", ok, err)
+	}
+	eventually(t, "the other command to stop", func() bool {
+		h.m.mu.Lock()
+		defer h.m.mu.Unlock()
+		tasks := h.m.sessions[s.GetSessionId()].tasks
+		_, mon := tasks["mon-1"]
+		return mon && len(tasks) == 1
+	})
 }

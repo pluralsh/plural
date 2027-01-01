@@ -417,6 +417,23 @@ defmodule Console.GraphQl.Deployments.StackQueriesTest do
       assert found["stateUrls"]["terraform"]["unlock"] =~ "/ext/v1/states/terraform/#{run.stack_id}/unlock"
     end
 
+    test "only the cluster executing a run can fetch its plural creds" do
+      user = insert(:user)
+      stack = insert(:stack, write_bindings: [%{user_id: user.id}])
+      run = insert(:stack_run, stack: stack, cluster: stack.cluster, actor: user)
+      query = "query StackRun($id: ID!) { stackRun(id: $id) { id pluralCreds { token } } }"
+
+      # without an error, released clients select the field without using it
+      for actor <- [user, admin_user()] do
+        {:ok, %{data: %{"stackRun" => found}} = res} = run_query(query, %{"id" => run.id}, %{current_user: actor})
+        refute res[:errors]
+        assert found == %{"id" => run.id, "pluralCreds" => nil}
+      end
+
+      {:ok, res} = run_query(query, %{"id" => run.id}, %{cluster: insert(:cluster)})
+      refute get_in(res, [:data, "stackRun", "pluralCreds"])
+    end
+
     test "clusters can fetch plural creds if actor is present" do
       cluster = insert(:cluster)
       run = insert(:stack_run, cluster: cluster, actor: build(:user))

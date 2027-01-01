@@ -1,7 +1,11 @@
 defmodule Console.AI.Workbench.MCP.ToolsetTest do
   use Console.DataCase, async: true
+  use Mimic
   alias Console.AI.Tool
+  alias Console.AI.MCP.Tool, as: MCPToolSpec
+  alias Console.AI.Workbench.MCP
   alias Console.AI.Workbench.MCP.Toolset
+  alias Console.AI.Workbench.MCP.Toolset.Classify
   alias Console.AI.Tools.Workbench.Http
   alias Console.AI.Tools.Workbench.Infrastructure.Manifests
   alias Console.AI.Tools.Workbench.Integration.Docker.SearchTags
@@ -120,6 +124,133 @@ defmodule Console.AI.Workbench.MCP.ToolsetTest do
       refute "plrl_service" in names
       assert "plrl_stack" in names
     end
+
+    test "exposes the tools MCP servers mark read-only, and the rest only as edits for writers" do
+      cached()
+      bench = insert(:workbench)
+      for {type, attrs} <- [mcp: [mcp_server: insert(:mcp_server, name: "s")], linear: [], atlassian: []] do
+        tool = insert(:workbench_tool, [tool: type, name: "t"  <> to_string(type)] ++ attrs)
+        insert(:workbench_tool_association, workbench: bench, tool: tool)
+      end
+
+      expect(MCP, :list_tools, 3, fn _ ->
+        {:ok, [spec("get", %{"readOnlyHint" => true}), spec("save", %{"readOnlyHint" => false}), spec("unmarked")]}
+      end)
+      stub(MCP, :warm, fn _ -> :ok end)
+
+      reads = ~w(mcp_tmcp_get linear_tlinear_get atlassian_tatlassian_get)
+      edits = for t <- ~w(mcp_tmcp linear_tlinear atlassian_tatlassian), n <- ~w(save unmarked), do: "#{t}_#{n}"
+      names = fn user, opts ->
+        for %Console.AI.Tools.Workbench.MCP{} = tool <- Toolset.tools(bench, user, opts), do: Toolset.mcp_name(tool)
+      end
+
+      writer = insert(:user, roles: %{admin: true})
+      assert names.(writer, []) == reads
+      assert Enum.sort(names.(writer, edits: true)) == Enum.sort(reads ++ edits)
+      assert names.(insert(:user), edits: true) == reads
+    end
+
+    test "every tool of a server set to confirm needs an approval, whatever it says" do
+      cached()
+      bench = insert(:workbench)
+      tool = insert(:workbench_tool, tool: :mcp, name: "ask", mcp_server: insert(:mcp_server, confirm: true))
+      insert(:workbench_tool_association, workbench: bench, tool: tool)
+      expect(MCP, :list_tools, fn _ -> {:ok, [spec("get", %{"readOnlyHint" => true})]} end)
+      stub(MCP, :warm, fn _ -> :ok end)
+      admin = insert(:user, roles: %{admin: true})
+
+      refute "mcp_ask_get" in Enum.map(Toolset.tools(bench, admin), &Toolset.mcp_name/1)
+      found = Toolset.tools(bench, admin, edits: true) |> Enum.find(&Toolset.mcp_name(&1) == "mcp_ask_get")
+      assert Console.AI.Workbench.MCP.Edits.edit?(found)
+    end
+
+    test "a server's names that sanitize alike don't break the toolset" do
+      cached()
+      bench = insert(:workbench)
+      insert(:workbench_tool_association, workbench: bench, tool: insert(:workbench_tool, tool: :linear, name: "l"))
+      hint = %{"readOnlyHint" => true}
+      expect(MCP, :list_tools, fn _ -> {:ok, [spec("get.issue", hint), spec("get_issue", hint)]} end)
+
+      assert {:ok, %{"linear_l_get_issue" => _}} = Toolset.tools(bench, insert(:user)) |> Toolset.mcp_index()
+    end
+
+    test "exa's tools are read-only whether or not it marks them" do
+      {user, bench, exa} = exa_bench()
+
+      # listed once, and then served from the cache
+      expect(MCP, :list_tools, fn %{id: id} ->
+        assert id == exa.id
+        {:ok, [spec("web_search_exa"), spec("web_fetch_exa")]}
+      end)
+
+      # a cached listing doesn't touch the client, so it's warmed for the calls to come
+      expect(MCP, :warm, 3, fn %{id: id} -> assert id == exa.id; :ok end)
+
+      for opts <- [[], [], [readonly: false]] do
+        tools = Toolset.tools(bench, user, opts) |> Toolset.filter({:categories, [:search]})
+        assert Enum.map(tools, &Toolset.mcp_name/1) == ["exa_web_web_search_exa", "exa_web_web_fetch_exa"]
+        assert Enum.all?(tools, &Classify.readonly?/1)
+      end
+
+      expect(MCP, :invoke, fn %{id: id}, "web_search_exa", %{"query" => "elixir"} ->
+        assert id == exa.id
+        {:ok, "results"}
+      end)
+
+      [search | _] = Toolset.tools(bench, user) |> Toolset.filter({:categories, [:search]})
+      assert Tool.json_schema(search) == spec("web_search_exa").input_schema
+      {:ok, parsed} = Tool.validate(search, %{"query" => "elixir"})
+      assert {:ok, "results"} = Tool.implement(search, parsed)
+    end
+
+    test "keeps the workbench's other tools when exa can't be listed, without asking again straight away" do
+      failures = [err: fn -> {:error, "unreachable"} end, raise: fn -> raise "boom" end, exit: fn -> exit(:noproc) end]
+      for {name, failure} <- failures do
+        {user, bench, _} = exa_bench("#{name}")
+        expect(MCP, :list_tools, fn _ -> failure.() end)
+
+        for _ <- 1..2 do
+          names = Toolset.tools(bench, user) |> Enum.map(&Toolset.mcp_name/1)
+          assert "plrl_stack" in names
+          refute Enum.any?(names, &String.starts_with?(&1, "exa_"))
+        end
+      end
+    end
+
+    test "doesn't wait on an exa that never answers" do
+      {user, bench, _} = exa_bench()
+      expect(MCP, :list_tools, fn _ -> Process.sleep(:infinity) end)
+
+      for _ <- 1..2 do
+        names = Toolset.tools(bench, user) |> Enum.map(&Toolset.mcp_name/1)
+        assert "plrl_stack" in names
+        refute Enum.any?(names, &String.starts_with?(&1, "exa_"))
+      end
+    end
+  end
+
+  defp exa_bench(name \\ "web") do
+    cached()
+    bench = insert(:workbench, configuration: %{infrastructure: %{stacks: true}})
+    exa = insert(:workbench_tool, tool: :exa, name: name, categories: [:search])
+    insert(:workbench_tool_association, workbench: bench, tool: exa)
+    {insert(:user), bench, exa}
+  end
+
+  # the test environment's cache never stores anything
+  defp cached() do
+    {:ok, store} = Agent.start_link(fn -> %{} end)
+    stub(Console.TestCache, :get, fn key -> Agent.get(store, & &1[key]) end)
+    stub(Console.TestCache, :put, fn key, val, _ -> Agent.update(store, &Map.put(&1, key, val)) end)
+  end
+
+  defp spec(name, annotations \\ %{}) do
+    %MCPToolSpec{
+      name: name,
+      annotations: annotations,
+      description: "the #{name} tool",
+      input_schema: %{"type" => "object", "properties" => %{"query" => %{"type" => "string"}}}
+    }
   end
 
   defp http(name) do

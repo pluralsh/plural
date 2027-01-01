@@ -33,6 +33,8 @@ The agent discovers the available operations dynamically when the connection is 
 The Atlassian tool uses Atlassian's hosted MCP server at `https://mcp.atlassian.com/v1`. Unlike the Jira Cloud and Jira Data Center tools (which are Plural-hosted integrations), this tool delegates to Atlassian's infrastructure for tool discovery and execution.
 {% /callout %}
 
+Coding agents and [devboxes](/plural-features/workbenches/devboxes/integrations#the-plural-mcp-server) on the workbench get the same tools. Those the server marks read-only run directly, and any other needs a user's approval on every call.
+
 ## Create credentials in Atlassian
 
 ### Option A: API token (recommended)

@@ -137,7 +137,15 @@ defmodule Console.GraphQl.Deployments.DevboxQueriesTest do
       slack = insert(:workbench_tool, tool: :slack, name: "chat", categories: [:chat],
         configuration: %{slack: %{bot_token: "xoxb-test"}})
       insert(:workbench_tool_association, workbench: bench, tool: github)
+      exa = insert(:workbench_tool, tool: :exa, name: "web", categories: [:search])
       insert(:workbench_tool_association, workbench: bench, tool: slack)
+      insert(:workbench_tool_association, workbench: bench, tool: exa)
+      specs = for name <- ~w(web_search_exa web_fetch_exa), do: %Console.AI.MCP.Tool{name: name}
+      stub(Console.TestCache, :get, fn
+        {:workbench_proxied_tools, _, _} -> {:ok, specs}
+        _ -> nil
+      end)
+      reject(&Console.AI.Workbench.MCP.list_tools/1)
       inst = insert(:devbox_instance, workbench: bench)
 
       {:ok, %{data: %{"devboxInstance" => %{"mcpTools" => tools}}}} = run_query("""
@@ -151,7 +159,9 @@ defmodule Console.GraphQl.Deployments.DevboxQueriesTest do
         by_name["github_gh_close_pull_request"]
       assert gid == github.id
       assert Enum.any?(tools, &(&1["toolType"] == "SLACK" && &1["workbenchToolId"] == slack.id))
-      assert Enum.all?(tools, &(&1["toolType"] in ["GITHUB", "SLACK"]))
+      assert by_name["exa_web_web_search_exa"]["workbenchToolId"] == exa.id
+      assert by_name["exa_web_web_fetch_exa"]["toolType"] == "EXA"
+      assert Enum.all?(tools, &(&1["toolType"] in ["GITHUB", "SLACK", "EXA"]))
     end
 
     test "it lists subagents with the threads that spawned them" do

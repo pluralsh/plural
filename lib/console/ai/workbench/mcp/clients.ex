@@ -60,6 +60,14 @@ defmodule Console.AI.Workbench.MCP.Clients do
     end
   end
 
+  @doc "Stops a client that can't be used any more, so the next caller starts a fresh one."
+  @spec stop(pid) :: :ok
+  def stop(pid) when is_pid(pid) do
+    # not found means someone else already stopped it
+    DynamicSupervisor.terminate_child(__MODULE__, pid)
+    :ok
+  end
+
   defp start(tool, key, fingerprint, attempts \\ @start_attempts) do
     with {:ok, opts} <- client_opts(tool, key) do
       case DynamicSupervisor.start_child(__MODULE__, {Client, {key, fingerprint, opts}}) do
@@ -95,7 +103,9 @@ defmodule Console.AI.Workbench.MCP.Clients do
 
   defp client_name({_, id}), do: "Plural-#{id}"
 
-  defp fingerprint(%WorkbenchTool{tool: :mcp, mcp_server: %McpServer{} = s}),
+  @doc "Identifies the configuration a tool's client is started with, so a change to it can be noticed."
+  @spec fingerprint(WorkbenchTool.t) :: integer
+  def fingerprint(%WorkbenchTool{tool: :mcp, mcp_server: %McpServer{} = s}),
     do: :erlang.phash2({s.url, s.protocol, s.authentication})
-  defp fingerprint(%WorkbenchTool{tool: tool, configuration: conf}), do: :erlang.phash2({tool, conf})
+  def fingerprint(%WorkbenchTool{tool: tool, configuration: conf}), do: :erlang.phash2({tool, conf})
 end

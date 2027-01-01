@@ -13,7 +13,8 @@ defmodule Console.AI.Workbench.MCP.Approvals.Executor do
   alias Console.AI.Workbench.MCP.{Approvals, Edits, Toolset}
   alias Console.Repo
   alias Console.AI.Tools.Workbench.FunctionCall
-  alias Console.Schema.{User, Workbench, WorkbenchMcpApproval, WorkbenchTool}
+  alias Console.AI.Tools.Workbench.MCP, as: MCPTool
+  alias Console.Schema.{McpServer, User, Workbench, WorkbenchMcpApproval, WorkbenchTool}
 
   @doc "Starts running an approved call under console's task supervisor."
   @spec start(WorkbenchMcpApproval.t) :: {:ok, pid} | {:error, term}
@@ -41,7 +42,7 @@ defmodule Console.AI.Workbench.MCP.Approvals.Executor do
     Tool.context(user: Console.Services.Rbac.preload(user))
 
     with {:ok, tool} <- find(bench, user, approval.tool),
-         :ok <- same_function(tool, approval),
+         :ok <- same_target(tool, approval),
          {:ok, tool} <- deny_only(Tool.policy(tool, approval.arguments || %{}, Environment.policies(bench))),
          {:ok, validated} <- validate(tool, approval.arguments || %{}) do
       Edits.perform(validated, user, on_output: &Approvals.stream(approval, &1, &2))
@@ -57,16 +58,21 @@ defmodule Console.AI.Workbench.MCP.Approvals.Executor do
     end
   end
 
-  # the function the user approved, unchanged since: a function replaced under the same name, or reconfigured after
-  # the approval was asked for, never inherits it
-  defp same_function(%FunctionCall{tool: %WorkbenchTool{id: id, updated_at: updated}}, %WorkbenchMcpApproval{workbench_tool_id: id, inserted_at: asked}) do
-    case DateTime.compare(to_utc(updated), to_utc(asked)) do
-      :gt -> {:error, "the function was changed after this call was approved, so it was not run"}
+  # the function or integration the user approved, unchanged since: one replaced under the same name, or
+  # reconfigured after the approval was asked for, never inherits it
+  defp same_target(%FunctionCall{tool: tool}, approval), do: unchanged("function", tool, [tool], approval)
+  defp same_target(%MCPTool{tool: %WorkbenchTool{mcp_server: %McpServer{} = server} = tool}, approval),
+    do: unchanged("MCP server", tool, [tool, server], approval)
+  defp same_target(%MCPTool{tool: tool}, approval), do: unchanged("integration", tool, [tool], approval)
+  defp same_target(_, _), do: :ok
+
+  defp unchanged(kind, %WorkbenchTool{id: id}, records, %WorkbenchMcpApproval{workbench_tool_id: id, inserted_at: asked}) do
+    case Enum.any?(records, &DateTime.compare(to_utc(&1.updated_at), to_utc(asked)) == :gt) do
+      true -> {:error, "the #{kind} was changed after this call was approved, so it was not run"}
       _ -> :ok
     end
   end
-  defp same_function(%FunctionCall{}, _), do: {:error, "the function was replaced after this call was approved, so it was not run"}
-  defp same_function(_, _), do: :ok
+  defp unchanged(kind, _, _, _), do: {:error, "the #{kind} was replaced after this call was approved, so it was not run"}
 
   defp to_utc(%DateTime{} = dt), do: dt
   defp to_utc(%NaiveDateTime{} = dt), do: DateTime.from_naive!(dt, "Etc/UTC")

@@ -25,9 +25,16 @@ To let agents open pull requests through the API instead (one whose agent lacks 
 
 ## The Plural MCP server
 
-The `plural-workbench` MCP server gives agents the tools of the workbench the instance belongs to. Configure them on the workbench, not the runner: Plural-native capabilities (services, stacks, Kubernetes, pod logs and so on) and your integrations (observability, ticketing, chat). See [Setting up a workbench](/plural-features/workbenches/configuration) and [Workbench tools](/plural-features/workbenches/integrations/tools).
+The `plural-workbench` MCP server gives agents the tools of the workbench the instance belongs to. Configure them on the workbench, not the runner: Plural-native capabilities (services, stacks, Kubernetes, pod logs and so on) and your integrations (observability, ticketing, chat, web search with [Exa](/plural-features/workbenches/integrations/tools/exa)). See [Setting up a workbench](/plural-features/workbenches/configuration) and [Workbench tools](/plural-features/workbenches/integrations/tools).
 
 Agents call these tools as the instance's owner, so they see what the owner may see in Plural, and the workbench's [policies](/plural-features/policy-management/workbench-policies) apply to every call, the same as in a workbench job.
+
+Integrations backed by another MCP server ([custom MCP servers](/plural-features/workbenches/integrations/tools/mcp), [Linear](/plural-features/workbenches/integrations/tools/linear), [Atlassian](/plural-features/workbenches/integrations/tools/atlassian) and Exa) are passed on too. Plural Console makes the calls, so their credentials never reach the box:
+
+* Tools the server marks read-only, with MCP's `readOnlyHint` annotation, run directly.
+* Any other tool needs approval on every call, whatever the thread's autonomy level. Only owners who can write the workbench get these tools.
+
+An agent's tools are set when its session starts. If a server can't be reached then, the session starts without its tools.
 
 ## The browser
 

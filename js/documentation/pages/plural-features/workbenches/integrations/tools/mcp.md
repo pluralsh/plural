@@ -27,6 +27,12 @@ Plural lists the server's tools when a job starts. Tools the server adds later b
 
 Plural does not limit which of the server's tools the agent can call. If a server exposes tools that change data, scope its credentials so those changes are acceptable, or deny calls to those tools by name with a [workbench policy](/plural-features/policy-management/workbench-policies).
 
+### Coding agents and devboxes
+
+Coding agents and [devboxes](/plural-features/workbenches/devboxes/integrations#the-plural-mcp-server) get the server's tools through the workbench's MCP endpoint. Tools the server marks with the `readOnlyHint` annotation run directly. Any other tool needs a user's approval on every call, and is only offered to users who can write the workbench, in a devbox or an MCP client that supports elicitation.
+
+The annotation is the server's own claim. To require approval for every tool of a server, including those it marks read-only, set `confirm` on the MCP server. This applies to the MCP endpoint, not to workbench jobs.
+
 ## Create the MCP server
 
 You can create the server from the tool form, or reuse one that already exists.

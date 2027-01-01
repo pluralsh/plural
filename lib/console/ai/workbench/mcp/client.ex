@@ -9,7 +9,7 @@ defmodule Console.AI.Workbench.MCP.Client do
   use GenServer, restart: :transient
   alias Console.AI.Workbench.MCP.Clients
 
-  @idle :timer.minutes(10)
+  @idle :timer.minutes(30)
   @max_age :timer.hours(1)
   @check :timer.minutes(1)
   @start_attempts 5

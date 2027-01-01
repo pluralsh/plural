@@ -1,7 +1,7 @@
 defmodule Console.AI.Workbench.Subagents.MonitoringTest do
   use Console.DataCase, async: true
 
-  alias Console.AI.Tool
+  alias Console.AI.Tools.Workbench.Codemode
   alias Console.AI.Workbench.{Environment, Subagents}
 
   test "includes monitoring CRUD, discovery, and observability query tools" do
@@ -21,7 +21,7 @@ defmodule Console.AI.Workbench.Subagents.MonitoringTest do
 
     job = insert(:workbench_job, workbench: workbench, user: user)
     environment = Environment.new(job, [prometheus], [])
-    names = Subagents.Monitoring.tools(environment, job) |> Enum.map(&Tool.name/1)
+    names = Subagents.Monitoring.tools(environment, job) |> Enum.flat_map(&Codemode.tool_names/1)
 
     assert "workbench_observability_metrics_prom" in names
     assert "workbench_dashboards" in names
@@ -40,7 +40,7 @@ defmodule Console.AI.Workbench.Subagents.MonitoringTest do
     names =
       Environment.new(job, [], [])
       |> Subagents.Observability.tools()
-      |> Enum.map(&Tool.name/1)
+      |> Enum.flat_map(&Codemode.tool_names/1)
 
     assert "workbench_dashboards" in names
     assert "workbench_dashboard" in names

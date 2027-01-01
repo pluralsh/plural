@@ -3,6 +3,7 @@ defmodule Console.AI.Workbench.Subagents.InfrastructureTest do
   use Mimic
   alias Console.AI.Workbench.{Subagents, Environment}
   alias Console.AI.{Tool, VectorStore}
+  alias Console.AI.Tools.Workbench.Codemode
   import ElasticsearchUtils
 
   setup :set_mimic_global
@@ -24,20 +25,22 @@ defmodule Console.AI.Workbench.Subagents.InfrastructureTest do
       )
 
       expect_reqllm_completion(fn _, opts ->
-        %{enabled: %{tool_names: tool_names}} =
-          Keyword.fetch!(opts, :plural)
-          |> Enum.find(&match?(%Console.AI.Tools.ToolSearch{}, &1))
+        # the sandbox is enabled from the start, and carries the tools with structured output
+        sandbox = Keyword.fetch!(opts, :plural) |> Enum.find(&match?(%Codemode{}, &1))
+        names = Codemode.tool_names(sandbox)
+        assert "api_discovery" in names
+        assert "api_spec" in names
+        assert Codemode.description(sandbox) =~ "`__plrl__service_search`"
 
-        assert "api_discovery" in tool_names
-        assert "api_spec" in tool_names
-
-        {:ok, "enabling tools", [
-          %Tool{name: "enable_tools", arguments: %{"tools" => ["__plrl__service_search"]}, id: "0"}
+        {:ok, "finding tools", [
+          %Tool{name: "python_sandbox", arguments: %{"python" => ~s|search("search services", limit=1)[0]["name"]|}, id: "0"}
         ]}
       end)
-      expect_reqllm_completion(fn _, _ ->
+      expect_reqllm_completion(fn messages, _ ->
+        assert sandbox_result(messages) == "__plrl__service_search"
+
         {:ok, "try infrastructure", [
-          %Tool{name: "__plrl__service_search", arguments: %{"query" => "error"}, id: "1"}
+          %Tool{name: "python_sandbox", arguments: %{"python" => ~s|tools.__plrl__service_search(query="error")[0]["name"]|}, id: "1"}
         ]}
       end)
       expect(VectorStore, :fetch, fn "error", _ ->
@@ -55,7 +58,9 @@ defmodule Console.AI.Workbench.Subagents.InfrastructureTest do
           }
         ]}
       end)
-      expect_reqllm_completion(fn _, _ ->
+      expect_reqllm_completion(fn messages, _ ->
+        assert sandbox_result(messages) == "cert-manager"
+
         {:ok, "complete", [
           %Tool{name: "enable_tools", arguments: %{"tools" => ["subagent_result"]}, id: "2"}
         ]}
@@ -90,9 +95,10 @@ defmodule Console.AI.Workbench.Subagents.InfrastructureTest do
       )
 
       expect_reqllm_completion(fn _, opts ->
-        %{enabled: %{tool_names: tool_names}} =
+        tool_names =
           Keyword.fetch!(opts, :plural)
-          |> Enum.find(&match?(%Console.AI.Tools.ToolSearch{}, &1))
+          |> Enum.find(&match?(%Codemode{}, &1))
+          |> Codemode.tool_names()
 
         refute "__plrl__service_search" in tool_names
         refute "__plrl__stack_resource_search" in tool_names
@@ -137,16 +143,22 @@ defmodule Console.AI.Workbench.Subagents.InfrastructureTest do
 
       enabled = insert(:workbench, configuration: %{infrastructure: %{services: true, sentinels: true}})
       job = insert(:workbench_job, workbench: enabled) |> Repo.preload([:user, workbench: :tools])
-      names = Subagents.Infrastructure.tools(job, Environment.new(job, [], [])) |> Enum.map(&Tool.name/1)
+      names = Subagents.Infrastructure.tools(job, Environment.new(job, [], [])) |> Enum.flat_map(&Codemode.tool_names/1)
 
       for tool <- sentinel_tools, do: assert tool in names
       refute "plrl_run_sentinel" in names
 
       disabled = insert(:workbench, configuration: %{infrastructure: %{services: true, sentinels: false}})
       job = insert(:workbench_job, workbench: disabled) |> Repo.preload([:user, workbench: :tools])
-      names = Subagents.Infrastructure.tools(job, Environment.new(job, [], [])) |> Enum.map(&Tool.name/1)
+      names = Subagents.Infrastructure.tools(job, Environment.new(job, [], [])) |> Enum.flat_map(&Codemode.tool_names/1)
 
       for tool <- sentinel_tools, do: refute tool in names
     end
+  end
+
+  # what the latest script returned to the model
+  defp sandbox_result(messages) do
+    {:tool, content, _} = Enum.filter(messages, &match?({:tool, _, %{name: "python_sandbox"}}, &1)) |> List.last()
+    Jason.decode!(content)["result"]
   end
 end

@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.BitbucketDatacenter.PullRequest
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.Schema.WorkbenchTool
   alias Console.Schema.WorkbenchTool.{Configuration, Configuration.BitbucketDatacenterConnection}
@@ -26,6 +27,43 @@ defmodule Console.AI.Tools.Workbench.Integration.BitbucketDatacenter.PullRequest
       "Fetch a Bitbucket Data Center pull request by numeric id (#{n}); optionally include paged comments (REST /pull-requests/{id}/comments)."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.any_of(
+      [
+        OutputSchema.open(
+          "Bitbucket pull request",
+          id: :integer,
+          version: :integer,
+          title: :string,
+          description: :string,
+          state: :string,
+          fromRef: OutputSchema.open("Source branch", displayId: :string, latestCommit: :string),
+          toRef: OutputSchema.open("Target branch", displayId: :string),
+          createdDate: {:integer, "Unix milliseconds"}
+        ),
+        OutputSchema.object(
+          [
+            pull_request: OutputSchema.open("Bitbucket pull request, as above"),
+            comments: OutputSchema.open(
+              "A page of comments",
+              values: OutputSchema.list(
+                OutputSchema.open(
+                  "Comment",
+                  id: :integer,
+                  version: :integer,
+                  text: :string,
+                  author: OutputSchema.open("User", name: :string, displayName: :string),
+                  createdDate: {:integer, "Unix milliseconds"}
+                )
+              )
+            )
+          ],
+          "With comments included"
+        )
+      ]
+    )
+  end
 
   def changeset(m, attrs) do
     m

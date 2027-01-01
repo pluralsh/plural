@@ -575,7 +575,6 @@ defmodule Console.AI.Workbench.Engine do
       },
       %Subagent{subagents: subagents},
       %FetchNotes{job: job},
-      Codemode.new(job),
       %PullRequests{job: job},
       Notes,
       %Complete{job: job, user: env.user},
@@ -585,6 +584,7 @@ defmodule Console.AI.Workbench.Engine do
       ++ function_tools(env)
       ++ kube_tools(job)
       ++ include_backfill(job)
+    |> Codemode.mount(job, env.policies)
   end
 
   defp coding_tools([_ | _], %Environment{job: job, skills: skills}),

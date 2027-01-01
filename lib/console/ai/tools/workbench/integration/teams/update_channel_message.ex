@@ -5,6 +5,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Teams.UpdateChannelMessage do
   """
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Schema.WorkbenchTool
   alias Console.AI.Tools.Workbench.Integration.Teams.{Client, Connection}
 
@@ -25,6 +26,8 @@ defmodule Console.AI.Tools.Workbench.Integration.Teams.UpdateChannelMessage do
       "Edit an existing Teams channel message for #{name}. Pass `message_id` (`id` from teams_post_channel_message response, or from the Graph messages API if you have it)."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_), do: OutputSchema.open("Microsoft Graph response")
 
   def changeset(%__MODULE__{} = model, attrs) do
     model

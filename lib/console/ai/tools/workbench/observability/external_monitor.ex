@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Observability.ExternalMonitor do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.AI.Tools.Workbench.Observability.External.Client
 
   embedded_schema do
@@ -18,6 +19,16 @@ defmodule Console.AI.Tools.Workbench.Observability.ExternalMonitor do
 
   def description(%__MODULE__{tool: %{name: name}}),
     do: "Fetch one external monitor or alert rule from the #{name} observability connection, including its full provider definition, so it can be reinterpreted as a Plural monitor."
+
+  def output_schema(_) do
+    OutputSchema.object(
+      id: :string,
+      title: :string,
+      description: :string,
+      url: :string,
+      definition: {:any, "The provider's own definition"}
+    )
+  end
 
   def changeset(model, attrs) do
     model

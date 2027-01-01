@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.ServiceNow.ListComments do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.AI.Tools.Workbench.Integration.ServiceNow.Client
   alias Console.Schema.WorkbenchTool
@@ -25,6 +26,14 @@ defmodule Console.AI.Tools.Workbench.Integration.ServiceNow.ListComments do
       "List additional comments and work notes on a ServiceNow ticket, newest first, using the #{name} connection."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "ServiceNow page, newest first",
+      result: OutputSchema.list(OutputSchema.map(:any, "ServiceNow record, by column name")),
+      nextCursor: {:string, "Pass as cursor for the next page, null on the last"}
+    )
+  end
 
   def changeset(model, attrs) do
     model

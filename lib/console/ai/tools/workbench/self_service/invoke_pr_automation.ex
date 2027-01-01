@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.SelfService.InvokePrAutomation do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.AI.Tool
   alias Console.Deployments.Git
   alias Console.Schema.{WorkbenchJob, PullRequest}
@@ -22,6 +23,17 @@ defmodule Console.AI.Tools.Workbench.SelfService.InvokePrAutomation do
   The generated pull request is automatically associated with the current workbench job.
   Call this only after confirming a relevant automation and filling a valid context. Prefer a single invocation.
   """
+
+  def output_schema(_) do
+    OutputSchema.object(
+      id: :string,
+      url: :string,
+      title: :string,
+      status: :string,
+      workbench_job_id: :string,
+      workbench_id: :string
+    )
+  end
 
   def changeset(model, attrs) do
     model

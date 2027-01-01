@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.GetReleaseByTag do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   import Tentacat
 
@@ -24,6 +25,20 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.GetReleaseByTag do
     do: "Get release by tag (#{n}) via GitHub REST."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "GitHub release",
+      id: :integer,
+      tag_name: :string,
+      name: :string,
+      body: :string,
+      draft: :boolean,
+      prerelease: :boolean,
+      published_at: :string,
+      html_url: :string
+    )
+  end
 
   def changeset(m, attrs), do: m |> cast(attrs, [:owner, :repo, :tag]) |> validate_required([:owner, :repo, :tag])
 

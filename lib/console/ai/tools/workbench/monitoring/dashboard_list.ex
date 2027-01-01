@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Monitoring.DashboardList do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.AI.Tools.Workbench.Monitoring
 
   @default_limit 25
@@ -19,6 +20,17 @@ defmodule Console.AI.Tools.Workbench.Monitoring.DashboardList do
 
   def description(_),
     do: "Search dashboards belonging to this workbench in pages of up to #{@max_limit}. Use workbench_dashboard with an id to inspect its graphs, inputs, layouts, and data sources."
+
+  def output_schema(_) do
+    OutputSchema.list(
+      id: :string,
+      name: :string,
+      description: :string,
+      workbench_id: :string,
+      inserted_at: :string,
+      updated_at: :string
+    )
+  end
 
   def changeset(model, attrs) do
     model

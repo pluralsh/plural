@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Infrastructure.StackList do
   use Console.AI.Tools.Agent.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Repo
   alias Console.Schema.{Stack, User}
 
@@ -11,6 +12,20 @@ defmodule Console.AI.Tools.Workbench.Infrastructure.StackList do
   end
 
   @valid ~w(q project status)a
+
+  def output_schema(_) do
+    OutputSchema.list(
+      id: :string,
+      name: :string,
+      type: :string,
+      status: :string,
+      approval: :boolean,
+      cluster_id: :string,
+      cluster_handle: :string,
+      project_id: :string,
+      project_name: :string
+    )
+  end
 
   def changeset(model, attrs) do
     model

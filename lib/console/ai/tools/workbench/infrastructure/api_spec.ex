@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Infrastructure.ApiSpec do
   use Console.AI.Tools.Agent.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Deployments.{Clusters, Policies}
   alias Console.Schema.{Cluster, User}
 
@@ -14,6 +15,10 @@ defmodule Console.AI.Tools.Workbench.Infrastructure.ApiSpec do
   @valid ~w(cluster group version query)a
   @json_schema Console.priv_file!("tools/workbench/infrastructure/api_spec.json")
                |> Jason.decode!()
+
+  def output_schema(_) do
+    OutputSchema.map(OutputSchema.open("An OpenAPI schema"), "OpenAPI schemas by name, at most 5")
+  end
 
   def changeset(model, attrs) do
     model

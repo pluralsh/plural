@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Agent.PrAutomations do
   use Console.AI.Tools.Agent.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Repo
   alias Console.Schema.{Catalog, PrAutomation}
   alias Console.Deployments.{Git, Policies}
@@ -9,6 +10,24 @@ defmodule Console.AI.Tools.Agent.PrAutomations do
   end
 
   @valid ~w(catalog)a
+
+  def output_schema() do
+    OutputSchema.list(
+      id: :string,
+      name: :string,
+      description: :string,
+      title: :string,
+      configuration: OutputSchema.list(
+        OutputSchema.open(
+          "A field to fill in",
+          name: :string,
+          type: :string,
+          documentation: :string,
+          optional: :boolean
+        )
+      )
+    )
+  end
 
   def changeset(model, attrs) do
     model

@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Observability.Plrl.LogLabels do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   import Piazza.Ecto.Schema
   alias Console.AI.Tools.Workbench.Observability.TimeRange
   alias Console.AI.Tools.Workbench.Observability.Plrl.Logs
@@ -30,6 +31,8 @@ defmodule Console.AI.Tools.Workbench.Observability.Plrl.LogLabels do
   def json_schema(_), do: @json_schema
   def name(_), do: "plrl_logs_facets"
   def description(_), do: "Gather log facets from Plural's built-in log aggregation integration.  If you want to find the values for a specific facet, provide the `field` parameter.  This requires either a Plural service_id or Plural cluster_id to be provided to authorize log extraction"
+
+  def output_schema(_), do: OutputSchema.list(OutputSchema.open("A label value", label: :string, count: :integer))
 
   def changeset(model, attrs) do
     model

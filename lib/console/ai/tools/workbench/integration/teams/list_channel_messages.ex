@@ -6,6 +6,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Teams.ListChannelMessages do
   """
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Schema.WorkbenchTool
   alias Console.AI.Tools.Workbench.Integration.Teams.{Client, Connection}
 
@@ -26,6 +27,23 @@ defmodule Console.AI.Tools.Workbench.Integration.Teams.ListChannelMessages do
       "List recent messages in a Teams channel for #{name} (Graph `GET /teams/{team-id}/channels/{channel-id}/messages`). Use `team_id` from teams_list_teams and `channel_id` from teams_list_channels. Each message includes an `id` for teams_update_channel_message or teams_react_to_channel_message. Paginate with **`odata_next_link`** = prior **`@odata.nextLink`**."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "Microsoft Graph page",
+      value: OutputSchema.list(
+        OutputSchema.open(
+          "Message",
+          id: :string,
+          createdDateTime: :string,
+          webUrl: :string,
+          body: OutputSchema.open("Body", contentType: :string, content: :string),
+          from: OutputSchema.open("Sender")
+        )
+      ),
+      "@odata.nextLink": {:string, "Pass as odata_next_link for the next page"}
+    )
+  end
 
   def changeset(%__MODULE__{} = model, attrs) do
     model

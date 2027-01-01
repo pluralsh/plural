@@ -1,6 +1,7 @@
 defmodule Console.AI.Tools.Workbench.Integration.Slack.PostMessage do
   @moduledoc false
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Schema.{WorkbenchTool}
   alias Console.Schema.WorkbenchTool.{Configuration, Configuration.SlackConnection}
   alias Console.AI.Tools.Workbench.Integration.Slack.Client
@@ -19,6 +20,15 @@ defmodule Console.AI.Tools.Workbench.Integration.Slack.PostMessage do
     do:
       "Post a message to a public or private Slack channel for #{name}. Pass `channel_id` from slack_list_channels or slack_find_channel_by_name (not the human-facing display name). Pass optional `thread_ts` to reply in a thread using a message `ts` from slack_list_messages or message metadata."
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "Slack response",
+      ok: :boolean,
+      channel: :string,
+      ts: {:string, "Identifies the message, use as thread_ts to reply to it"}
+    )
+  end
 
   def changeset(%__MODULE__{} = model, attrs) do
     model

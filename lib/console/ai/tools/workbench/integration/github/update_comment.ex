@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.UpdateComment do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   import EctoEnum
 
@@ -32,6 +33,17 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.UpdateComment do
     do: "Edit a GitHub issue comment, inline pull request review comment, or review summary (#{n}) via REST."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "The updated GitHub comment",
+      id: :integer,
+      body: :string,
+      html_url: :string,
+      created_at: :string,
+      user: OutputSchema.open("GitHub user", login: :string)
+    )
+  end
 
   def changeset(m, attrs) do
     m

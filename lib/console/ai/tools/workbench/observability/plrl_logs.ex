@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Observability.Plrl.Logs do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   import Piazza.Ecto.Schema
   alias Console.AI.Tools.Workbench.Observability.{TimeRange, LogOutput}
   alias Console.Logs.{Query, Provider, Time, Line}
@@ -28,6 +29,17 @@ defmodule Console.AI.Tools.Workbench.Observability.Plrl.Logs do
   def json_schema(_), do: @json_schema
   def name(_), do: "plrl_logs"
   def description(_), do: "Gather logs from the Plural's built-in log aggregation integration.  This requires either a Plural service_id or Plural cluster_id to be provided to authorize log extraction"
+
+  def output_schema(_) do
+    OutputSchema.object(
+      entry_format: :string,
+      common_labels: OutputSchema.map(:string, "Labels every line shares, omitted if there are none"),
+      streams: OutputSchema.list(
+        labels: OutputSchema.map(:string, "Omitted if empty"),
+        entries: OutputSchema.list(OutputSchema.list(:any), "[unix_millis, message] pairs")
+      )
+    )
+  end
 
   def changeset(model, attrs) do
     model

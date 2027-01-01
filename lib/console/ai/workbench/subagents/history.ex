@@ -1,7 +1,7 @@
 defmodule Console.AI.Workbench.Subagents.History do
   use Console.AI.Workbench.Subagents.Base
   alias Console.Schema.{WorkbenchJob, WorkbenchJobActivity}
-  alias Console.AI.Tools.Workbench.{Result, Search, Scratchpad}
+  alias Console.AI.Tools.Workbench.{Codemode, Result, Search, Scratchpad}
   alias Console.AI.Workbench.{Environment}
   import Console.AI.Workbench.Environment, only: [engine_opts: 1]
 
@@ -42,6 +42,7 @@ defmodule Console.AI.Workbench.Subagents.History do
       %Search{activities: job.referenced_job.activities},
       Result
     ]
+    |> Codemode.mount(job, environment.policies)
   end
 
   EEx.function_from_file(:defp, :system_prompt, Console.priv_filename(["prompts", "workbench", "memory.md.eex"]), [:assigns])

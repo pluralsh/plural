@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.AddReactionToPullRequest
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.Schema.WorkbenchTool
   alias Console.Schema.WorkbenchTool.{Configuration, Configuration.GithubConnection}
@@ -28,6 +29,10 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.AddReactionToPullRequest
       "Add an emoji reaction (#{n}) to a GitHub comment via REST (e.g. +1, heart, eyes). Use comment_type for issue_comment (issue/PR thread comment), pull_request_review (inline review comment), or commit (commit comment)."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open("The created GitHub reaction", id: :integer, content: :string, created_at: :string)
+  end
 
   def changeset(m, attrs) do
     m

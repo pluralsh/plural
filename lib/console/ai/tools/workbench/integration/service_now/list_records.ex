@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.ServiceNow.ListRecords do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.AI.Tools.Workbench.Integration.ServiceNow.Client
   alias Console.Schema.WorkbenchTool
@@ -25,6 +26,14 @@ defmodule Console.AI.Tools.Workbench.Integration.ServiceNow.ListRecords do
       "Search ServiceNow tickets (incidents, change requests, problems, requests, requested items, catalog tasks) with an encoded query using the #{name} connection. Follow the catalog hierarchy with dot-walked queries: the requested items of a request are table sc_req_item with query request.number=REQ0010001, the catalog tasks of a requested item are table sc_task with query request_item.number=RITM0010001."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "ServiceNow page",
+      result: OutputSchema.list(OutputSchema.map(:any, "ServiceNow record, by column name")),
+      nextCursor: {:string, "Pass as cursor for the next page, null on the last"}
+    )
+  end
 
   def changeset(model, attrs) do
     model

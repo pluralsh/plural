@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Sentinel.ListSentinels do
   use Console.AI.Tools.Agent.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Repo
   alias Console.Schema.{Sentinel, SentinelRun, User}
 
@@ -11,6 +12,20 @@ defmodule Console.AI.Tools.Workbench.Sentinel.ListSentinels do
   end
 
   @valid ~w(q status limit)a
+
+  def output_schema(_) do
+    OutputSchema.list(
+      id: :string,
+      name: :string,
+      description: :string,
+      status: :string,
+      last_run_at: :string,
+      next_run_at: :string,
+      project_id: :string,
+      repository_id: :string,
+      checks: OutputSchema.list(name: :string, type: :string, rule_file: :string)
+    )
+  end
 
   def changeset(model, attrs) do
     model

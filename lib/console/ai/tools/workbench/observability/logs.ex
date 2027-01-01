@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Observability.Logs do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.AI.Tools.Workbench.Observability.{TimeRange, Metrics, LogOutput}
   alias CloudQuery.Client
   alias Toolquery.ToolQuery.{Stub}
@@ -42,6 +43,17 @@ defmodule Console.AI.Tools.Workbench.Observability.Logs do
   def name(%__MODULE__{tool: %{name: n}}), do: "workbench_observability_logs_#{n}"
   def description(%__MODULE__{tool: %{name: n} = t}),
     do: String.trim("Gather logs from the #{n} observability connection. Leave the query empty to page logs without a text filter. #{Metrics.provider_hint(t)}#{query_hint(t)}#{facet_hint(t)}")
+
+  def output_schema(_) do
+    OutputSchema.object(
+      entry_format: :string,
+      common_labels: OutputSchema.map(:string, "Labels every line shares, omitted if there are none"),
+      streams: OutputSchema.list(
+        labels: OutputSchema.map(:string, "Omitted if empty"),
+        entries: OutputSchema.list(OutputSchema.list(:any), "[unix_millis, message] pairs")
+      )
+    )
+  end
 
   def changeset(model, attrs) do
     model

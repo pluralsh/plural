@@ -5,6 +5,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Teams.ListChannels do
   """
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Schema.WorkbenchTool
   alias Console.AI.Tools.Workbench.Integration.Teams.{Client, Connection}
 
@@ -24,6 +25,16 @@ defmodule Console.AI.Tools.Workbench.Integration.Teams.ListChannels do
       "List Microsoft Teams channels for #{name} (Graph `GET /teams/{team-id}/channels`). First page needs `team_id` from teams_list_teams. Paginate with **`odata_next_link`** = prior **`@odata.nextLink`**."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "Microsoft Graph page",
+      value: OutputSchema.list(
+        OutputSchema.open("Channel", id: :string, displayName: :string, description: :string, webUrl: :string)
+      ),
+      "@odata.nextLink": {:string, "Pass as odata_next_link for the next page"}
+    )
+  end
 
   def changeset(%__MODULE__{} = model, attrs) do
     model

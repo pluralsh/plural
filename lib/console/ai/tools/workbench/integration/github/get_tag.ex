@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.GetTag do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   import Tentacat
 
@@ -24,6 +25,15 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.GetTag do
     do: "Get a git tag ref (#{n}) via GitHub REST."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "GitHub git ref",
+      ref: :string,
+      url: :string,
+      object: OutputSchema.open("Tagged object", sha: :string, type: :string)
+    )
+  end
 
   def changeset(m, attrs), do: m |> cast(attrs, [:owner, :repo, :tag]) |> validate_required([:owner, :repo, :tag])
 

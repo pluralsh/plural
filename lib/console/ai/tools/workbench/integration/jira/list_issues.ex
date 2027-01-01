@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Jira.ListIssues do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.AI.Tools.Workbench.Integration.Jira.Client
   alias Console.Schema.WorkbenchTool
@@ -22,6 +23,21 @@ defmodule Console.AI.Tools.Workbench.Integration.Jira.ListIssues do
     do: "Search Jira issues with JQL using the #{name} connection."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "Jira page",
+      issues: OutputSchema.list(
+        OutputSchema.open(
+          "Jira issue",
+          id: :string,
+          key: :string,
+          fields: OutputSchema.map(:any, "By field id, eg summary, status, assignee")
+        )
+      ),
+      nextCursor: {:string, "Pass as cursor for the next page, null on the last"}
+    )
+  end
 
   def changeset(model, attrs) do
     model

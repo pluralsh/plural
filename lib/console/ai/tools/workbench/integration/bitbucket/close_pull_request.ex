@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Bitbucket.ClosePullRequest do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.Schema.WorkbenchTool
   alias Console.Schema.WorkbenchTool.{Configuration, Configuration.BitbucketConnection}
@@ -21,6 +22,21 @@ defmodule Console.AI.Tools.Workbench.Integration.Bitbucket.ClosePullRequest do
     do: "Decline an open pull request without merging it (#{n}) via Bitbucket Cloud REST."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "The declined Bitbucket pull request",
+      id: :integer,
+      title: :string,
+      description: :string,
+      state: :string,
+      source: OutputSchema.open("Source branch"),
+      destination: OutputSchema.open("Target branch"),
+      created_on: :string,
+      updated_on: :string,
+      links: OutputSchema.open("Links")
+    )
+  end
 
   def changeset(m, attrs) do
     m

@@ -19,7 +19,6 @@ defmodule Console.AI.Workbench.Subagents.Infrastructure do
     Infrastructure.ServiceInspect,
     Infrastructure.StackList,
     Infrastructure.StackInspect,
-    Infrastructure.RawCloudQuery,
     Infrastructure.PodLogs,
     Infrastructure.Vulns,
     Infrastructure.Manifests,
@@ -87,16 +86,16 @@ defmodule Console.AI.Workbench.Subagents.Infrastructure do
       %History{job: job, activities: activities},
       Result
     ])
+    |> Codemode.mount(job, environment.policies)
   end
 
-  def core_tools(%WorkbenchJob{workbench: bench, user: user} = job, %Environment{policies: policies} = environment) do
+  def core_tools(%WorkbenchJob{workbench: bench, user: user} = job, %Environment{} = environment) do
     svc_tools(bench, job, user)
     |> Enum.concat(stack_tools(bench, user))
     |> Enum.concat(k8s_tools(bench, user))
     |> Enum.concat(pod_logs_tools(bench, user))
     |> Enum.concat(Tools.cloud_tools(environment.tools))
     |> Enum.concat(Tools.docker_tools(environment.tools))
-    |> build_codemode(job, policies)
   end
 
   defp has_cloud_tools?(%Environment{tools: tools}), do: Tools.cloud_tools(tools) != []
@@ -147,21 +146,6 @@ defmodule Console.AI.Workbench.Subagents.Infrastructure do
     end
   end
   defp manifests_tools(_, _, _, _), do: []
-
-  defp build_codemode(tools, job, policies) do
-    case {Enum.split_with(tools, &codemode?/1), Console.PseudoFS.enabled?()} do
-      {{[_ | _] = codemode, regular}, _} ->
-        [Codemode.new(job, tools: codemode, policies: policies) | regular]
-      # the sandbox is also how the subagent reaches the workbench filesystem its prompt points it to
-      {_, true} -> [Codemode.new(job, policies: policies) | tools]
-      _ -> tools
-    end
-  end
-
-  defp codemode?(%RawKubeGet{}), do: true
-  defp codemode?(%RawKubeList{}), do: true
-  defp codemode?(%RawCloudQuery{}), do: true
-  defp codemode?(_), do: false
 
   defp vuln_tools(%Workbench{configuration: %{infrastructure: %{vulnerabilities: true}}}, %User{} = user), do: [%Vulns{user: user}]
   defp vuln_tools(_, _), do: []

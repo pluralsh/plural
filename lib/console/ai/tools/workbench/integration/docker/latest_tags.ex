@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Docker.LatestTags do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.AI.Tools.Workbench.Integration.Docker.Client
   alias Console.OCI
@@ -28,6 +29,16 @@ defmodule Console.AI.Tools.Workbench.Integration.Docker.LatestTags do
     do: "Find the highest semver tags in a Docker/OCI repository via #{name}. Heavyweight: lists every tag in the repository, so only use it when you need the latest versions."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.object(
+      repository: :string,
+      tags: OutputSchema.list(:string, "Highest version first"),
+      tags_scanned: :integer,
+      semver_tags: :integer,
+      truncated: :boolean
+    )
+  end
 
   def changeset(model, attrs) do
     model

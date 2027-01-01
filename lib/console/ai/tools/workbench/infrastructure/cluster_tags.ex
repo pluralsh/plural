@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Infrastructure.ClusterTags do
   use Console.AI.Tools.Agent.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Schema.Tag
 
   embedded_schema do
@@ -15,6 +16,8 @@ defmodule Console.AI.Tools.Workbench.Infrastructure.ClusterTags do
   def description(_), do: "Get the tags for a cluster"
 
   @valid ~w(tag q)a
+
+  def output_schema(_), do: OutputSchema.list(name: :string, value: :string)
 
   def changeset(model, attrs) do
     model

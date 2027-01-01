@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Gitlab.MergeRequestRead do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.Schema.WorkbenchTool
   alias Console.Schema.WorkbenchTool.{Configuration, Configuration.GitlabConnection}
@@ -25,6 +26,42 @@ defmodule Console.AI.Tools.Workbench.Integration.Gitlab.MergeRequestRead do
       "Fetch a GitLab merge request by project and IID (#{n}); optionally include notes (comments) with pagination."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.any_of(
+      [
+        OutputSchema.open(
+          "The merge request",
+          iid: :integer,
+          title: :string,
+          description: :string,
+          state: :string,
+          web_url: :string,
+          source_branch: :string,
+          target_branch: :string,
+          sha: :string,
+          created_at: :string,
+          updated_at: :string,
+          merged_at: :string
+        ),
+        OutputSchema.object(
+          [
+            merge_request: OutputSchema.open("The merge request, as above"),
+            notes: OutputSchema.list(
+              OutputSchema.open(
+                "GitLab note",
+                id: :integer,
+                body: :string,
+                created_at: :string,
+                author: OutputSchema.open("GitLab user", username: :string)
+              )
+            )
+          ],
+          "With include_notes"
+        )
+      ]
+    )
+  end
 
   def changeset(m, attrs) do
     m

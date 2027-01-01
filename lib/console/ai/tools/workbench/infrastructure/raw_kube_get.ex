@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Infrastructure.RawKubeGet do
   use Console.AI.Tools.Agent.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   import Console.GraphQl.Resolvers.Kubernetes, only: [get_kind: 4]
   import Console.AI.Tools.Workbench.Infrastructure.KubeGet, only: [kube_request: 3]
   alias Console.Deployments.Clusters
@@ -18,6 +19,23 @@ defmodule Console.AI.Tools.Workbench.Infrastructure.RawKubeGet do
   @valid ~w(cluster group version kind name namespace)a
   @kind_blacklist ~w(secrets)
   @json_schema Console.priv_file!("tools/workbench/infrastructure/kube_get.json") |> Jason.decode!()
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "The Kubernetes resource",
+      apiVersion: :string,
+      kind: :string,
+      metadata: OutputSchema.open(
+        "Object metadata",
+        name: :string,
+        namespace: :string,
+        labels: OutputSchema.map(:string),
+        annotations: OutputSchema.map(:string)
+      ),
+      spec: OutputSchema.open("Spec"),
+      status: OutputSchema.open("Status")
+    )
+  end
 
   def changeset(model, attrs) do
     model

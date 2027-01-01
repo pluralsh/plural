@@ -52,6 +52,7 @@ Do not expect to do investigation that would be better suited for another subage
 
 **IMPORTANT**: Once you've completed all the work you plan to do, always call the `observability_result` tool  *exactly once* to complete the subagent session.
 
+<%= Console.AI.Tools.Workbench.Codemode.guidance() %>
 <%= Console.AI.Workbench.Filesystem.knowledge_prompt() %>
 <%= if @engine.iteration >= @engine.max_iterations - 5 do %>
 This workbench only supports <%= @engine.max_iterations %> iterations and <%= @engine.iteration %> iterations have been completed.

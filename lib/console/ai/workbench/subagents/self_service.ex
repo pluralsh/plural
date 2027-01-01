@@ -3,6 +3,7 @@ defmodule Console.AI.Workbench.Subagents.SelfService do
   alias Console.Schema.{WorkbenchJob, WorkbenchJobActivity}
   alias Console.AI.Tools.Agent.{Catalogs, PrAutomations}
   alias Console.AI.Tools.Workbench.{
+    Codemode,
     History,
     Result,
     Scratchpad,
@@ -62,6 +63,7 @@ defmodule Console.AI.Workbench.Subagents.SelfService do
       %History{job: job, activities: activities},
       Result
     ])
+    |> Codemode.mount(job, environment.policies)
   end
 
   EEx.function_from_file(:defp, :system_prompt, Console.priv_filename(["prompts", "workbench", "self_service.md.eex"]), [:assigns])

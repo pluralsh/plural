@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.ListDependabotAlerts do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.Schema.WorkbenchTool
   alias Console.Schema.WorkbenchTool.{Configuration, Configuration.GithubConnection}
@@ -38,6 +39,31 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.ListDependabotAlerts do
     do: "List dependency vulnerability alerts from Dependabot for a repository (#{n}) via GitHub REST."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.object(
+      [
+        items: OutputSchema.list(
+          OutputSchema.open(
+            "Dependabot alert",
+            number: :integer,
+            state: :string,
+            html_url: :string,
+            dependency: OutputSchema.open("Dependency"),
+            security_advisory: OutputSchema.open("Advisory", ghsa_id: :string, summary: :string, severity: :string),
+            security_vulnerability: OutputSchema.open("Vulnerable range")
+          )
+        ),
+        pagination: OutputSchema.object(
+          has_next_page: :boolean,
+          next_page: :string,
+          per_page: :string,
+          next_url: :string,
+          link: :string
+        )
+      ]
+    )
+  end
 
   def changeset(m, attrs) do
     m

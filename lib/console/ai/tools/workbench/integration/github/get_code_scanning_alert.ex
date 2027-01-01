@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.GetCodeScanningAlert do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.Schema.WorkbenchTool
   alias Console.Schema.WorkbenchTool.{Configuration, Configuration.GithubConnection}
@@ -24,6 +25,18 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.GetCodeScanningAlert do
     do: "Get one code scanning alert for a repository (#{n}) via GitHub REST."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "Code scanning alert",
+      number: :integer,
+      state: :string,
+      html_url: :string,
+      created_at: :string,
+      rule: OutputSchema.open("Rule", id: :string, severity: :string, description: :string),
+      most_recent_instance: OutputSchema.open("Latest instance")
+    )
+  end
 
   def changeset(m, attrs) do
     m

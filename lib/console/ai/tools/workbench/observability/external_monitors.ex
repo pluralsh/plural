@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Observability.ExternalMonitors do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.AI.Tools.Workbench.Observability.External.Client
 
   @default_limit 25
@@ -23,6 +24,21 @@ defmodule Console.AI.Tools.Workbench.Observability.ExternalMonitors do
 
   def description(%__MODULE__{tool: %{name: name}}),
     do: "Search external monitors and alert rules from the #{name} observability connection in pages of up to #{@max_limit} for inspection or reinterpretation as Plural monitors."
+
+  def output_schema(_) do
+    OutputSchema.object(
+      monitors: OutputSchema.list(
+        id: :string,
+        title: :string,
+        description: :string,
+        url: :string,
+        definition: {:any, "The provider's own definition"}
+      ),
+      limit: :integer,
+      total: :integer,
+      next_cursor: {:string, "Pass as cursor for the next page, null on the last"}
+    )
+  end
 
   def changeset(model, attrs) do
     model

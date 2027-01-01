@@ -71,6 +71,20 @@ defmodule Console.AI.Workbench.MCP do
     end
   end
 
+  @doc """
+  Invokes a tool that declares an output schema, returning its structured content as json.  Servers that only send text
+  are left as is, since the spec has them serialize the same json there too.
+  """
+  def invoke_structured(%WorkbenchTool{} = t, name, args) do
+    case call(t, &Anubis.Client.call_tool(&1, name, args)) do
+      {:ok, %Anubis.MCP.Response{result: %{"isError" => true} = result}} ->
+        {:error, "MCP Server tool #{name} for #{t.name} has error: #{concat_content(result["content"] || [])}"}
+      {:ok, %Anubis.MCP.Response{result: %{"structuredContent" => %{} = content}}} -> Jason.encode(content)
+      {:ok, %Anubis.MCP.Response{result: %{"content" => content}}} -> {:ok, concat_content(content)}
+      {:error, error} -> {:error, "MCP Server tool #{name} for #{t.name} has error: #{inspect(error)}"}
+    end
+  end
+
   # a client can expire between the lookup and the call.  only :noproc is retried, since the
   # request provably never reached the server, so a tool call is never sent twice
   defp call(t, fun, retries \\ 1) do

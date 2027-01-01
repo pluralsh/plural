@@ -54,9 +54,9 @@ defmodule Console.AI.Workbench.Subagents.Observability do
     |> Enum.concat(skill_knowledge_tools(job, skills) ++ [
       Scratchpad,
       %ObservabilityResult{job: job, user: user},
-      Codemode.new(job),
       %History{job: job, activities: activities}
     ])
+    |> Codemode.mount(job, environment.policies)
   end
 
   def core_tools(%WorkbenchJob{user: user} = job, %Environment{tools: tools}), do: core_tools(job, tools, user)

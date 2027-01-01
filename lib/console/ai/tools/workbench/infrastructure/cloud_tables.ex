@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Infrastructure.CloudTables do
   use Console.AI.Tools.Agent.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Schema.{CloudConnection, WorkbenchTool}
   alias Cloudquery.TablesInput
 
@@ -9,6 +10,12 @@ defmodule Console.AI.Tools.Workbench.Infrastructure.CloudTables do
   end
 
   @valid ~w(table)a
+
+  def output_schema(_) do
+    OutputSchema.object(
+      result: OutputSchema.list(:string, "Table names, omitted when nothing matches, so read it with .get")
+    )
+  end
 
   def changeset(model, attrs) do
     model

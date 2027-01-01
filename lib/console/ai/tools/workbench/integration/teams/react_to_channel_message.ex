@@ -7,6 +7,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Teams.ReactToChannelMessage do
   """
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Schema.WorkbenchTool
   alias Console.AI.Tools.Workbench.Integration.Teams.{Client, Connection}
 
@@ -27,6 +28,8 @@ defmodule Console.AI.Tools.Workbench.Integration.Teams.ReactToChannelMessage do
       "Add an emoji reaction to a Teams channel message for #{name} (Graph setReaction). Pass `message_id` (`id`) from teams_list_channel_messages or teams_post_channel_message. `reaction` must be a Unicode emoji (e.g. 👍, 👀)."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_), do: OutputSchema.open("Microsoft Graph response")
 
   def changeset(%__MODULE__{} = model, attrs) do
     model

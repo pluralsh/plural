@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.ServiceNow.TransitionRecord do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.AI.Tools.Workbench.Integration.ServiceNow.Client
   alias Console.Schema.WorkbenchTool
@@ -23,6 +24,15 @@ defmodule Console.AI.Tools.Workbench.Integration.ServiceNow.TransitionRecord do
       "Move a ServiceNow ticket to another state using the #{name} connection. The target state is checked against list_states when ServiceNow reports them, and a rejection by ServiceNow (for example a missing close_code or close_notes when resolving an incident) is returned as is. Pass the fields the transition needs in fields. Resolution codes differ per instance, read the valid close_code values with list_states and its field argument first. Requests and requested items are usually moved by their catalog flow, their progress is in request_state and stage and their state only changes when they close."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.object(
+      table: :string,
+      sysId: :string,
+      state: :string,
+      record: OutputSchema.map(:any, "ServiceNow record, by column name")
+    )
+  end
 
   def changeset(model, attrs) do
     model

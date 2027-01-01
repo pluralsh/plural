@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Jira.TransitionIssue do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.AI.Tools.Workbench.Integration.Jira.Client
   alias Console.Schema.WorkbenchTool
@@ -24,6 +25,10 @@ defmodule Console.AI.Tools.Workbench.Integration.Jira.TransitionIssue do
     do: "Transition a Jira issue using the #{name} connection."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open("The transition made", issueId: :string, transitionId: :string, transitioned: :boolean)
+  end
 
   def changeset(model, attrs) do
     model

@@ -8,6 +8,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Teams.PostChannelMessage do
   """
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Schema.WorkbenchTool
   alias Console.AI.Tools.Workbench.Integration.Teams.{Client, Connection}
 
@@ -27,6 +28,17 @@ defmodule Console.AI.Tools.Workbench.Integration.Teams.PostChannelMessage do
       "Post a message to a Teams channel for #{name} (Graph channel messages API). Use `team_id` from teams_list_teams / teams_search_teams and `channel_id` from teams_list_channels (`id` on each channel). Body is plain text (`contentType`: text)."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "The posted Teams message",
+      id: :string,
+      createdDateTime: :string,
+      webUrl: :string,
+      body: OutputSchema.open("Body", contentType: :string, content: :string),
+      from: OutputSchema.open("Sender")
+    )
+  end
 
   def changeset(%__MODULE__{} = model, attrs) do
     model

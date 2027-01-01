@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Monitoring.MonitorGet do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   import Console.AI.Tools.Agent.Base, only: [check_uuid: 2]
   alias Console.AI.Tools.Workbench.Monitoring
 
@@ -15,6 +16,30 @@ defmodule Console.AI.Tools.Workbench.Monitoring.MonitorGet do
 
   def description(_),
     do: "Show a monitor from this workbench, including its typed query, threshold, schedule, state, investigation prompt, and modes."
+
+  def output_schema(_) do
+    OutputSchema.object(
+      id: :string,
+      name: :string,
+      description: :string,
+      alert_template: :string,
+      severity: :string,
+      state: :string,
+      type: :string,
+      evaluation_cron: :string,
+      next_run_at: :string,
+      last_run_at: :string,
+      prompt: :string,
+      modes: OutputSchema.open("Modes of the jobs it starts"),
+      query: OutputSchema.open("Query"),
+      threshold: OutputSchema.open("Threshold"),
+      workbench_id: :string,
+      service_id: :string,
+      user_id: :string,
+      inserted_at: :string,
+      updated_at: :string
+    )
+  end
 
   def changeset(model, attrs) do
     model

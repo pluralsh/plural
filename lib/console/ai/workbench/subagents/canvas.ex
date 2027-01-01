@@ -2,6 +2,7 @@ defmodule Console.AI.Workbench.Subagents.Canvas do
   use Console.AI.Workbench.Subagents.Base
   alias Console.Schema.{WorkbenchJob, WorkbenchJobActivity}
   alias Console.AI.Tools.Workbench.{
+    Codemode,
     Result,
     Scratchpad,
     History
@@ -61,6 +62,7 @@ defmodule Console.AI.Workbench.Subagents.Canvas do
       %History{job: job, activities: activities},
       Empty
     ]
+    |> Codemode.mount(job, env.policies)
   end
 
   EEx.function_from_file(:defp, :system_prompt, Console.priv_filename(["prompts", "workbench", "canvas.md.eex"]), [])

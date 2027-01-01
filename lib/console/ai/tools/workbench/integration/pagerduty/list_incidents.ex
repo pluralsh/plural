@@ -4,6 +4,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Pagerduty.ListIncidents do
   """
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.Schema.WorkbenchTool
   alias Console.AI.Tools.Workbench.Integration.Pagerduty.{Client, Connection}
@@ -30,6 +31,29 @@ defmodule Console.AI.Tools.Workbench.Integration.Pagerduty.ListIncidents do
       "List PagerDuty incidents for #{name}. Filter by status, service, or time range. Response includes pagination fields offset, limit, and more."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "PagerDuty page",
+      incidents: OutputSchema.list(
+        OutputSchema.open(
+          "Incident",
+          id: :string,
+          incident_number: :integer,
+          title: :string,
+          status: :string,
+          urgency: :string,
+          created_at: :string,
+          html_url: :string,
+          service: OutputSchema.open("Service", id: :string, summary: :string),
+          assignments: OutputSchema.list(OutputSchema.open("Assignment"))
+        )
+      ),
+      limit: :integer,
+      offset: :integer,
+      more: :boolean
+    )
+  end
 
   def changeset(%__MODULE__{} = model, attrs) do
     model

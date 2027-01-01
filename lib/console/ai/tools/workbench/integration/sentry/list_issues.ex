@@ -4,6 +4,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Sentry.ListIssues do
   """
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.Schema.WorkbenchTool
   alias Console.AI.Tools.Workbench.Integration.Sentry.{Client, Connection, Query}
@@ -29,6 +30,25 @@ defmodule Console.AI.Tools.Workbench.Integration.Sentry.ListIssues do
       "List or search Sentry issues for #{name} (unresolved errors, filters via Sentry query syntax). Use issue_id from results with sentry_issue_read or sentry_list_issue_events for stack traces."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.list(
+      OutputSchema.open(
+        "Sentry issue",
+        id: :string,
+        shortId: :string,
+        title: :string,
+        culprit: :string,
+        level: :string,
+        status: :string,
+        count: {:string, "Event count, as a string"},
+        userCount: :integer,
+        firstSeen: :string,
+        lastSeen: :string,
+        permalink: :string
+      )
+    )
+  end
 
   def changeset(%__MODULE__{} = model, attrs) do
     model

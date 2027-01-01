@@ -4,6 +4,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Pagerduty.ListIncidentNotes do
   """
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.Schema.WorkbenchTool
   alias Console.AI.Tools.Workbench.Integration.Pagerduty.{Client, Connection}
@@ -21,6 +22,21 @@ defmodule Console.AI.Tools.Workbench.Integration.Pagerduty.ListIncidentNotes do
     do: "List notes attached to a PagerDuty incident for #{name}."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "PagerDuty response",
+      notes: OutputSchema.list(
+        OutputSchema.open(
+          "Note",
+          id: :string,
+          content: :string,
+          created_at: :string,
+          user: OutputSchema.open("User", summary: :string)
+        )
+      )
+    )
+  end
 
   def changeset(%__MODULE__{} = model, attrs) do
     model

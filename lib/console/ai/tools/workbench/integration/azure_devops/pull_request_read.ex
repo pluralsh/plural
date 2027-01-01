@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.AzureDevops.PullRequestRead do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.Schema.WorkbenchTool
   alias Console.Schema.WorkbenchTool.{Configuration, Configuration.AzureDevopsConnection}
@@ -25,6 +26,42 @@ defmodule Console.AI.Tools.Workbench.Integration.AzureDevops.PullRequestRead do
       "Fetch an Azure DevOps pull request (#{n}) by project, repository, and pull request id; optionally include comment threads (REST Git 7.1)."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.any_of(
+      [
+        OutputSchema.open(
+          "Azure DevOps pull request",
+          pullRequestId: :integer,
+          title: :string,
+          description: :string,
+          status: :string,
+          sourceRefName: :string,
+          targetRefName: :string,
+          creationDate: :string,
+          createdBy: OutputSchema.open("User", displayName: :string)
+        ),
+        OutputSchema.object(
+          [
+            pull_request: OutputSchema.open("The pull request, as above"),
+            threads: OutputSchema.open(
+              "Comment threads",
+              count: :integer,
+              value: OutputSchema.list(
+                OutputSchema.open(
+                  "Thread",
+                  id: :integer,
+                  status: :string,
+                  comments: OutputSchema.list(OutputSchema.open("Comment", id: :integer, content: :string))
+                )
+              )
+            )
+          ],
+          "With threads included"
+        )
+      ]
+    )
+  end
 
   def changeset(m, attrs) do
     m

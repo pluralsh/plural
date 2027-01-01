@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Observability.Plrl.MetricsSearch do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   import Console.AI.Tools.Workbench.Observability.Plrl.Metrics, only: [build_tool_connection: 0]
   alias Console.AI.Tools.Workbench.Observability.MetricsSearch
 
@@ -15,6 +16,12 @@ defmodule Console.AI.Tools.Workbench.Observability.Plrl.MetricsSearch do
   def json_schema(), do: @json_schema
   def name(), do: "plrl_metrics_search"
   def description(), do: "Search for metric names in the (prometheus-compatible) Plural observability connection"
+
+  def output_schema() do
+    OutputSchema.object(
+      metrics: OutputSchema.list([name: :string], "Omitted when nothing matches, so read it with .get")
+    )
+  end
 
   def changeset(model, attrs) do
     model

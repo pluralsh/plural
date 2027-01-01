@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Monitoring.DashboardGet do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   import Console.AI.Tools.Agent.Base, only: [check_uuid: 2]
   alias Console.AI.Tools.Workbench.Monitoring
 
@@ -15,6 +16,19 @@ defmodule Console.AI.Tools.Workbench.Monitoring.DashboardGet do
 
   def description(_),
     do: "Show a dashboard from this workbench, including its graph layouts, variable inputs, and observability data sources."
+
+  def output_schema(_) do
+    OutputSchema.object(
+      id: :string,
+      name: :string,
+      description: :string,
+      workbench_id: :string,
+      graphs: OutputSchema.list(OutputSchema.open("Graph", identifier: :string, type: :string)),
+      inputs: OutputSchema.list(OutputSchema.open("Variable input", name: :string)),
+      inserted_at: :string,
+      updated_at: :string
+    )
+  end
 
   def changeset(model, attrs) do
     model

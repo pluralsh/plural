@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Infrastructure.ApiDiscovery do
   use Console.AI.Tools.Agent.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Deployments.{Clusters, Policies}
   alias Console.Schema.{Cluster, User}
 
@@ -14,6 +15,8 @@ defmodule Console.AI.Tools.Workbench.Infrastructure.ApiDiscovery do
   @valid ~w(cluster group version kind)a
   @json_schema Console.priv_file!("tools/workbench/infrastructure/api_discovery.json")
                |> Jason.decode!()
+
+  def output_schema(_), do: OutputSchema.list(group: :string, version: :string, kind: :string, plural: :string)
 
   def changeset(model, attrs) do
     model

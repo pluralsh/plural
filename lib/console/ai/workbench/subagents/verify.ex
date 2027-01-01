@@ -3,7 +3,7 @@ defmodule Console.AI.Workbench.Subagents.Verify do
   alias Console.AI.Workbench.Subagents.{Infrastructure, Observability}
   alias Console.Deployments.Sentinels
   alias Console.Schema.{SentinelRun, WorkbenchJob, WorkbenchJobActivity}
-  alias Console.AI.Tools.Workbench.{Result, Scratchpad}
+  alias Console.AI.Tools.Workbench.{Codemode, Result, Scratchpad}
   alias Console.AI.Tools.Workbench.Sentinel.{FetchSentinelRun, RunSentinel}
   alias Console.AI.Workbench.Environment
   import Console.AI.Workbench.Environment, only: [engine_opts: 1]
@@ -54,6 +54,7 @@ defmodule Console.AI.Workbench.Subagents.Verify do
       Scratchpad,
       Result
     ])
+    |> Codemode.mount(job, environment.policies)
   end
 
   defp sentinel_tools(%WorkbenchJob{workbench: bench, user: user}) do

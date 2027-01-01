@@ -4,6 +4,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Slack.ListMessages do
   Paginate with `cursor` from `response_metadata.next_cursor`.
   """
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Schema.{WorkbenchTool}
   alias Console.Schema.WorkbenchTool.{Configuration, Configuration.SlackConnection}
   alias Console.AI.Tools.Workbench.Integration.Slack.Client
@@ -24,6 +25,29 @@ defmodule Console.AI.Tools.Workbench.Integration.Slack.ListMessages do
       "List recent messages in a Slack channel for #{name} via conversations.history. Pass `channel_id` from slack_list_channels or slack_find_channel_by_name. Each message includes a `ts` field for slack_edit_message or slack_react_to_message. Next page cursor is response_metadata.next_cursor."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "Slack response, newest message first",
+      ok: :boolean,
+      has_more: :boolean,
+      messages: OutputSchema.list(
+        OutputSchema.open(
+          "Slack message",
+          ts: {:string, "Identifies the message in its channel"},
+          text: :string,
+          user: :string,
+          bot_id: :string,
+          thread_ts: :string,
+          reply_count: :integer
+        )
+      ),
+      response_metadata: OutputSchema.open(
+        "Pagination",
+        next_cursor: {:string, "Pass as cursor for the next page, blank on the last"}
+      )
+    )
+  end
 
   def changeset(%__MODULE__{} = model, attrs) do
     model

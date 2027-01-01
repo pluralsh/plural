@@ -4,7 +4,7 @@ defmodule Console.AI.Workbench.Subagents.Base do
   alias Console.AI.Workbench.{Activity, Environment, MCP, Tools}
   alias Console.Deployments.Workbenches
   alias Console.Schema.{AgentRun, WorkbenchJobThought, WorkbenchJob, WorkbenchJobActivity, WorkbenchTool}
-  alias Console.AI.Tools.Workbench.{Context, Skills, Skill, ListKnowledge, Knowledge, KnowledgeUsed}
+  alias Console.AI.Tools.Workbench.{Codemode, Context, Skills, Skill, ListKnowledge, Knowledge, KnowledgeUsed}
   require Logger
 
   defmacro __using__(_) do
@@ -129,7 +129,7 @@ defmodule Console.AI.Workbench.Subagents.Base do
   def search_tools(_, _), do: []
 
   def skill_knowledge_pre_enable do
-    [%Context{}, %Skills{}, %Skill{} | knowledge_tools([%ListKnowledge{}, %Knowledge{}, %KnowledgeUsed{}])]
+    [%Codemode{}, %Context{}, %Skills{}, %Skill{} | knowledge_tools([%ListKnowledge{}, %Knowledge{}, %KnowledgeUsed{}])]
   end
 
   @doc """

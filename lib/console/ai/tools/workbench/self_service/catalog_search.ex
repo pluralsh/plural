@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.SelfService.CatalogSearch do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Repo
   alias Console.AI.Tool
   alias Console.Deployments.{Git, Policies}
@@ -19,6 +20,23 @@ defmodule Console.AI.Tools.Workbench.SelfService.CatalogSearch do
   Prefer this when you need a relevant golden path but do not yet know which catalog or automation fits.
   Falls back to name search when semantic search is unavailable.
   """
+
+  def output_schema() do
+    OutputSchema.list(
+      [
+        catalog: OutputSchema.object([id: :string, name: :string, description: :string, category: :string]),
+        pr_automation: OutputSchema.open(
+          "PR automation",
+          id: :string,
+          name: :string,
+          documentation: :string,
+          title: :string,
+          branch: :string
+        )
+      ],
+      "Each hit has one of the two"
+    )
+  end
 
   def changeset(model, attrs) do
     model

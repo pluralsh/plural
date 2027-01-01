@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Jira.ListTransitions do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.AI.Tools.Workbench.Integration.Jira.Client
   alias Console.Schema.WorkbenchTool
@@ -23,6 +24,20 @@ defmodule Console.AI.Tools.Workbench.Integration.Jira.ListTransitions do
     do: "List the available transitions for a Jira issue using the #{name} connection."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "Jira response",
+      transitions: OutputSchema.list(
+        OutputSchema.open(
+          "Transition",
+          id: :string,
+          name: :string,
+          to: OutputSchema.open("Target status", name: :string)
+        )
+      )
+    )
+  end
 
   def changeset(model, attrs) do
     model

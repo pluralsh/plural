@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Sentinel.FetchSentinelRun do
   use Console.AI.Tools.Agent.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   import Console.Deployments.Policies, only: [allow: 3]
   alias Console.Repo
   alias Console.Deployments.Sentinels
@@ -11,6 +12,28 @@ defmodule Console.AI.Tools.Workbench.Sentinel.FetchSentinelRun do
   end
 
   @valid ~w(sentinel_run_id)a
+
+  def output_schema(_) do
+    OutputSchema.object(
+      id: :string,
+      status: :string,
+      sentinel_id: :string,
+      completed_at: :string,
+      polled_at: :string,
+      inserted_at: :string,
+      updated_at: :string,
+      results: OutputSchema.list(
+        name: :string,
+        status: :string,
+        reason: :string,
+        job_count: :integer,
+        successful_count: :integer,
+        failed_count: :integer
+      ),
+      errors: OutputSchema.list(source: :string, message: :string),
+      jobs: OutputSchema.list(id: :string, check: :string, status: :string, has_error: :boolean)
+    )
+  end
 
   def changeset(model, attrs) do
     model

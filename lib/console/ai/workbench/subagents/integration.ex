@@ -1,7 +1,7 @@
 defmodule Console.AI.Workbench.Subagents.Integration do
   use Console.AI.Workbench.Subagents.Base
   alias Console.Schema.{WorkbenchJob, WorkbenchJobActivity}
-  alias Console.AI.Tools.Workbench.{Result, Scratchpad}
+  alias Console.AI.Tools.Workbench.{Codemode, Result, Scratchpad}
   alias Console.AI.Workbench.{Environment, MCP, Tools}
   import Console.AI.Workbench.Environment, only: [engine_opts: 1]
 
@@ -47,6 +47,7 @@ defmodule Console.AI.Workbench.Subagents.Integration do
       Scratchpad,
       Result
     ])
+    |> Codemode.mount(job, environment.policies)
   end
 
   def scm_tools(tools), do: Tools.scm_tools(tools)

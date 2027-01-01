@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Monitoring.MonitorList do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.AI.Tools.Workbench.Monitoring
 
   @default_limit 25
@@ -19,6 +20,19 @@ defmodule Console.AI.Tools.Workbench.Monitoring.MonitorList do
 
   def description(_),
     do: "Search monitors belonging to this workbench in pages of up to #{@max_limit}. Use workbench_monitor with an id to inspect its query, threshold, schedule, and current state."
+
+  def output_schema(_) do
+    OutputSchema.list(
+      id: :string,
+      name: :string,
+      description: :string,
+      severity: :string,
+      state: :string,
+      type: :string,
+      service_id: :string,
+      workbench_id: :string
+    )
+  end
 
   def changeset(model, attrs) do
     model

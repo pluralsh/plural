@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Infrastructure.ClusterServices do
   use Console.AI.Tools.Agent.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Deployments.{Clusters, Policies}
   alias Console.Repo
   alias Console.Schema.{Cluster, Service, User, WorkbenchJob}
@@ -12,6 +13,18 @@ defmodule Console.AI.Tools.Workbench.Infrastructure.ClusterServices do
   end
 
   @valid ~w(cluster q)a
+
+  def output_schema(_) do
+    OutputSchema.list(
+      id: :string,
+      name: :string,
+      namespace: :string,
+      status: :string,
+      sha: :string,
+      cluster_id: :string,
+      cluster_handle: :string
+    )
+  end
 
   def changeset(model, attrs) do
     model

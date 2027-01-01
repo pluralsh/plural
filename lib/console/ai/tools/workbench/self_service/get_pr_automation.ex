@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.SelfService.GetPrAutomation do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Repo
   alias Console.AI.Tool
   alias Console.Deployments.{Git, Policies}
@@ -21,6 +22,32 @@ defmodule Console.AI.Tools.Workbench.SelfService.GetPrAutomation do
   configuration fields, and confirmation requirements. Use this before invoking an automation
   so you can fill a valid context.
   """
+
+  def output_schema() do
+    OutputSchema.open(
+      "PR automation",
+      id: :string,
+      name: :string,
+      description: :string,
+      documentation: :string,
+      title: :string,
+      message: :string,
+      branch: :string,
+      branch_prefix: :string,
+      identifier: :string,
+      configuration: OutputSchema.list(
+        OutputSchema.open(
+          "A field to fill in",
+          name: :string,
+          type: :string,
+          documentation: :string,
+          optional: :boolean
+        )
+      ),
+      catalog: OutputSchema.object([id: :string, name: :string, description: :string, category: :string]),
+      confirmation: OutputSchema.object(text: :string, checklist: OutputSchema.list(label: :string))
+    )
+  end
 
   def changeset(model, attrs) do
     model

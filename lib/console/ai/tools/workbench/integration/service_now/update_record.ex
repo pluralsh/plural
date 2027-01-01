@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.ServiceNow.UpdateRecord do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.AI.Tools.Workbench.Integration.ServiceNow.Client
   alias Console.Schema.WorkbenchTool
@@ -22,6 +23,10 @@ defmodule Console.AI.Tools.Workbench.Integration.ServiceNow.UpdateRecord do
       "Update fields on a ServiceNow ticket using the #{name} connection, for example assignment, priority or resolution details. To change the state use transition_record, which checks the target state first."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open("ServiceNow response", result: OutputSchema.map(:any, "ServiceNow record, by column name"))
+  end
 
   def changeset(model, attrs) do
     model

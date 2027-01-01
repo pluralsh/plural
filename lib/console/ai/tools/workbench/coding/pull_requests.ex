@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Coding.PullRequests do
   use Console.AI.Tools.Agent.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Repo
   alias Console.Schema.{WorkbenchJob, PullRequest}
 
@@ -14,6 +15,19 @@ defmodule Console.AI.Tools.Workbench.Coding.PullRequests do
   def description(_) do
     "Lists pull request details that have been created so far for the given job, eg to avoid duplicating one or to continue work on it. " <>
       "Do not use this to poll for or wait on merges, PRs are merged out of band by users."
+  end
+
+  def output_schema(_) do
+    OutputSchema.list(
+      title: :string,
+      url: :string,
+      body: :string,
+      status: :string,
+      head: :string,
+      base: :string,
+      latest_commit: :string,
+      created_at: :string
+    )
   end
 
   def changeset(model, attrs) do

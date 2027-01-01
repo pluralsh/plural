@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Observability.Traces do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.AI.Tools.Workbench.Observability.{TimeRange, TraceFilters}
   alias CloudQuery.Client
   alias Toolquery.ToolQuery.{Stub}
@@ -60,6 +61,30 @@ defmodule Console.AI.Tools.Workbench.Observability.Traces do
   defp query_hint(:datadog), do: "`query` is Datadog span search syntax, e.g. `service:api env:prod`, and matches individual spans; fetch a whole trace with filters.trace_id."
   defp query_hint(:dynatrace), do: "`query` is DQL starting with `fetch spans`; with filters, it is generated for you."
   defp query_hint(_), do: "`query` is the provider's native trace query."
+
+  def output_schema(_) do
+    OutputSchema.object(
+      trace_count: :integer,
+      span_count: :integer,
+      traces: OutputSchema.list(
+        trace_id: :string,
+        root: :string,
+        start: :string,
+        duration_ms: :number,
+        services: OutputSchema.list(:string),
+        error_count: :integer,
+        spans: OutputSchema.list(
+          span_id: :string,
+          parent_id: :string,
+          service: :string,
+          name: :string,
+          duration_ms: :number,
+          error: :boolean,
+          tags: OutputSchema.map(:string)
+        )
+      )
+    )
+  end
 
   def changeset(model, attrs) do
     model

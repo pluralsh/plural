@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.BitbucketDatacenter.ReactToComm
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   import EctoEnum
 
@@ -32,6 +33,8 @@ defmodule Console.AI.Tools.Workbench.Integration.BitbucketDatacenter.ReactToComm
       "Add an emoji reaction to a pull request or issue comment (#{n}) via the comment-likes REST API (PUT .../reactions/{emoticon}). emoticon is a short name such as thumbsup, heart, smile, laughing (not Unicode). Issue reactions require server support for that path."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_), do: OutputSchema.open("The created Bitbucket reaction")
 
   def changeset(m, attrs) do
     m

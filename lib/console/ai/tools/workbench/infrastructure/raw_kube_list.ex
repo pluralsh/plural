@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Infrastructure.RawKubeList do
   use Console.AI.Tools.Agent.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   import Console.GraphQl.Resolvers.Kubernetes, only: [get_kind: 4]
   import Console.AI.Tools.Workbench.Infrastructure.KubeGet, only: [kube_request: 3]
   alias Console.Deployments.Clusters
@@ -19,6 +20,28 @@ defmodule Console.AI.Tools.Workbench.Infrastructure.RawKubeList do
   @json_schema Console.priv_file!("tools/workbench/infrastructure/kube_list.json")
                |> Jason.decode!()
                |> update_in(["properties"], &Map.delete(&1, "jq"))
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "A Kubernetes list",
+      apiVersion: :string,
+      kind: :string,
+      metadata: OutputSchema.open("List metadata"),
+      items: OutputSchema.list(
+        OutputSchema.open(
+          "A Kubernetes resource",
+          metadata: OutputSchema.open(
+            "Object metadata",
+            name: :string,
+            namespace: :string,
+            labels: OutputSchema.map(:string)
+          ),
+          spec: OutputSchema.open("Spec"),
+          status: OutputSchema.open("Status")
+        )
+      )
+    )
+  end
 
   def changeset(model, attrs) do
     model

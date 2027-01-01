@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Bitbucket.UpdateComment do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   import EctoEnum
 
@@ -30,6 +31,16 @@ defmodule Console.AI.Tools.Workbench.Integration.Bitbucket.UpdateComment do
     do: "Edit a Bitbucket Cloud pull request or repository issue comment (#{n}) via REST."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "The updated Bitbucket comment",
+      id: :integer,
+      content: OutputSchema.open("Body", raw: :string),
+      created_on: :string,
+      user: OutputSchema.open("User", display_name: :string)
+    )
+  end
 
   def changeset(m, attrs) do
     m

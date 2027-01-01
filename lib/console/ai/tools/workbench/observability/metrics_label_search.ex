@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Observability.MetricsLabelSearch do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   import Console.AI.Tools.Workbench.Observability.Metrics, only: [azure_prom_url: 1, resource_id: 1, azure_opts: 1]
   alias Console.AI.Tools.Workbench.Observability.TimeRange
   alias CloudQuery.Client
@@ -39,6 +40,12 @@ defmodule Console.AI.Tools.Workbench.Observability.MetricsLabelSearch do
 
   def description(%__MODULE__{tool: %{name: n}}) do
     "Search metric label names or label values in the #{n} observability connection. Provide a metric and omit label to search label names, or provide label to search values for that label."
+  end
+
+  def output_schema(_) do
+    OutputSchema.object(
+      results: OutputSchema.list([name: :string], "Omitted when nothing matches, so read it with .get")
+    )
   end
 
   def changeset(model, attrs) do

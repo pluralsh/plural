@@ -245,6 +245,61 @@ describe('session', () => {
     expect(reloadPage).toHaveBeenCalled()
   })
 
+  it('leaves a newer login alone when a refresh is still hashing its user', async () => {
+    const jwt = (sub: string) => `h.${btoa(JSON.stringify({ sub }))}.s`
+    const digest = crypto.subtle.digest.bind(crypto.subtle)
+    startSession({ jwt: jwt('user:a'), refreshToken: null })
+    await vi.waitFor(() =>
+      expect(localStorage.getItem('session-user')).toBeTruthy()
+    )
+
+    let hash: () => void = () => {}
+    const held = new Promise<void>((resolve) => (hash = resolve))
+    const slow = vi
+      .spyOn(crypto.subtle, 'digest')
+      .mockImplementationOnce(async (...args) => {
+        await held
+
+        return digest(...args)
+      })
+    respond('a-token', jwt('user:a'))
+    const outdated = getRefreshedToken()
+    await vi.waitFor(() => expect(slow).toHaveBeenCalled())
+
+    startSession({ jwt: jwt('user:b'), refreshToken: null })
+    await vi.waitFor(() =>
+      expect(localStorage.getItem('session-user')).toBeTruthy()
+    )
+    const user = localStorage.getItem('session-user')
+    hash()
+
+    await expect(outdated).rejects.toThrow('session changed')
+    expect(localStorage.getItem('session-user')).toBe(user)
+    expect(fetchRefreshToken()).toBeUndefined()
+    expect(fetchToken()).toBe(jwt('user:b'))
+    slow.mockRestore()
+  })
+
+  it("doesn't become someone else when their refresh token ends up in the cookie", async () => {
+    const jwt = (sub: string) => `h.${btoa(JSON.stringify({ sub }))}.s`
+    startSession({ jwt: jwt('user:b'), refreshToken: null })
+    await vi.waitFor(() =>
+      expect(localStorage.getItem('session-user')).toBeTruthy()
+    )
+    expect(localStorage.getItem('session-user')).not.toContain('user:b')
+    setToken(null)
+
+    respond(null, jwt('user:b'))
+    await restoreSession()
+    expect(fetchToken()).toBe(jwt('user:b'))
+
+    setToken(null)
+    respond(null, jwt('user:a'))
+    await restoreSession()
+    expect(fetchToken()).toBeUndefined()
+    expect(hasSession()).toBe(false)
+  })
+
   it('stops impersonating when a new session starts', () => {
     startSession({ jwt: 'jwt', refreshToken: null })
     startServiceAccountImpersonation('sa@example.com')

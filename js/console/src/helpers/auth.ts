@@ -24,6 +24,39 @@ const REPLACED_TOKEN_GRACE_MS = 2 * 60 * 60 * 1000
 // The service account being impersonated, see ./impersonation
 export const IMPERSONATION_KEY = 'impersonated-service-account'
 
+// Whose session this is, a hash of its jwt's subject. A response that was still on its way when someone else logged in can leave the
+// prior user's refresh token in the cookie, which we can't see
+const SESSION_USER = 'session-user'
+
+function jwtSubject(jwt: string): string | undefined {
+  try {
+    const payload = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+
+    return JSON.parse(atob(payload)).sub
+  } catch {
+    return undefined
+  }
+}
+
+// Does nothing if the session, as of `session`, is replaced while this hashes: the user is then that of a prior one
+export async function recordSessionUser(
+  jwt: string,
+  session = sessionVersion()
+) {
+  const user = jwtSubject(jwt)
+  if (!user) return
+  const hash = await fingerprint(user)
+  if (sessionVersion() === session) localStorage.setItem(SESSION_USER, hash)
+}
+
+export async function isOurSession(jwt: string) {
+  const recorded = localStorage.getItem(SESSION_USER)
+  if (!recorded) return true
+  const user = jwtSubject(jwt)
+
+  return !!user && (await fingerprint(user)) === recorded
+}
+
 // where older frontends stored their jwts. TODO: remove once no window can still be running one
 const LEGACY_STORAGE_KEYS = [
   'auth-token-v3',
@@ -125,6 +158,7 @@ export function startSession({
     saveRefreshedToken(refreshToken?.token)
   }
   announceSessionChange()
+  if (jwt) recordSessionUser(jwt)
 }
 
 // the HttpOnly cookie itself is only deleted by the server, on logout
@@ -136,6 +170,7 @@ export function wipeSession() {
 function resetSession() {
   setToken(null)
   localStorage.removeItem(IMPERSONATION_KEY)
+  localStorage.removeItem(SESSION_USER)
   wipeReadableTokens()
   localStorage.removeItem(REFRESH_COOKIE_SINCE)
 }

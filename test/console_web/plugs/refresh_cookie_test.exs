@@ -54,7 +54,8 @@ defmodule ConsoleWeb.Plugs.RefreshCookieTest do
       resp = conn |> opt_in() |> gql(@sign_in, %{email: user.email, password: @password})
 
       assert %{"refreshToken" => nil, "jwt" => jwt} = data(resp, "signIn")
-      assert is_binary(jwt)
+      {:ok, %{"exp" => exp, "iat" => iat}} = Console.Guardian.decode_and_verify(jwt)
+      assert exp - iat == 15 * 60
 
       assert %{value: token, http_only: true, secure: true, same_site: "Strict", path: "/gql", max_age: max_age} =
                resp.resp_cookies[@cookie]
@@ -64,7 +65,7 @@ defmodule ConsoleWeb.Plugs.RefreshCookieTest do
     end
 
     test "page loads reuse the token in the cookie rather than each creating one", %{conn: conn, user: user, token: token} do
-      age(token, minutes: -15)
+      age(token, minutes: -7)
 
       for _ <- 1..3 do
         resp = conn |> opt_in() |> put_req_cookie(@cookie, token) |> gql(@refresh, %{token: ""})

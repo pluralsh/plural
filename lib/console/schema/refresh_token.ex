@@ -27,8 +27,8 @@ defmodule Console.Schema.RefreshToken do
   def expired?(%__MODULE__{expires_at: %DateTime{} = at}), do: Timex.before?(at, Timex.now())
   def expired?(_), do: false
 
-  # under the 25 minutes after which the frontend renews its 30 minute jwt, so each of those renewals replaces the token
-  @fresh_minutes 20
+  # under the 10 minutes after which the frontend renews its 15 minute jwt, so each of those renewals replaces the token
+  @fresh_minutes 8
 
   @doc """
   Whether a token was only just created, and not replaced since.  Only then can it be used again as is, so page loads

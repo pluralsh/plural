@@ -308,9 +308,13 @@ defmodule Console.GraphQl.Resolvers.User do
     {:ok, Enum.at(@colors, rem(integral, length(@colors)))}
   end
 
+  # scripts in the page can get at it, so it's kept short.  The frontend renews it 5 minutes early, which
+  # `RefreshToken.fresh?/1` has to stay under
+  @session_ttl {15, :minutes}
+
   # the jwt of an interactive login, the only one a console elevation reaches, see `Console.Guardian.session_claims/0`
   defp with_jwt({:ok, user}) do
-    with {:ok, token, _} <- Console.Guardian.encode_and_sign(user, Console.Guardian.session_claims()),
+    with {:ok, token, _} <- Console.Guardian.encode_and_sign(user, Console.Guardian.session_claims(), ttl: @session_ttl),
         do: {:ok, %{user | jwt: token}}
   end
   defp with_jwt(error), do: error

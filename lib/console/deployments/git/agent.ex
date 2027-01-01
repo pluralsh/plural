@@ -17,7 +17,8 @@ defmodule Console.Deployments.Git.Agent do
   require Logger
 
   @poll :timer.seconds(120)
-  @timeout :timer.seconds(10)
+  # a call waits for the initial clone too, a caller that runs out of time is told to try again
+  @timeout Application.compile_env(:console, :git_agent_timeout, :timer.seconds(10))
   @limit_interval :timer.seconds(1)
 
   defmodule State, do: defstruct [:git, :cache, :last_pull, :url]

@@ -582,3 +582,6 @@ config :console, federation_narrow_grace: 0
 
 # keys are made once per node, as every test would otherwise wait on its own
 config :console, :jwt_keys_cache_ttl, :infinity
+
+# tests clone from github for real, and don't try again if that's slow
+config :console, :git_agent_timeout, :timer.seconds(45)

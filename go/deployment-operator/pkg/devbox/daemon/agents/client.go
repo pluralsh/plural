@@ -157,17 +157,13 @@ func (m *Manager) clientTerminal(ctx context.Context, c *agentConn, method strin
 		_, _, exit := t.snapshot()
 		return exit, nil
 	case acp.MethodTerminalKill:
-		if t.cmd.Process != nil {
-			_ = syscall.Kill(-t.cmd.Process.Pid, syscall.SIGKILL)
-		}
+		t.kill()
 		return map[string]any{}, nil
 	case acp.MethodTerminalRelease:
-		if t.cmd.Process != nil {
-			select {
-			case <-t.done:
-			default:
-				_ = syscall.Kill(-t.cmd.Process.Pid, syscall.SIGKILL)
-			}
+		select {
+		case <-t.done:
+		default:
+			t.kill()
 		}
 		m.termMu.Lock()
 		delete(m.terms, id)
@@ -176,6 +172,13 @@ func (m *Manager) clientTerminal(ctx context.Context, c *agentConn, method strin
 		return map[string]any{}, nil
 	}
 	return nil, &acp.RequestError{Code: -32601, Message: "method not found: " + method}
+}
+
+// kill ends everything in the terminal's process group, which can outlive the command that started it.
+func (t *clientTerminal) kill() {
+	if t.cmd.Process != nil {
+		_ = syscall.Kill(-t.cmd.Process.Pid, syscall.SIGKILL)
+	}
 }
 
 func (m *Manager) createClientTerminal(p acp.Object) (any, *acp.RequestError) {

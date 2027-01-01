@@ -19,7 +19,7 @@ The `plural-workbench` and `devbox` servers are HTTP MCP servers; an agent that 
 
 Agents open pull requests with the `devbox` server's `create_pull_request` tool, or `create_linked_pull_requests` for a change across repositories, which ties each one to the thread and instance that made it. The egress gateway refuses pull requests opened any other way, through the SCM's API or CLI (`gh pr create`, `glab mr create`, curl): it answers with a 403 whose message tells the agent to push its branch and call the tool, and the box's default `AGENTS.md` says the same. Reading pull requests, CI and reviews through the API is unaffected.
 
-Agents name their branches `devbox/<short-description>` after the change. A thread's worktrees start on a placeholder branch, `devbox/<thread-id>`, which the agent renames before it pushes. The pull request tools refuse a placeholder branch and tell the agent how to rename it. The Create PR button renames it for you.
+Agents name their branches `devbox/<short-description>` after the change. A thread's worktrees start on a placeholder branch, `devbox/<thread-id>`, which the agent renames before it pushes. The pull request tools refuse a placeholder branch and tell the agent how to rename it. The Create PR button renames it for you. The tools also require the branch to merge into, as `base`.
 
 To let agents open pull requests through the API instead (one whose agent lacks HTTP MCP, say), set `DEVBOX_ALLOW_DIRECT_PULL_REQUESTS=true` on the `devbox-gateway`. Plural then records those pull requests against the instance, but not the thread.
 

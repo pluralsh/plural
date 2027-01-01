@@ -188,7 +188,8 @@ thread's worktrees start on a placeholder branch, ` + "`devbox/<thread-id>`" + `
 branch name to use, or the branch already has a pull request, keep that name.
 
 Open pull requests with the devbox MCP server's create_pull_request tool, or create_linked_pull_requests for changes
-that span repositories: push your branch with git first, then call the tool. Never open them through the SCM's API
+that span repositories: push your branch with git first, then call the tool with the branch it merges into, usually
+the repository's default one, as base. Never open them through the SCM's API
 or CLI (` + "`gh pr create`, `glab mr create`" + `, curl): the egress gateway refuses those, and Plural only tracks pull
 requests opened through the tool. Reading pull requests, CI and reviews with gh is fine.
 

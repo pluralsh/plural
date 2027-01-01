@@ -350,7 +350,7 @@ func TestMCPListsTools(t *testing.T) {
 func TestMCPCreatePullRequestAttribution(t *testing.T) {
 	f := newMCPFixture(t, nil)
 	res := f.call(t, f.box1Token(t), "thread-7", CreatePullRequestTool, map[string]any{
-		"repository": "/workspace/console", "title": "Fix", "body": "Body", "head": "feat/fix", "changeType": "APPLICATION", "labels": []string{"devbox"},
+		"repository": "/workspace/console", "title": "Fix", "body": "Body", "head": "feat/fix", "base": "master", "changeType": "APPLICATION", "labels": []string{"devbox"},
 	}, map[string]any{"claudecode/toolUseId": "toolu_1"})
 	if res.IsError {
 		t.Fatalf("create failed: %s", res.text())
@@ -373,12 +373,13 @@ func TestMCPCreatePullRequestAttribution(t *testing.T) {
 func TestMCPCreatePullRequestRejections(t *testing.T) {
 	f := newMCPFixture(t, nil)
 	cases := map[string]map[string]any{
-		"off allowlist":       {"repository": "https://github.com/pluralsh/secret", "title": "t", "body": "b", "head": "h", "changeType": "APPLICATION"},
-		"not an SCM host":     {"repository": "https://gitlab.com/pluralsh/console", "title": "t", "body": "b", "head": "h", "changeType": "APPLICATION"},
-		"not a repository":    {"repository": "scratch", "title": "t", "body": "b", "head": "h", "changeType": "APPLICATION"},
-		"missing head":        {"repository": "https://github.com/pluralsh/console", "title": "t", "body": "b"},
-		"unknown checkout":    {"repository": "/workspace/other", "title": "t", "body": "b", "head": "h", "changeType": "APPLICATION"},
-		"allowlist lookalike": {"repository": "https://github.com/pluralsh/console-fork", "title": "t", "body": "b", "head": "h", "changeType": "APPLICATION"},
+		"off allowlist":       {"repository": "https://github.com/pluralsh/secret", "title": "t", "body": "b", "head": "h", "base": "main", "changeType": "APPLICATION"},
+		"not an SCM host":     {"repository": "https://gitlab.com/pluralsh/console", "title": "t", "body": "b", "head": "h", "base": "main", "changeType": "APPLICATION"},
+		"not a repository":    {"repository": "scratch", "title": "t", "body": "b", "head": "h", "base": "main", "changeType": "APPLICATION"},
+		"missing head":        {"repository": "https://github.com/pluralsh/console", "title": "t", "body": "b", "base": "main", "changeType": "APPLICATION"},
+		"missing base":        {"repository": "https://github.com/pluralsh/console", "title": "t", "body": "b", "head": "h", "changeType": "APPLICATION"},
+		"unknown checkout":    {"repository": "/workspace/other", "title": "t", "body": "b", "head": "h", "base": "main", "changeType": "APPLICATION"},
+		"allowlist lookalike": {"repository": "https://github.com/pluralsh/console-fork", "title": "t", "body": "b", "head": "h", "base": "main", "changeType": "APPLICATION"},
 	}
 	for name, args := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -392,11 +393,28 @@ func TestMCPCreatePullRequestRejections(t *testing.T) {
 	}
 }
 
+// a checkout's default branch can be a guess, so the agent has to say what it merges into
+func TestMCPPullRequestsNeedABase(t *testing.T) {
+	f := newMCPFixture(t, nil)
+	pr := map[string]any{"repository": "console", "title": "t", "body": "b", "head": "devbox/fix-login", "changeType": "APPLICATION"}
+	for name, args := range map[string]map[string]any{
+		CreatePullRequestTool:       pr,
+		CreateLinkedPullRequestTool: {"pullRequests": []map[string]any{pr}},
+	} {
+		if res := f.call(t, f.box1Token(t), "thread-1", name, args, nil); !res.IsError || !strings.Contains(res.text(), "base is required") {
+			t.Fatalf("%s: want an error asking for the base, got %v %s", name, res.IsError, res.text())
+		}
+	}
+	if len(f.ingest.prs) != 0 {
+		t.Fatalf("rejected requests must not reach console: %+v", f.ingest.prs)
+	}
+}
+
 func TestMCPRefusesPlaceholderBranches(t *testing.T) {
 	const placeholder = "devbox/fa7ce1ec-15c6-4844-b3ec-14af870f3e95"
 	f := newMCPFixture(t, nil)
 	pr := func(repo, head string) map[string]any {
-		return map[string]any{"repository": repo, "title": "t", "body": "b", "head": head, "changeType": "APPLICATION"}
+		return map[string]any{"repository": repo, "title": "t", "body": "b", "head": head, "base": "main", "changeType": "APPLICATION"}
 	}
 	res := f.call(t, f.box1Token(t), "thread-1", CreatePullRequestTool, pr("console", placeholder), nil)
 	if !res.IsError || !strings.Contains(res.text(), "git branch -m "+placeholder+" devbox/<short-description>") {
@@ -421,7 +439,7 @@ func TestMCPLinkedPullRequests(t *testing.T) {
 	f := newMCPFixture(t, nil)
 	res := f.call(t, f.box1Token(t), "thread-1", CreateLinkedPullRequestTool, map[string]any{
 		"pullRequests": []map[string]any{
-			{"repository": "console", "title": "A", "body": "a", "head": "feat/x", "changeType": "APPLICATION"},
+			{"repository": "console", "title": "A", "body": "a", "head": "feat/x", "base": "main", "changeType": "APPLICATION"},
 			{"repository": "https://github.com/pluralsh/deployment-operator.git", "title": "B", "body": "b", "head": "feat/x", "changeType": "APPLICATION", "base": "main"},
 		},
 	}, nil)
@@ -450,8 +468,8 @@ func TestMCPLinkedPullRequestsPartialFailure(t *testing.T) {
 	f := newMCPFixture(t, nil)
 	res := f.call(t, f.box1Token(t), "thread-1", CreateLinkedPullRequestTool, map[string]any{
 		"pullRequests": []map[string]any{
-			{"repository": "console", "title": "A", "body": "a", "head": "feat/x", "changeType": "APPLICATION"},
-			{"repository": "https://github.com/pluralsh/secret", "title": "B", "body": "b", "head": "feat/x", "changeType": "APPLICATION"},
+			{"repository": "console", "title": "A", "body": "a", "head": "feat/x", "base": "main", "changeType": "APPLICATION"},
+			{"repository": "https://github.com/pluralsh/secret", "title": "B", "body": "b", "head": "feat/x", "base": "main", "changeType": "APPLICATION"},
 		},
 	}, nil)
 	if !res.IsError || len(f.ingest.prs) != 1 || !strings.Contains(res.text(), "allowlist") {
@@ -463,7 +481,7 @@ func TestMCPSCMClientGetsRawTokenFromBasicCredential(t *testing.T) {
 	f := newMCPFixture(t, nil)
 	f.ingest.setCreds(basicSCMCreds("x-access-token", tokenCreds(time.Now, time.Hour)))
 	if res := f.call(t, f.box1Token(t), "", CreatePullRequestTool, map[string]any{
-		"repository": "console", "title": "t", "body": "b", "head": "box1", "changeType": "APPLICATION",
+		"repository": "console", "title": "t", "body": "b", "head": "box1", "base": "main", "changeType": "APPLICATION",
 	}, nil); res.IsError {
 		t.Fatal(res.text())
 	}
@@ -484,12 +502,12 @@ func TestMCPPullRequestToolsAreScopedToTheCallersBox(t *testing.T) {
 
 	// box-2 opens a PR; box-1 opens another.
 	if res := f.call(t, f.box2Token(t), "", CreatePullRequestTool, map[string]any{
-		"repository": "https://github.com/pluralsh/console", "title": "t", "body": "b", "head": "box2", "changeType": "APPLICATION",
+		"repository": "https://github.com/pluralsh/console", "title": "t", "body": "b", "head": "box2", "base": "main", "changeType": "APPLICATION",
 	}, nil); res.IsError {
 		t.Fatal(res.text())
 	}
 	if res := f.call(t, f.box1Token(t), "", CreatePullRequestTool, map[string]any{
-		"repository": "console", "title": "t", "body": "b", "head": "box1", "changeType": "APPLICATION",
+		"repository": "console", "title": "t", "body": "b", "head": "box1", "base": "main", "changeType": "APPLICATION",
 	}, nil); res.IsError {
 		t.Fatal(res.text())
 	}
@@ -541,7 +559,7 @@ func TestMCPSeesPullRequestsOnlyConsoleKnows(t *testing.T) {
 		{Url: "https://github.com/pluralsh/console/pull/43", DevboxId: "box-2", InstanceId: "i2"},
 	})
 	if res := f.call(t, f.box1Token(t), "", CreatePullRequestTool, map[string]any{
-		"repository": "console", "title": "t", "body": "b", "head": "box1", "changeType": "APPLICATION",
+		"repository": "console", "title": "t", "body": "b", "head": "box1", "base": "main", "changeType": "APPLICATION",
 	}, nil); res.IsError {
 		t.Fatal(res.text())
 	}
@@ -570,7 +588,7 @@ func TestMCPSeesPullRequestsOnlyConsoleKnows(t *testing.T) {
 func TestMCPListPullRequestsFallsBackWhenConsoleIsDown(t *testing.T) {
 	f := newMCPFixture(t, nil)
 	if res := f.call(t, f.box1Token(t), "", CreatePullRequestTool, map[string]any{
-		"repository": "console", "title": "t", "body": "b", "head": "box1", "changeType": "APPLICATION",
+		"repository": "console", "title": "t", "body": "b", "head": "box1", "base": "main", "changeType": "APPLICATION",
 	}, nil); res.IsError {
 		t.Fatal(res.text())
 	}
@@ -601,7 +619,7 @@ func TestMCPCreatePullRequestCarriesDifficultyAndCommitShas(t *testing.T) {
 	diffs := &fakeDiffs{}
 	f.mcp.diffs = diffs
 	res := f.call(t, f.box1Token(t), "thread-7", CreatePullRequestTool, map[string]any{
-		"repository": "/workspace/console", "title": "Fix", "body": "Body", "head": "feat/fix", "changeType": "GITOPS",
+		"repository": "/workspace/console", "title": "Fix", "body": "Body", "head": "feat/fix", "base": "master", "changeType": "GITOPS",
 	}, nil)
 	if res.IsError {
 		t.Fatalf("create failed: %s", res.text())
@@ -620,7 +638,7 @@ func TestMCPCreatePullRequestCarriesDifficultyAndCommitShas(t *testing.T) {
 	// sizing is best effort: the PR still opens, classified but without lines
 	diffs.err = errors.New("daemon unreachable")
 	res = f.call(t, f.box1Token(t), "thread-7", CreatePullRequestTool, map[string]any{
-		"repository": "/workspace/console", "title": "Fix", "body": "Body", "head": "feat/other", "changeType": "APPLICATION",
+		"repository": "/workspace/console", "title": "Fix", "body": "Body", "head": "feat/other", "base": "master", "changeType": "APPLICATION",
 	}, nil)
 	if res.IsError {
 		t.Fatalf("create failed: %s", res.text())
@@ -630,7 +648,7 @@ func TestMCPCreatePullRequestCarriesDifficultyAndCommitShas(t *testing.T) {
 	}
 
 	res = f.call(t, f.box1Token(t), "thread-7", CreatePullRequestTool, map[string]any{
-		"repository": "/workspace/console", "title": "Fix", "body": "Body", "head": "feat/x", "changeType": "REFACTOR",
+		"repository": "/workspace/console", "title": "Fix", "body": "Body", "head": "feat/x", "base": "master", "changeType": "REFACTOR",
 	}, nil)
 	if !res.IsError || !strings.Contains(res.text(), "changeType must be one of") {
 		t.Fatalf("an unknown changeType should be rejected: %s", res.text())

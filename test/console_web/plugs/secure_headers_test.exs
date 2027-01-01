@@ -27,6 +27,31 @@ defmodule ConsoleWeb.Plugs.SecureHeadersTest do
              "script-src 'self' 'unsafe-eval' 'sha256-#{hash}'; worker-src 'self' blob:"
   end
 
+  test "the page has its policies however it's requested, and other static files are still served" do
+    static = Path.join(:code.priv_dir(:console), "static")
+    created = Enum.reject([static, Path.join(static, "index.html")], &File.exists?/1)
+    other = Path.join(static, "secure-headers-test.txt")
+    on_exit(fn ->
+      File.rm(other)
+      Enum.each(created, &File.rm_rf!/1)
+    end)
+    File.mkdir_p!(static)
+    unless File.exists?(Path.join(static, "index.html")), do: File.write!(Path.join(static, "index.html"), @page)
+    File.write!(other, "static")
+
+    for path <- ["/", "/index.html", "/%69ndex.html", "/some/screen"] do
+      conn = get(build_conn(), path)
+
+      assert html_response(conn, 200)
+      assert header(conn, "content-security-policy") =~ "object-src 'none'"
+      assert header(conn, "content-security-policy-report-only") =~ "script-src 'self'"
+    end
+
+    conn = get(build_conn(), "/secure-headers-test.txt")
+    assert response(conn, 200) == "static"
+    assert header(conn, "x-content-type-options") == "nosniff"
+  end
+
   test "qove's scripts are only expected when it's configured" do
     Application.put_env(:console, :qove_key, "key")
     on_exit(fn -> Application.put_env(:console, :qove_key, nil) end)

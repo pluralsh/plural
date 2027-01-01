@@ -25,10 +25,13 @@ defmodule ConsoleWeb.Endpoint do
   #
   # You should set gzip to true if you are running phx.digest
   # when deploying your static files in production.
-  plug Plug.Static,
+  @static Plug.Static.init(
     at: "/",
     from: :console,
     headers: %{"x-content-type-options" => "nosniff"}
+  )
+
+  plug :static
 
   # Code reloading can be explicitly enabled under the
   # :code_reloader configuration of your endpoint.
@@ -76,4 +79,13 @@ defmodule ConsoleWeb.Endpoint do
   ]
 
   plug ConsoleWeb.Router
+
+  # the console's page is left to `ConsoleWeb.PageController`, which adds its content security policy
+  defp static(%Plug.Conn{path_info: [file]} = conn, _) do
+    case URI.decode(file) do
+      "index.html" -> conn
+      _ -> Plug.Static.call(conn, @static)
+    end
+  end
+  defp static(conn, _), do: Plug.Static.call(conn, @static)
 end

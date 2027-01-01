@@ -13,7 +13,7 @@ At runtime, a **job** is created — the agent executes using the configured cap
 
 ## Built on Plural AI
 
-Workbenches are the main feature of Plural AI, which also powers insights, chat and [background coding agents](/plural-features/workbenches/ai-agent) across the platform. It's designed around a few principles:
+Workbenches are the main feature of Plural AI, which also powers insights, chat and [background coding agents](/plural-features/workbenches/coding-agent) across the platform. It's designed around a few principles:
 
 * **Bring your own LLM** — use the provider your enterprise has already approved, without Plural sitting in the middle. See [Configure AI model access](/plural-features/workbenches/configure-ai-model-access).
 * **Self-hostable** — keep full data sovereignty. Plural isn't an AI lab, and doesn't train on your data.

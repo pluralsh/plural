@@ -168,23 +168,13 @@ export const docsStructure: DocSection[] = [
             path: 'configure-ai-model-access',
             title: 'Configure AI model access',
           },
-          { path: 'coding-agent', title: 'Coding agent' },
           {
-            path: 'ai-agent',
-            title: 'AI Background Agent',
+            path: 'coding-agent',
+            title: 'Background Coding Agent',
             sections: [
-              {
-                path: 'configure-agent',
-                title: 'Agent configuration and usage',
-              },
-              {
-                path: 'repository-prebake',
-                title: 'Prebaked repositories',
-              },
-              {
-                path: 'remote-browser',
-                title: 'Remote browser setup',
-              },
+              { path: 'agent-runtime', title: 'Configure an agent runtime' },
+              { path: 'repository-prebake', title: 'Prebaked repositories' },
+              { path: 'remote-browser', title: 'Remote browser setup' },
             ],
           },
           {
@@ -612,22 +602,22 @@ export const redirects = [
   },
   {
     source: '/plural-features/plural-ai/ai-agent',
-    destination: '/plural-features/workbenches/ai-agent',
+    destination: '/plural-features/workbenches/coding-agent',
     permanent: true,
   },
   {
     source: '/plural-features/plural-ai/ai-agent/configure-agent',
-    destination: '/plural-features/workbenches/ai-agent/configure-agent',
+    destination: '/plural-features/workbenches/coding-agent/agent-runtime',
     permanent: true,
   },
   {
     source: '/plural-features/plural-ai/ai-agent/repository-prebake',
-    destination: '/plural-features/workbenches/ai-agent/repository-prebake',
+    destination: '/plural-features/workbenches/coding-agent/repository-prebake',
     permanent: true,
   },
   {
     source: '/plural-features/plural-ai/ai-agent/remote-browser',
-    destination: '/plural-features/workbenches/ai-agent/remote-browser',
+    destination: '/plural-features/workbenches/coding-agent/remote-browser',
     permanent: true,
   },
   {

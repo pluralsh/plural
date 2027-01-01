@@ -114,7 +114,7 @@ An engineer creates a Jira or Linear ticket describing the infrastructure change
 
 * Infrastructure: Services, Stacks, Kubernetes
 
-**Coding agent:** Enable with **Write** mode. Add your GitOps infrastructure repository to the allowed repositories list. See [Coding agent](/plural-features/workbenches/coding-agent) for setup instructions.
+**Coding agent:** Enable with **Write** mode. Add your GitOps infrastructure repository to the allowed repositories list. See [Background Coding Agent](/plural-features/workbenches/coding-agent) for setup instructions.
 
 **Tools:**
 

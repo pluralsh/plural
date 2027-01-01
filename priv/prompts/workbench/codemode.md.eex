@@ -34,14 +34,15 @@ pods = tools.list_k8s_resources(cluster="prod", version="v1", kind="Pod", namesp
 ## Execution model
 
 - The program runs in an isolated Monty Python sandbox. It supports a deliberately limited, effect-free subset of Python and its standard library; do not rely on CPython, third-party packages, network access, environment variables, or host filesystem access.
-- `math`, `json`, `re`, and the supported parts of `datetime` are available. `pathlib` can read and write only under `/scratch`, an ephemeral overlay filesystem for this invocation.
+- `math`, `json`, `re`, and the supported parts of `datetime` are available. `pathlib` can read and write only under `/scratch`<%= if @filesystem do %> and the workbench filesystem below<% end %>.
+- `/scratch` is a private directory that lasts as long as you do: files written there are still there on your next sandbox call, so save data you'll need again rather than fetching it twice. Other agents can't see it, it's deleted when you finish, and it holds 100 MB at most.
 - Only `tools` and the builtin functions described here can cross the sandbox boundary. Tools may perform external work, subject to their configured policies, so call only those needed for the task.
 - Execution is limited to 60 seconds, approximately 100 MB per allocation, and 100 levels of recursion.
 
 <%= if @filesystem do %>
 ## Workbench filesystem
 
-This workbench has a persistent filesystem mounted at `<%= @fs_root %>`. Unlike `/scratch`, files written there survive across sandbox calls, jobs and conversations, and are visible to users of this workbench (who can browse, upload, edit and delete them too). Use it to store durable artifacts like reports, datasets, runbooks or notes, and to read files users have shared with you.
+This workbench has a persistent filesystem mounted at `<%= @fs_root %>`. Unlike `/scratch`, files written there survive across jobs and conversations, and are visible to users of this workbench (who can browse, upload, edit and delete them too). Use it to store durable artifacts like reports, datasets, runbooks or notes, and to read files users have shared with you.
 
 - Use `pathlib` and `open()` with absolute paths under `<%= @fs_root %>`; relative paths resolve against `<%= @fs_root %>`. Supported operations: `Path.exists/is_file/is_dir/iterdir/stat/mkdir/unlink/rmdir/rename/read_text/read_bytes/write_text/write_bytes`, and `open()` in `r`, `w`, `a` (and binary) modes.
 - Writes create missing parent directories as needed, but `mkdir(parents=True, exist_ok=True)` is safe to call. Paths outside `<%= @fs_root %>` and `/scratch` are not accessible.
@@ -69,5 +70,7 @@ The final expression in the script is the result. It must be cleanly JSON encoda
 clusters = tools.plrl_clusters(limit=50)
 {"count": len(clusters), "handles": [c["handle"] for c in clusters]}
 ```
+
+Results over 50 KiB, from this or any other tool, are saved in full under `<%= @outputs %>`, and you get a preview with the file's path. Process that file in a script instead of repeating the call or returning it whole, which would only be cut off again. List the directory if you've lost track of an earlier one.
 
 `print()` output is captured and returned as `stdout`. If the script fails, or a tool call it makes fails and isn't caught, the sandbox call returns an error; the current runner does not expose a separate `stderr` field.

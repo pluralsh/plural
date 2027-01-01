@@ -9,7 +9,7 @@ defmodule Console.AI.Workbench.Environment do
   alias Console.{AI.ModelSelection, Deployments.Settings}
   alias Console.AI.Tool
   alias Console.Deployments.Workbenches
-  alias Console.AI.Workbench.{Tools, Skill, Skills.Builtins, Heartbeat}
+  alias Console.AI.Workbench.{Tools, Skill, Skills.Builtins, Heartbeat, Scratch}
 
   @type t :: %__MODULE__{
     user: User.t,
@@ -56,8 +56,9 @@ defmodule Console.AI.Workbench.Environment do
   defp index_source(%__MODULE__{job: job} = env, false), do: %{env | job: %{job | id: nil}}
   defp index_source(env, _), do: env
 
+  # agents run from an environment all have the python sandbox, which is how they read large outputs back
   def engine_opts(%__MODULE__{job: job, policies: policies}),
-    do: Keyword.merge(engine_opts(job), [policies: policies])
+    do: Keyword.merge(engine_opts(job), [policies: policies, large_output: &Scratch.offload/2])
 
   def engine_opts(%WorkbenchJob{} = job) do
     settings = Settings.cached()

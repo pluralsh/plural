@@ -13,11 +13,10 @@ defmodule Console.AI.Tools.Workbench.Codemode do
   alias Console.AI.Tool
   alias Console.Schema.{Workbench, WorkbenchJob}
   alias Console.Deployments.Workbenches
-  alias Console.AI.Workbench.{Filesystem, SandboxPool}
+  alias Console.AI.Workbench.{Filesystem, SandboxPool, Scratch}
 
   require EEx
 
-  @max_output_bytes 100_000
   # every tool, file and import call suspends the sandbox; monty's default cap of 1000 is low for scripts that walk a
   # directory or page through a tool, and the time limit already bounds a run
   @max_suspensions 10_000
@@ -93,7 +92,8 @@ defmodule Console.AI.Tools.Workbench.Codemode do
       file_updates: codemode.file_updates,
       file_deletes: codemode.file_deletes,
       fs_root: Filesystem.root(),
-      uploads: Filesystem.virtual(Filesystem.uploads())
+      uploads: Filesystem.virtual(Filesystem.uploads()),
+      outputs: Scratch.outputs()
     )
   end
 
@@ -112,9 +112,10 @@ defmodule Console.AI.Tools.Workbench.Codemode do
     # job started: a user may have turned file updates or deletes off mid-investigation
     codemode = with_current_file_access(codemode)
 
-    with_scratch_dir(fn scratch ->
-      run_sandbox(codemode, python, Catalog.new(tools), policies, mounts(scratch))
-    end)
+    case Scratch.dir() do
+      {:ok, dir} -> run_sandbox(codemode, python, Catalog.new(tools), policies, mounts(dir))
+      {:error, err} -> {:error, "Failed to create sandbox scratch directory: #{inspect(err)}"}
+    end
   end
 
   defp run_sandbox(codemode, python, catalog, policies, mounts) do
@@ -147,8 +148,7 @@ defmodule Console.AI.Tools.Workbench.Codemode do
       {:ok, result, stdo} ->
         Output.json(
           %{result: ExMonty.Elixirable.to_elixir(result), stdout: stdo},
-          "return fewer fields or summarize the result",
-          @max_output_bytes
+          "return fewer fields or summarize the result"
         )
         |> attach(collect(collector))
 
@@ -304,25 +304,11 @@ defmodule Console.AI.Tools.Workbench.Codemode do
   end
   defp with_current_file_access(codemode), do: codemode
 
-  # overlay reads fall through to the host directory, so /scratch must not be backed by the shared tmp dir, which holds
-  # git ssh keys, repo checkouts and chart caches from every project.  give each run its own empty briefly dir instead:
-  # writes stay in the overlay's memory, so nothing lands in it.  the agent process reuses this tool for a whole job, so
-  # remove it as soon as the run ends rather than waiting for briefly to reap it when the process exits
-  defp with_scratch_dir(fun) do
-    case Briefly.create(directory: true) do
-      {:ok, dir} ->
-        try do
-          fun.(dir)
-        after
-          File.rm_rf(dir)
-        end
-      {:error, err} -> {:error, "Failed to create sandbox scratch directory: #{inspect(err)}"}
-    end
-  end
-
-  defp mounts(scratch) do
+  # writes go to the agent's own scratch directory, so they're there for its next call too.  the limit is on what it holds
+  # in total, as a mount only counts its own writes and each run gets a new one
+  defp mounts(dir) do
     ExMonty.Mount.new!()
-    |> ExMonty.Mount.add!("/scratch", scratch, :overlay)
+    |> ExMonty.Mount.add!(Scratch.root(), dir, :read_write, write_bytes_limit: max(Scratch.available(dir), 1))
   end
 
   EEx.function_from_file(

@@ -9,7 +9,7 @@ defmodule Console.AI.Tools.Workbench.CodemodeTest do
   alias Console.AI.Tools.Workbench.Infrastructure.RawCloudQuery
   alias Console.AI.Tools.Workbench.Integration.Slack
   alias Console.AI.Tools.Workbench.Infrastructure.Manifests
-  alias Console.AI.Workbench.FileCache
+  alias Console.AI.Workbench.{FileCache, Scratch}
   alias Console.Deployments.Services
   alias Console.Schema.{Service, User, WorkbenchJob, WorkbenchTool}
   alias Console.AI.Tools.Workbench.Infrastructure.RawKubeList
@@ -98,8 +98,8 @@ defmodule Console.AI.Tools.Workbench.CodemodeTest do
     }
 
     assert {:ok, output} = Codemode.implement(sandbox)
-    assert byte_size(output) == 100_000
-    assert output =~ "output truncated at 100000 bytes"
+    assert byte_size(output) == Output.max_bytes()
+    assert output =~ "output truncated at 50 KiB"
   end
 
   test "returns Python execution errors" do
@@ -114,7 +114,7 @@ defmodule Console.AI.Tools.Workbench.CodemodeTest do
     assert message =~ "invalid sandbox input"
   end
 
-  test "allows scratch writes only through the in-memory overlay" do
+  test "allows writes only in scratch" do
     filename = "codemode-#{System.unique_integer([:positive])}.txt"
     host_path = Path.join(System.tmp_dir!(), filename)
 
@@ -145,6 +145,23 @@ defmodule Console.AI.Tools.Workbench.CodemodeTest do
            }
 
     refute File.exists?(host_path)
+  end
+
+  test "scratch files last for the agent's later calls, up to a limit in total" do
+    assert {:ok, _} = run(~s|from pathlib import Path\nPath("/scratch/notes.txt").write_text("kept")|)
+    assert run!(~s|from pathlib import Path\nPath("/scratch/notes.txt").read_text()|) == "kept"
+
+    # another agent has its own
+    assert Task.async(fn -> run!(~s|from pathlib import Path\nPath("/scratch/notes.txt").exists()|) end) |> Task.await() == false
+
+    {:ok, dir} = Scratch.dir()
+    {:ok, file} = :file.open(Path.join(dir, "big"), [:write])
+    {:ok, _} = :file.position(file, 100 * 1024 * 1024)
+    :ok = :file.truncate(file)
+    :ok = :file.close(file)
+
+    assert {:error, message} = run(~s|from pathlib import Path\nPath("/scratch/more.txt").write_text("too much")|)
+    assert message =~ "disk write limit"
   end
 
   test "does not expose the host tmp dir through scratch" do

@@ -2,7 +2,7 @@ This workbench has a persistent filesystem, shared by every job in the workbench
 
 ## Accessing it
 
-The filesystem is mounted at `/workbench` inside the `python_sandbox` tool. `/scratch` is a separate, throwaway directory that disappears after each sandbox call, so use it only for intermediate work.
+The filesystem is mounted at `/workbench` inside the `python_sandbox` tool. `/scratch` is a separate, private directory that's deleted when you finish, so use it only for intermediate work.
 
 Standard `pathlib` and `open()` work on any path under `/workbench`:
 

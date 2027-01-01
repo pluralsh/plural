@@ -204,7 +204,7 @@ defmodule Console.AI.Tools.Workbench.Codemode do
   # tools hand over charts and logs for the ui alongside their content.  the model only sees what the script returns, but
   # pass them on so the sandbox call still shows the evidence behind it
   defp report(%{} = result, {pid, ref, calls}) do
-    with attributes when map_size(attributes) > 0 <- Map.take(result, Keyword.keys(@attributes)),
+    with attributes when map_size(attributes) > 0 <- Map.take(result, Keyword.keys(@attributes)) |> Map.filter(fn {_, v} -> is_list(v) end),
          true <- :counters.get(calls, 1) < @max_attribute_calls do
       :counters.add(calls, 1, 1)
       send(pid, {ref, attributes})
@@ -216,7 +216,8 @@ defmodule Console.AI.Tools.Workbench.Codemode do
   defp collect({_, ref, _} = collector, acc) do
     receive do
       {^ref, attributes} ->
-        collect(collector, Map.merge(acc, attributes, fn key, l, r -> Enum.take(l ++ r, @attributes[key]) end))
+        merged = Map.merge(acc, attributes, fn _, l, r -> l ++ r end)
+        collect(collector, Map.new(merged, fn {key, vals} -> {key, Enum.take(vals, @attributes[key])} end))
     after
       0 -> acc
     end

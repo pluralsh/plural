@@ -8,7 +8,10 @@ defmodule Console.AI.Tools.Workbench.CodemodeTest do
   alias Console.AI.Tools.Workbench.Codemode.Catalog
   alias Console.AI.Tools.Workbench.Infrastructure.RawCloudQuery
   alias Console.AI.Tools.Workbench.Integration.Slack
-  alias Console.Schema.{User, WorkbenchJob, WorkbenchTool}
+  alias Console.AI.Tools.Workbench.Infrastructure.Manifests
+  alias Console.AI.Workbench.FileCache
+  alias Console.Deployments.Services
+  alias Console.Schema.{Service, User, WorkbenchJob, WorkbenchTool}
   alias Console.AI.Tools.Workbench.Infrastructure.RawKubeList
 
   Mimic.copy(RawKubeList)
@@ -31,6 +34,8 @@ defmodule Console.AI.Tools.Workbench.CodemodeTest do
     def implement(%{mode: "actor"}), do: Jason.encode(%{value: Tool.actor().email})
     def implement(%{mode: "large"}), do: Output.json(%{value: String.duplicate("x", 2 * Output.max_bytes())})
     def implement(%{mode: "text"}), do: {:ok, "No cluster found matching handle=nope"}
+    def implement(%{mode: "many_logs"}),
+      do: {:ok, %{content: ~s({"value": 1}), logs: Enum.map(1..600, &%{message: "line #{&1}"})}}
     def implement(%{mode: "logs", n: n}) do
       with {:ok, content} <- Jason.encode(%{value: n}),
         do: {:ok, %{content: content, logs: [%{message: "line #{n}"}]}}
@@ -256,6 +261,27 @@ defmodule Console.AI.Tools.Workbench.CodemodeTest do
 
       assert Jason.decode!(content)["result"] == [0, 1, 2]
       assert Enum.map(logs, & &1.message) == ["line 0", "line 1", "line 2"]
+    end
+
+    test "limits what a single call attaches" do
+      assert {:ok, %{logs: logs}} = run(~s|tools.probe_tool_v1(mode="many_logs")["value"]|)
+      assert length(logs) == 500
+    end
+
+    test "tools can use the agent's file cache" do
+      service = %Service{id: Ecto.UUID.generate()}
+      expect(Services, :get_service, 2, fn _ -> service end)
+      # fetched once, then cached for later calls
+      expect(Services, :service_files, fn _, _ -> {:ok, [%{path: "app.yaml", content: "kind: Pod"}]} end)
+
+      python = """
+      found = tools.gitops_manifests(service_id="#{service.id}", glob="*.yaml")["glob"]
+      tools.gitops_manifests(service_id="#{service.id}", read=found[0])["read"]["content"]
+      """
+
+      manifests = %Manifests{user: %User{}, cache: FileCache.new()}
+      assert {:ok, content} = Codemode.implement(%Codemode{tools: [manifests], policies: [], python: python})
+      assert Jason.decode!(content)["result"] == "kind: Pod"
     end
   end
 

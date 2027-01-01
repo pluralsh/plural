@@ -36,6 +36,7 @@ import {
   stopServiceAccountImpersonation,
 } from './impersonation'
 import {
+  ensureFreshToken,
   getRefreshedToken,
   onErrorHandler,
   restoreSession,
@@ -110,6 +111,42 @@ describe('session', () => {
 
     await getRefreshedToken()
     expect(query).toHaveBeenCalledTimes(2)
+  })
+
+  describe('ensureFreshToken', () => {
+    const jwt = (ttlSeconds: number) =>
+      `e30.${btoa(JSON.stringify({ exp: Date.now() / 1000 + ttlSeconds }))}.sig`
+
+    beforeEach(() => {
+      vi.useFakeTimers({ now: new Date('2027-01-01T00:00:00Z') })
+      respond()
+    })
+
+    it.each([-60, 0, 59])(
+      'replaces a jwt with %i seconds left',
+      async (ttl) => {
+        startSession({ jwt: jwt(ttl), refreshToken: null })
+        await ensureFreshToken()
+        expect(query).toHaveBeenCalledOnce()
+        expect(fetchToken()).toBe('jwt-2')
+      }
+    )
+
+    it.each([60, 61, 600])('keeps a jwt with %i seconds left', async (ttl) => {
+      const token = jwt(ttl)
+      startSession({ jwt: token, refreshToken: null })
+      await ensureFreshToken()
+      expect(query).not.toHaveBeenCalled()
+      expect(fetchToken()).toBe(token)
+    })
+
+    it('uses a jwt without a session to refresh it with as it is', async () => {
+      const token = jwt(-60)
+      setToken(token)
+      await ensureFreshToken()
+      expect(query).not.toHaveBeenCalled()
+      expect(fetchToken()).toBe(token)
+    })
   })
 
   it('asks nothing of the server without a session', async () => {

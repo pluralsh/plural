@@ -1,5 +1,5 @@
 import { fetchToken, wipeSession } from 'helpers/auth'
-import { jwtDecode } from 'jwt-decode'
+import { jwtExpiresWithin } from 'helpers/jwt'
 import {
   ComponentProps,
   createContext,
@@ -104,8 +104,7 @@ export function LoginContextProvider({
   useEffect(() => {
     if (
       !refreshLoading.current &&
-      (!jwt ||
-        (getJwtExpiry(jwt) ?? 0) * 1000 < Date.now() + JWT_REFRESH_THRESHOLD)
+      (!jwt || jwtExpiresWithin(jwt, JWT_REFRESH_THRESHOLD))
     ) {
       refresh()
     }
@@ -133,11 +132,3 @@ export function LoginContextProvider({
 }
 
 export { LoginContext }
-
-function getJwtExpiry(jwt: string) {
-  try {
-    return jwtDecode(jwt)?.exp
-  } catch {
-    return undefined
-  }
-}

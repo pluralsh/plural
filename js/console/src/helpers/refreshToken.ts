@@ -26,8 +26,10 @@ import {
   stopServiceAccountImpersonation,
 } from './impersonation'
 import { authlessClient } from './client'
+import { jwtExpiresWithin } from './jwt'
 
 const RETURN_TO_KEY = 'plural-return-to'
+const SOCKET_TOKEN_MIN_TTL_MS = 60_000
 
 type Refresh = { session: string | null; jwt: Promise<string | undefined> }
 
@@ -132,6 +134,17 @@ export const restoreSession = async () => {
   if (fetchToken() || !hasSession()) return
 
   if (!(await getRefreshedToken())) wipeSession()
+}
+
+// Like `restoreSession`, but also replaces a jwt that's about to expire. For websockets, which can't refresh and retry on a
+// 401 like requests do: connecting with an expired jwt fails every subscription, eg when a tab wakes up after its lifetime
+export const ensureFreshToken = async () => {
+  await restoreSession()
+  const token = fetchToken()
+  if (!token || !hasSession()) return
+
+  if (jwtExpiresWithin(token, SOCKET_TOKEN_MIN_TTL_MS))
+    await getRefreshedToken()
 }
 
 // Another window logged in, logged out or changed who it impersonates. Our caches and sockets are still the prior user's,

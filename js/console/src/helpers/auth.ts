@@ -38,9 +38,15 @@ function jwtSubject(jwt: string): string | undefined {
   }
 }
 
-export async function recordSessionUser(jwt: string) {
+// Does nothing if the session, as of `session`, is replaced while this hashes: the user is then that of a prior one
+export async function recordSessionUser(
+  jwt: string,
+  session = sessionVersion()
+) {
   const user = jwtSubject(jwt)
-  if (user) localStorage.setItem(SESSION_USER, await fingerprint(user))
+  if (!user) return
+  const hash = await fingerprint(user)
+  if (sessionVersion() === session) localStorage.setItem(SESSION_USER, hash)
 }
 
 export async function isOurSession(jwt: string) {
@@ -149,10 +155,10 @@ export function startSession({
   resetSession()
   if (jwt) {
     setToken(jwt)
-    recordSessionUser(jwt)
     saveRefreshedToken(refreshToken?.token)
   }
   announceSessionChange()
+  if (jwt) recordSessionUser(jwt)
 }
 
 // the HttpOnly cookie itself is only deleted by the server, on logout

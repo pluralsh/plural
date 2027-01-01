@@ -11,6 +11,7 @@ import { createPersistedQueryLink } from '@apollo/client/link/persisted-queries'
 import { RetryLink } from '@apollo/client/link/retry'
 import { GraphQLWsLink } from '@apollo/client/link/subscriptions'
 import { getMainDefinition } from '@apollo/client/utilities'
+import { sessionLockLink } from './sessionLock'
 import { createLink } from './absintheUploadLink'
 import { createClient } from 'graphql-ws'
 import { Socket as PhoenixSocket } from 'phoenix'
@@ -135,7 +136,9 @@ export const { client, socket } = buildClient(
 
 export const authlessClient = new ApolloClient({
   devtools,
-  link: createLink({ uri: GQL_URL, headers: REFRESH_COOKIE_HEADERS }),
+  link: sessionLockLink.concat(
+    createLink({ uri: GQL_URL, headers: REFRESH_COOKIE_HEADERS })
+  ),
   cache: new InMemoryCache(authlessCacheConfig),
 })
 
@@ -221,7 +224,10 @@ export function buildClient(
     getPersistedQueryLinkOptions()
   )
 
-  const gqlLink = errorLink.concat(persistedQueryLink).concat(httpLink)
+  const gqlLink = errorLink
+    .concat(persistedQueryLink)
+    .concat(sessionLockLink)
+    .concat(httpLink)
 
   const splitLink = split(
     ({ query }) => {

@@ -24,6 +24,31 @@ const REPLACED_TOKEN_GRACE_MS = 2 * 60 * 60 * 1000
 // The service account being impersonated, see ./impersonation
 export const IMPERSONATION_KEY = 'impersonated-service-account'
 
+// Whose session this is, the subject of its jwt. A response that was still on its way when someone else logged in can leave the
+// prior user's refresh token in the cookie, which we can't see
+const SESSION_USER = 'session-user'
+
+function jwtSubject(jwt: string): string | undefined {
+  try {
+    const payload = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+
+    return JSON.parse(atob(payload)).sub
+  } catch {
+    return undefined
+  }
+}
+
+export function recordSessionUser(jwt: string) {
+  const user = jwtSubject(jwt)
+  if (user) localStorage.setItem(SESSION_USER, user)
+}
+
+export function isOurSession(jwt: string) {
+  const user = localStorage.getItem(SESSION_USER)
+
+  return !user || jwtSubject(jwt) === user
+}
+
 // where older frontends stored their jwts. TODO: remove once no window can still be running one
 const LEGACY_STORAGE_KEYS = [
   'auth-token-v3',
@@ -122,6 +147,7 @@ export function startSession({
   resetSession()
   if (jwt) {
     setToken(jwt)
+    recordSessionUser(jwt)
     saveRefreshedToken(refreshToken?.token)
   }
   announceSessionChange()
@@ -136,6 +162,7 @@ export function wipeSession() {
 function resetSession() {
   setToken(null)
   localStorage.removeItem(IMPERSONATION_KEY)
+  localStorage.removeItem(SESSION_USER)
   wipeReadableTokens()
   localStorage.removeItem(REFRESH_COOKIE_SINCE)
 }

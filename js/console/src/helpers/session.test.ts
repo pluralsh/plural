@@ -245,6 +245,22 @@ describe('session', () => {
     expect(reloadPage).toHaveBeenCalled()
   })
 
+  it("doesn't become someone else when their refresh token ends up in the cookie", async () => {
+    const jwt = (sub: string) => `h.${btoa(JSON.stringify({ sub }))}.s`
+    startSession({ jwt: jwt('user:b'), refreshToken: null })
+    setToken(null)
+
+    respond(null, jwt('user:b'))
+    await restoreSession()
+    expect(fetchToken()).toBe(jwt('user:b'))
+
+    setToken(null)
+    respond(null, jwt('user:a'))
+    await restoreSession()
+    expect(fetchToken()).toBeUndefined()
+    expect(hasSession()).toBe(false)
+  })
+
   it('stops impersonating when a new session starts', () => {
     startSession({ jwt: 'jwt', refreshToken: null })
     startServiceAccountImpersonation('sa@example.com')

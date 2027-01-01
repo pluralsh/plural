@@ -7859,7 +7859,6 @@ type StackRunFragment struct {
 	Variables     map[string]any                  "json:\"variables,omitempty\" graphql:\"variables\""
 	DryRun        bool                            "json:\"dryRun\" graphql:\"dryRun\""
 	StateUrls     *StackRunFragment_StateUrls     "json:\"stateUrls,omitempty\" graphql:\"stateUrls\""
-	PluralCreds   *StackRunFragment_PluralCreds   "json:\"pluralCreds,omitempty\" graphql:\"pluralCreds\""
 	Actor         *UserFragment                   "json:\"actor,omitempty\" graphql:\"actor\""
 	Stack         *InfrastructureStackFragment    "json:\"stack,omitempty\" graphql:\"stack\""
 	State         *StackStateFragment             "json:\"state,omitempty\" graphql:\"state\""
@@ -7942,12 +7941,6 @@ func (t *StackRunFragment) GetStateUrls() *StackRunFragment_StateUrls {
 		t = &StackRunFragment{}
 	}
 	return t.StateUrls
-}
-func (t *StackRunFragment) GetPluralCreds() *StackRunFragment_PluralCreds {
-	if t == nil {
-		t = &StackRunFragment{}
-	}
-	return t.PluralCreds
 }
 func (t *StackRunFragment) GetActor() *UserFragment {
 	if t == nil {
@@ -16144,24 +16137,6 @@ func (t *StackRunEdgeFragment_Node_StackRunFragment_StateUrls) GetTerraform() *S
 	return t.Terraform
 }
 
-type StackRunEdgeFragment_Node_StackRunFragment_PluralCreds struct {
-	Token *string "json:\"token,omitempty\" graphql:\"token\""
-	URL   *string "json:\"url,omitempty\" graphql:\"url\""
-}
-
-func (t *StackRunEdgeFragment_Node_StackRunFragment_PluralCreds) GetToken() *string {
-	if t == nil {
-		t = &StackRunEdgeFragment_Node_StackRunFragment_PluralCreds{}
-	}
-	return t.Token
-}
-func (t *StackRunEdgeFragment_Node_StackRunFragment_PluralCreds) GetURL() *string {
-	if t == nil {
-		t = &StackRunEdgeFragment_Node_StackRunFragment_PluralCreds{}
-	}
-	return t.URL
-}
-
 type StackRunEdgeFragment_Node_StackRunFragment_Stack_InfrastructureStackFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_Env struct {
 	Name  string "json:\"name\" graphql:\"name\""
 	Value string "json:\"value\" graphql:\"value\""
@@ -17008,24 +16983,6 @@ func (t *StackRunFragment_StateUrls) GetTerraform() *StackRunFragment_StateUrls_
 		t = &StackRunFragment_StateUrls{}
 	}
 	return t.Terraform
-}
-
-type StackRunFragment_PluralCreds struct {
-	Token *string "json:\"token,omitempty\" graphql:\"token\""
-	URL   *string "json:\"url,omitempty\" graphql:\"url\""
-}
-
-func (t *StackRunFragment_PluralCreds) GetToken() *string {
-	if t == nil {
-		t = &StackRunFragment_PluralCreds{}
-	}
-	return t.Token
-}
-func (t *StackRunFragment_PluralCreds) GetURL() *string {
-	if t == nil {
-		t = &StackRunFragment_PluralCreds{}
-	}
-	return t.URL
 }
 
 type StackRunFragment_Stack_InfrastructureStackFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_Env struct {
@@ -37801,24 +37758,6 @@ func (t *ListClusterStacks_ClusterStackRuns_Edges_StackRunEdgeFragment_Node_Stac
 	return t.Terraform
 }
 
-type ListClusterStacks_ClusterStackRuns_Edges_StackRunEdgeFragment_Node_StackRunFragment_PluralCreds struct {
-	Token *string "json:\"token,omitempty\" graphql:\"token\""
-	URL   *string "json:\"url,omitempty\" graphql:\"url\""
-}
-
-func (t *ListClusterStacks_ClusterStackRuns_Edges_StackRunEdgeFragment_Node_StackRunFragment_PluralCreds) GetToken() *string {
-	if t == nil {
-		t = &ListClusterStacks_ClusterStackRuns_Edges_StackRunEdgeFragment_Node_StackRunFragment_PluralCreds{}
-	}
-	return t.Token
-}
-func (t *ListClusterStacks_ClusterStackRuns_Edges_StackRunEdgeFragment_Node_StackRunFragment_PluralCreds) GetURL() *string {
-	if t == nil {
-		t = &ListClusterStacks_ClusterStackRuns_Edges_StackRunEdgeFragment_Node_StackRunFragment_PluralCreds{}
-	}
-	return t.URL
-}
-
 type ListClusterStacks_ClusterStackRuns_Edges_StackRunEdgeFragment_Node_StackRunFragment_Stack_InfrastructureStackFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_Env struct {
 	Name  string "json:\"name\" graphql:\"name\""
 	Value string "json:\"value\" graphql:\"value\""
@@ -38969,24 +38908,6 @@ func (t *GetStackRun_StackRun_StackRunFragment_StateUrls) GetTerraform() *GetSta
 		t = &GetStackRun_StackRun_StackRunFragment_StateUrls{}
 	}
 	return t.Terraform
-}
-
-type GetStackRun_StackRun_StackRunFragment_PluralCreds struct {
-	Token *string "json:\"token,omitempty\" graphql:\"token\""
-	URL   *string "json:\"url,omitempty\" graphql:\"url\""
-}
-
-func (t *GetStackRun_StackRun_StackRunFragment_PluralCreds) GetToken() *string {
-	if t == nil {
-		t = &GetStackRun_StackRun_StackRunFragment_PluralCreds{}
-	}
-	return t.Token
-}
-func (t *GetStackRun_StackRun_StackRunFragment_PluralCreds) GetURL() *string {
-	if t == nil {
-		t = &GetStackRun_StackRun_StackRunFragment_PluralCreds{}
-	}
-	return t.URL
 }
 
 type GetStackRun_StackRun_StackRunFragment_Stack_InfrastructureStackFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_Env struct {
@@ -40302,24 +40223,6 @@ func (t *ListStackRuns_InfrastructureStack_Runs_Edges_Node_StackRunFragment_Stat
 	return t.Terraform
 }
 
-type ListStackRuns_InfrastructureStack_Runs_Edges_Node_StackRunFragment_PluralCreds struct {
-	Token *string "json:\"token,omitempty\" graphql:\"token\""
-	URL   *string "json:\"url,omitempty\" graphql:\"url\""
-}
-
-func (t *ListStackRuns_InfrastructureStack_Runs_Edges_Node_StackRunFragment_PluralCreds) GetToken() *string {
-	if t == nil {
-		t = &ListStackRuns_InfrastructureStack_Runs_Edges_Node_StackRunFragment_PluralCreds{}
-	}
-	return t.Token
-}
-func (t *ListStackRuns_InfrastructureStack_Runs_Edges_Node_StackRunFragment_PluralCreds) GetURL() *string {
-	if t == nil {
-		t = &ListStackRuns_InfrastructureStack_Runs_Edges_Node_StackRunFragment_PluralCreds{}
-	}
-	return t.URL
-}
-
 type ListStackRuns_InfrastructureStack_Runs_Edges_Node_StackRunFragment_Stack_InfrastructureStackFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_Env struct {
 	Name  string "json:\"name\" graphql:\"name\""
 	Value string "json:\"value\" graphql:\"value\""
@@ -40766,143 +40669,139 @@ func (t *ListStackRuns_InfrastructureStack) GetRuns() *ListStackRuns_Infrastruct
 	return t.Runs
 }
 
-type TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls_Terraform struct {
-	Address *string "json:\"address,omitempty\" graphql:\"address\""
-	Lock    *string "json:\"lock,omitempty\" graphql:\"lock\""
-	Unlock  *string "json:\"unlock,omitempty\" graphql:\"unlock\""
+type TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_Env struct {
+	Name  string "json:\"name\" graphql:\"name\""
+	Value string "json:\"value\" graphql:\"value\""
 }
 
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls_Terraform) GetAddress() *string {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_Env) GetName() string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls_Terraform{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_Env{}
 	}
-	return t.Address
+	return t.Name
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls_Terraform) GetLock() *string {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_Env) GetValue() string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls_Terraform{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_Env{}
 	}
-	return t.Lock
-}
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls_Terraform) GetUnlock() *string {
-	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls_Terraform{}
-	}
-	return t.Unlock
+	return t.Value
 }
 
-type TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls struct {
-	Terraform *TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls_Terraform "json:\"terraform,omitempty\" graphql:\"terraform\""
+type TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_EnvFrom struct {
+	ConfigMap string "json:\"configMap\" graphql:\"configMap\""
+	Secret    string "json:\"secret\" graphql:\"secret\""
 }
 
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls) GetTerraform() *TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls_Terraform {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_EnvFrom) GetConfigMap() string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_StateUrls{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_EnvFrom{}
 	}
-	return t.Terraform
+	return t.ConfigMap
 }
-
-type TriggerRun_TriggerRun_StackRunBaseFragment_PluralCreds struct {
-	Token *string "json:\"token,omitempty\" graphql:\"token\""
-	URL   *string "json:\"url,omitempty\" graphql:\"url\""
-}
-
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_PluralCreds) GetToken() *string {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_EnvFrom) GetSecret() string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_PluralCreds{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Containers_ContainerSpecFragment_EnvFrom{}
 	}
-	return t.Token
-}
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_PluralCreds) GetURL() *string {
-	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_PluralCreds{}
-	}
-	return t.URL
+	return t.Secret
 }
 
-type TriggerRun_TriggerRun_StackRunBaseFragment_Stack struct {
-	DeletedAt *string "json:\"deletedAt,omitempty\" graphql:\"deletedAt\""
-	ID        *string "json:\"id,omitempty\" graphql:\"id\""
+type TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Tolerations struct {
+	Effect   *string "json:\"effect,omitempty\" graphql:\"effect\""
+	Key      *string "json:\"key,omitempty\" graphql:\"key\""
+	Operator *string "json:\"operator,omitempty\" graphql:\"operator\""
+	Value    *string "json:\"value,omitempty\" graphql:\"value\""
 }
 
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Stack) GetDeletedAt() *string {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Tolerations) GetEffect() *string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Stack{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Tolerations{}
 	}
-	return t.DeletedAt
+	return t.Effect
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Stack) GetID() *string {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Tolerations) GetKey() *string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Stack{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Tolerations{}
 	}
-	return t.ID
+	return t.Key
+}
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Tolerations) GetOperator() *string {
+	if t == nil {
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Tolerations{}
+	}
+	return t.Operator
+}
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Tolerations) GetValue() *string {
+	if t == nil {
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_JobSpec_JobSpecFragment_Tolerations{}
+	}
+	return t.Value
 }
 
-type TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terraform struct {
+type TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terraform struct {
 	ApproveEmpty *bool  "json:\"approveEmpty,omitempty\" graphql:\"approveEmpty\""
 	Parallelism  *int64 "json:\"parallelism,omitempty\" graphql:\"parallelism\""
 	Refresh      *bool  "json:\"refresh,omitempty\" graphql:\"refresh\""
 	Tofu         *bool  "json:\"tofu,omitempty\" graphql:\"tofu\""
 }
 
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terraform) GetApproveEmpty() *bool {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terraform) GetApproveEmpty() *bool {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terraform{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terraform{}
 	}
 	return t.ApproveEmpty
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terraform) GetParallelism() *int64 {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terraform) GetParallelism() *int64 {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terraform{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terraform{}
 	}
 	return t.Parallelism
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terraform) GetRefresh() *bool {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terraform) GetRefresh() *bool {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terraform{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terraform{}
 	}
 	return t.Refresh
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terraform) GetTofu() *bool {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terraform) GetTofu() *bool {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terraform{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terraform{}
 	}
 	return t.Tofu
 }
 
-type TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terragrunt struct {
+type TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terragrunt struct {
 	ApproveEmpty *bool  "json:\"approveEmpty,omitempty\" graphql:\"approveEmpty\""
 	Parallelism  *int64 "json:\"parallelism,omitempty\" graphql:\"parallelism\""
 	Refresh      *bool  "json:\"refresh,omitempty\" graphql:\"refresh\""
 	RunAll       *bool  "json:\"runAll,omitempty\" graphql:\"runAll\""
 }
 
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terragrunt) GetApproveEmpty() *bool {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terragrunt) GetApproveEmpty() *bool {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terragrunt{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terragrunt{}
 	}
 	return t.ApproveEmpty
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terragrunt) GetParallelism() *int64 {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terragrunt) GetParallelism() *int64 {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terragrunt{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terragrunt{}
 	}
 	return t.Parallelism
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terragrunt) GetRefresh() *bool {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terragrunt) GetRefresh() *bool {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terragrunt{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terragrunt{}
 	}
 	return t.Refresh
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terragrunt) GetRunAll() *bool {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terragrunt) GetRunAll() *bool {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Terragrunt{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Terragrunt{}
 	}
 	return t.RunAll
 }
 
-type TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Pulumi struct {
+type TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Pulumi struct {
 	ApproveEmpty *bool   "json:\"approveEmpty,omitempty\" graphql:\"approveEmpty\""
 	BackendURL   *string "json:\"backendUrl,omitempty\" graphql:\"backendUrl\""
 	Parallel     *int64  "json:\"parallel,omitempty\" graphql:\"parallel\""
@@ -40910,65 +40809,65 @@ type TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfiguration
 	Stack        *string "json:\"stack,omitempty\" graphql:\"stack\""
 }
 
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Pulumi) GetApproveEmpty() *bool {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Pulumi) GetApproveEmpty() *bool {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Pulumi{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Pulumi{}
 	}
 	return t.ApproveEmpty
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Pulumi) GetBackendURL() *string {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Pulumi) GetBackendURL() *string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Pulumi{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Pulumi{}
 	}
 	return t.BackendURL
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Pulumi) GetParallel() *int64 {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Pulumi) GetParallel() *int64 {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Pulumi{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Pulumi{}
 	}
 	return t.Parallel
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Pulumi) GetRefresh() *bool {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Pulumi) GetRefresh() *bool {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Pulumi{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Pulumi{}
 	}
 	return t.Refresh
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Pulumi) GetStack() *string {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Pulumi) GetStack() *string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Pulumi{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Pulumi{}
 	}
 	return t.Stack
 }
 
-type TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Ansible struct {
+type TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Ansible struct {
 	ConfigFile     *string "json:\"configFile,omitempty\" graphql:\"configFile\""
 	Inventory      *string "json:\"inventory,omitempty\" graphql:\"inventory\""
 	Playbook       *string "json:\"playbook,omitempty\" graphql:\"playbook\""
 	PrivateKeyFile *string "json:\"privateKeyFile,omitempty\" graphql:\"privateKeyFile\""
 }
 
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Ansible) GetConfigFile() *string {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Ansible) GetConfigFile() *string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Ansible{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Ansible{}
 	}
 	return t.ConfigFile
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Ansible) GetInventory() *string {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Ansible) GetInventory() *string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Ansible{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Ansible{}
 	}
 	return t.Inventory
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Ansible) GetPlaybook() *string {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Ansible) GetPlaybook() *string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Ansible{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Ansible{}
 	}
 	return t.Playbook
 }
-func (t *TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Ansible) GetPrivateKeyFile() *string {
+func (t *TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Ansible) GetPrivateKeyFile() *string {
 	if t == nil {
-		t = &TriggerRun_TriggerRun_StackRunBaseFragment_Configuration_StackConfigurationFragment_Ansible{}
+		t = &TriggerRun_TriggerRun_StackRunMinimalFragment_Configuration_StackConfigurationFragment_Ansible{}
 	}
 	return t.PrivateKeyFile
 }
@@ -56696,10 +56595,10 @@ func (t *ListStackRuns) GetInfrastructureStack() *ListStackRuns_InfrastructureSt
 }
 
 type TriggerRun struct {
-	TriggerRun *StackRunBaseFragment "json:\"triggerRun,omitempty\" graphql:\"triggerRun\""
+	TriggerRun *StackRunMinimalFragment "json:\"triggerRun,omitempty\" graphql:\"triggerRun\""
 }
 
-func (t *TriggerRun) GetTriggerRun() *StackRunBaseFragment {
+func (t *TriggerRun) GetTriggerRun() *StackRunMinimalFragment {
 	if t == nil {
 		t = &TriggerRun{}
 	}
@@ -79025,10 +78924,6 @@ fragment StackRunFragment on StackRun {
 			unlock
 		}
 	}
-	pluralCreds {
-		url
-		token
-	}
 	actor {
 		... UserFragment
 	}
@@ -79986,10 +79881,6 @@ fragment StackRunFragment on StackRun {
 			lock
 			unlock
 		}
-	}
-	pluralCreds {
-		url
-		token
 	}
 	actor {
 		... UserFragment
@@ -81686,10 +81577,6 @@ fragment StackRunFragment on StackRun {
 			unlock
 		}
 	}
-	pluralCreds {
-		url
-		token
-	}
 	actor {
 		... UserFragment
 	}
@@ -82017,10 +81904,10 @@ func (c *Client) ListStackRuns(ctx context.Context, id string, after *string, be
 
 const TriggerRunDocument = `mutation TriggerRun ($id: ID!) {
 	triggerRun(id: $id) {
-		... StackRunBaseFragment
+		... StackRunMinimalFragment
 	}
 }
-fragment StackRunBaseFragment on StackRun {
+fragment StackRunMinimalFragment on StackRun {
 	id
 	type
 	status
@@ -82029,52 +81916,57 @@ fragment StackRunBaseFragment on StackRun {
 	tarball
 	workdir
 	manageState
-	variables
-	dryRun
-	stateUrls {
-		terraform {
-			address
-			lock
-			unlock
-		}
-	}
-	pluralCreds {
-		url
-		token
-	}
-	stack {
-		id
-		deletedAt
-	}
-	steps {
-		... RunStepFragment
-	}
-	files {
-		... StackFileFragment
+	jobSpec {
+		... JobSpecFragment
 	}
 	configuration {
 		... StackConfigurationFragment
 	}
-	environment {
-		... StackEnvironmentFragment
+}
+fragment JobSpecFragment on JobGateSpec {
+	namespace
+	raw
+	containers {
+		... ContainerSpecFragment
 	}
-	policyEngine {
-		... PolicyEngineFragment
+	labels
+	annotations
+	serviceAccount
+	requests {
+		... ContainerResourcesFragment
+	}
+	nodeSelector
+	tolerations {
+		key
+		operator
+		value
+		effect
 	}
 }
-fragment RunStepFragment on RunStep {
-	id
-	status
-	stage
+fragment ContainerSpecFragment on ContainerSpec {
 	name
-	cmd
+	image
 	args
-	requireApproval
-	index
+	env {
+		name
+		value
+	}
+	envFrom {
+		configMap
+		secret
+	}
 }
-fragment StackFileFragment on StackFile {
-	path
-	content
+fragment ContainerResourcesFragment on ContainerResources {
+	requests {
+		... ResourceRequestFragment
+	}
+	limits {
+		... ResourceRequestFragment
+	}
+}
+fragment ResourceRequestFragment on ResourceRequest {
+	cpu
+	memory
 }
 fragment StackConfigurationFragment on StackConfiguration {
 	image
@@ -82113,16 +82005,6 @@ fragment StackHookFragment on StackHook {
 	cmd
 	args
 	afterStage
-}
-fragment StackEnvironmentFragment on StackEnvironment {
-	name
-	value
-	secret
-}
-fragment PolicyEngineFragment on PolicyEngine {
-	type
-	maxSeverity
-	customPolicies
 }
 `
 

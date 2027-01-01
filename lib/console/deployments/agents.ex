@@ -834,9 +834,14 @@ defmodule Console.Deployments.Agents do
   end
   def run_pod(_), do: {:ok, nil}
 
-  def plural_creds(%AgentRun{} = run, actor) do
+  @doc """
+  Fetches plural creds acting as the run's user, only for the cluster executing it.  Not even that user can have them:
+  the jwt isn't marked as a session, so it would get theirs around sudo mode, see `Console.Sudo.session_required?/1`.
+  """
+  @spec plural_creds(AgentRun.t, Cluster.t) :: {:ok, %{token: binary, url: binary}} | error
+  def plural_creds(%AgentRun{} = run, %Cluster{} = cluster) do
     run = Repo.preload(run, [:user])
-    with {:ok, %AgentRun{user: %User{} = user}} <- allow(run, actor, :creds),
+    with {:ok, %AgentRun{user: %User{} = user}} <- allow(run, cluster, :creds),
          {:ok, token, _} <- Console.Guardian.encode_and_sign(user, %{}, ttl: {4, :hour}),
       do: {:ok, %{token: token, url: Console.graphql_endpoint()}}
   end

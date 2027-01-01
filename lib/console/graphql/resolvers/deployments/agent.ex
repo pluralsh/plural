@@ -73,7 +73,10 @@ defmodule Console.GraphQl.Resolvers.Deployments.Agent do
   def agent_scm_credentials(_, _, _),
     do: {:error, "SCM credentials can only be fetched by the runner cluster"}
 
-  def agent_plural_creds(%AgentRun{} = run, _, ctx), do: Agents.plural_creds(run, actor(ctx))
+  def agent_plural_creds(%AgentRun{} = run, _, %{context: %{cluster: %Cluster{} = cluster}}),
+    do: Agents.plural_creds(run, cluster)
+  def agent_plural_creds(_, _, _),
+    do: {:error, "Plural credentials can only be fetched by the runner cluster"}
 
   def pending_agent_runs(%AgentRuntime{id: id, cluster_id: cid}, args, %{context: %{cluster: %Cluster{id: cid}}}) do
     AgentRun.for_runtime(id)

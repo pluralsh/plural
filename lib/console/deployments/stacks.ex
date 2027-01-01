@@ -113,15 +113,17 @@ defmodule Console.Deployments.Stacks do
   end
 
   @doc """
-  If a user has write access to the run, fetches temporary plural creds for use in the given stack run.
+  Fetches temporary plural creds for use in the given stack run, to be set in the environment by the stack harness process.
 
-  To be set in the environment by the stack harness process
+  Only the cluster executing the run gets them, as they act as the run's actor.  Users get none rather than an error, since
+  released clients (the terraform provider's stack run trigger for one) select them without using them.
   """
-  @spec plural_creds(StackRun.t, User.t | Cluster.t) :: {:ok, %{token: binary, url: binary}}
-  def plural_creds(%StackRun{} = run, actor) do
-    with {:ok, run} <- allow(run, actor, :state),
+  @spec plural_creds(StackRun.t, User.t | Cluster.t | nil) :: {:ok, %{token: binary, url: binary} | nil} | error
+  def plural_creds(%StackRun{} = run, %Cluster{} = cluster) do
+    with {:ok, run} <- allow(run, cluster, :state),
       do: plural_creds(run)
   end
+  def plural_creds(%StackRun{}, _), do: {:ok, nil}
 
   # The run's tools are handed this token once, the plural terraform provider for one, so it has to last as long as the run
   # can: the deployment operator ends a stack run job after 12 hours.  It stops verifying as soon as the run is over

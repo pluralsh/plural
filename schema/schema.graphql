@@ -1084,11 +1084,11 @@ type RootMutationType {
 
   deleteGroupMember(groupId: ID!, userId: ID!): GroupMember
 
-  createRole(attributes: RoleAttributes!): Role
+  createRole(attributes: RoleAttributes!): Role @deprecated(reason: "roles are no longer supported, give users and groups access with policy bindings")
 
-  updateRole(id: ID!, attributes: RoleAttributes!): Role
+  updateRole(id: ID!, attributes: RoleAttributes!): Role @deprecated(reason: "roles are no longer supported, give users and groups access with policy bindings")
 
-  deleteRole(id: ID!): Role
+  deleteRole(id: ID!): Role @deprecated(reason: "roles are no longer supported, give users and groups access with policy bindings")
 
   createAccessToken(
     scopes: [ScopeAttributes]

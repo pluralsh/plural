@@ -35,6 +35,22 @@ defmodule ConsoleWeb.AccessTokenSudoTest do
     end
   end
 
+  test "federated credentials need it too, but not from an access token", %{user: user, jwt: jwt, sudo: sudo} do
+    create = "mutation Create($attrs: FederatedCredentialAttributes!) { createFederatedCredential(attributes: $attrs) { id } }"
+    update = "mutation Update($id: ID!, $attrs: FederatedCredentialAttributes!) { updateFederatedCredential(id: $id, attributes: $attrs) { id } }"
+    attrs = %{issuer: "https://token.actions.githubusercontent.com", userId: user.id, scopes: ["service.read"], claimsLike: Jason.encode!(%{sub: "repo:org/repo:.*"})}
+
+    assert %{"errors" => [%{"message" => @sudo_error}]} = gql(create, %{attrs: attrs}, "Bearer #{jwt}")
+    refute Console.Repo.exists?(Console.Schema.FederatedCredential)
+
+    assert %{"data" => %{"createFederatedCredential" => %{"id" => id}}} = gql(create, %{attrs: attrs}, "Bearer #{jwt}", sudo)
+    assert %{"errors" => [%{"message" => @sudo_error}]} = gql(update, %{id: id, attrs: attrs}, "Bearer #{jwt}")
+
+    token = insert(:access_token, user: user)
+    for {query, vars} <- [{create, %{attrs: attrs}}, {update, %{id: id, attrs: attrs}}],
+      do: refute gql(query, vars, "Token #{token.token}")["errors"]
+  end
+
   test "someone else's sudo mode doesn't count", %{jwt: jwt} do
     {:ok, other, _} = Guardian.encode_and_sign(insert(:user), %{}, token_type: Guardian.sudo_typ())
     assert %{"errors" => [%{"message" => @sudo_error}]} = gql(@create, %{}, "Bearer #{jwt}", other)

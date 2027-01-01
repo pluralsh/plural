@@ -1,8 +1,11 @@
 defmodule Console.GraphQl.Users do
   use Console.GraphQl.Schema.Base
   alias Console.GraphQl.Resolvers.{User, Deployments}
-  alias Console.Middleware.{AllowJwt, RateLimit, RefreshCookie, Sandboxed}
+  alias Console.Middleware.{AllowJwt, Deprecated, RateLimit, RefreshCookie, Sandboxed}
   alias Console.Schema.Notification.{Severity, Status}
+
+  # existing ones still apply and can be deleted
+  @roles_deprecated "roles are no longer supported, give users and groups access with policy bindings"
 
   enum_from_list :permission, Console.Schema.Role, :permissions, []
   ecto_enum :severity, Severity
@@ -827,7 +830,8 @@ defmodule Console.GraphQl.Users do
       safe_resolve &User.delete_group_member/2
     end
 
-    field :create_role, :role do
+    field :create_role, :role, deprecate: "roles are no longer supported, give users and groups access with policy bindings" do
+      middleware Deprecated, @roles_deprecated
       middleware Authenticated
       middleware Scope,
         resource: :user,
@@ -839,7 +843,8 @@ defmodule Console.GraphQl.Users do
       safe_resolve &User.create_role/2
     end
 
-    field :update_role, :role do
+    field :update_role, :role, deprecate: "roles are no longer supported, give users and groups access with policy bindings" do
+      middleware Deprecated, @roles_deprecated
       middleware Authenticated
       middleware Scope,
         resource: :user,
@@ -852,7 +857,7 @@ defmodule Console.GraphQl.Users do
       safe_resolve &User.update_role/2
     end
 
-    field :delete_role, :role do
+    field :delete_role, :role, deprecate: "roles are no longer supported, give users and groups access with policy bindings" do
       middleware Authenticated
       middleware Scope,
         resource: :user,

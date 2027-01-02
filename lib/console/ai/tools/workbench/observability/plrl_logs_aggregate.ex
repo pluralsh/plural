@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Observability.Plrl.LogsAggregate do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   import Piazza.Ecto.Schema
   alias Console.AI.Tools.Workbench.Observability.TimeRange
   alias Console.AI.Tools.Workbench.Observability.Plrl.Logs
@@ -31,6 +32,8 @@ defmodule Console.AI.Tools.Workbench.Observability.Plrl.LogsAggregate do
       |> Jason.decode!()
   def name(_), do: "plrl_logs_aggregate"
   def description(_), do: "Gather log count metrics from Plural's built-in log aggregation integration, especially useful for detecting spikes in logs during certain time periods.  This requires either a Plural service_id or Plural cluster_id to be provided to authorize log extraction"
+
+  def output_schema(_), do: OutputSchema.list(timestamp: :string, count: :integer, level: :string)
 
   def changeset(model, attrs) do
     model

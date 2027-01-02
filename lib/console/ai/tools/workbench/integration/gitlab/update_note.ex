@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Gitlab.UpdateNote do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   import EctoEnum
 
@@ -31,6 +32,16 @@ defmodule Console.AI.Tools.Workbench.Integration.Gitlab.UpdateNote do
     do: "Edit a GitLab merge request or issue note, including a discussion note (#{n}) via REST."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "The updated GitLab note",
+      id: :integer,
+      body: :string,
+      created_at: :string,
+      author: OutputSchema.open("GitLab user", username: :string)
+    )
+  end
 
   def changeset(m, attrs) do
     m

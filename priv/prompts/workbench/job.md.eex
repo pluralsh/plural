@@ -55,6 +55,8 @@ a gitops change is unlikely to be the fix or the fix needs to be applied immedia
 
 **You will also be given a list of skills to guide your investigation. You should search them at least once to potentially gather useful context on how this should be done.  Skills do not change between investigations though, so don't requery them if you already know them**
 
+<%= Console.AI.Tools.Workbench.Codemode.guidance() %>
+
 <%= if @filesystem do %>
 <%= Console.AI.Workbench.Filesystem.knowledge_prompt() %>
 ### Recording findings

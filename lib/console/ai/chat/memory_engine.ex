@@ -2,12 +2,16 @@ defmodule Console.AI.Chat.MemoryEngine do
   @moduledoc """
   Performs an agent chat loop entirely in memory.  This allows for reusable agentic behavior w/o being tied to the chat data model
   or any other costly persistence, but with a callback to hook in if desired
+
+  Tool outputs go to the model as is unless `large_output` is set, a function of a tool's name and output that returns what
+  the model should see instead.  Tools then don't truncate output themselves, as the function gets all of it.
   """
   import Console.GraphQl.Helpers, only: [resolve_changeset: 1]
   alias Console.AI.Provider.Base
   alias Console.AI.{Provider, Tool}
   alias Console.AI.Chat.{EnabledTools, Thread}
   alias Console.AI.Tools.{EnableTools, ToolSearch}
+  alias Console.AI.Tools.Workbench.Output
   alias ReqLLM.{Context, Response}
   require Logger
 
@@ -35,6 +39,7 @@ defmodule Console.AI.Chat.MemoryEngine do
     policies: [],
     acc: [],
     tool_fmt: &Console.identity/1,
+    large_output: nil,
     tool_search: false,
     native_search: false,
     native_used: false,
@@ -318,7 +323,7 @@ defmodule Console.AI.Chat.MemoryEngine do
         with {:ok, impl} <- Map.fetch(by_name, name),
              {:ok, impl} <- Tool.policy(impl, args, pols),
              {:ok, parsed} <- Tool.validate(impl, args) do
-          case Tool.implement(impl, Map.put(parsed, :id, tool)) do
+          case implement(engine, impl, Map.put(parsed, :id, tool)) do
             %EnabledTools{} = enabled ->
               {result, context_msg} =
                 tool_result(
@@ -393,7 +398,22 @@ defmodule Console.AI.Chat.MemoryEngine do
     end)
   end
 
+  # tools cut their own output at a limit, which has to wait if there's somewhere to put the whole thing
+  defp implement(%__MODULE__{large_output: fun}, impl, parsed) when is_function(fun, 2),
+    do: Output.untruncated(fn -> Tool.implement(impl, parsed) end)
+  defp implement(_, impl, parsed), do: Tool.implement(impl, parsed)
+
+  defp offload(%__MODULE__{large_output: fun}, name, result) when is_function(fun, 2) do
+    case result do
+      content when is_binary(content) -> fun.(name, content)
+      %{content: content} when is_binary(content) and not is_struct(result) -> %{result | content: fun.(name, content)}
+      _ -> result
+    end
+  end
+  defp offload(_, _, result), do: result
+
   defp tool_result(engine, result, id, name, args) do
+    result = offload(engine, name, result)
     result = callback(engine, tool_msg(result, id, name, args, engine.tool_fmt))
 
     case msg(result, :tool) do

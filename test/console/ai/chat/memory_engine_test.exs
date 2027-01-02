@@ -4,6 +4,8 @@ defmodule Console.AI.Chat.MemoryEngineTest do
 
   alias Console.AI.Chat.MemoryEngine
   alias Console.AI.Provider
+  alias Console.AI.Tools.Workbench.{Codemode, Output}
+  alias Console.AI.Workbench.Scratch
   alias ReqLLM.{Context, Message, Response, ToolCall}
 
   defmodule Echo do
@@ -19,6 +21,25 @@ defmodule Console.AI.Chat.MemoryEngineTest do
     def json_schema(), do: %{type: "object", properties: %{value: %{type: "string"}}}
     def changeset(model, attrs), do: cast(model, attrs, [:value])
     def implement(%{value: value}), do: {:ok, "echo: #{value}"}
+  end
+
+  defmodule Large do
+    use Ecto.Schema
+    import Ecto.Changeset
+
+    embedded_schema do
+      field :value, :string
+    end
+
+    def name(), do: "large"
+    def description(), do: "returns more than fits"
+    def json_schema(), do: %{type: "object", properties: %{value: %{type: "string"}}}
+    def changeset(model, attrs), do: cast(model, attrs, [:value])
+    def implement(%{value: value}) do
+      hay = List.duplicate("hay", 10_000)
+      with {:ok, content} <- Output.json(%{values: hay ++ [value | hay]}),
+        do: {:ok, %{content: content, logs: [%{message: "log"}]}}
+    end
   end
 
   defmodule DeferredResult do
@@ -104,6 +125,54 @@ defmodule Console.AI.Chat.MemoryEngineTest do
     assert {:ok, :done} =
              MemoryEngine.new([Echo], 2, system_prompt: "test", acc: [])
              |> MemoryEngine.reduce([{:user, "start"}], reducer)
+  end
+
+  test "large tool outputs are previewed to the model and readable from the sandbox" do
+    stub(Provider, :context_window, fn :tool -> 100_000 end)
+    parent = self()
+
+    expect(Provider, :reqllm_completion, fn context, _opts ->
+      call = ToolCall.new("call-1", "large", ~s({"value":"needle"}))
+      {:ok, response(context, Context.assistant("", tool_calls: [call]), :tool_calls)}
+    end)
+
+    expect(Provider, :reqllm_completion, fn context, _opts ->
+      preview = List.last(context.messages) |> text()
+      assert byte_size(preview) < 6_000
+      refute preview =~ "needle"
+      [_, path] = Regex.run(~r/saved at (\S+)\]/, preview)
+
+      python = """
+      import json
+      from pathlib import Path
+      [v for v in json.loads(Path("#{path}").read_text())["values"] if v != "hay"]
+      """
+      call = ToolCall.new("call-2", "python_sandbox", Jason.encode!(%{python: python}))
+      {:ok, response(context, Context.assistant("", tool_calls: [call]), :tool_calls)}
+    end)
+
+    expect(Provider, :reqllm_completion, fn context, _opts ->
+      assert %{"result" => ["needle"]} = List.last(context.messages) |> text() |> Jason.decode!()
+      {:ok, response(context, Context.assistant("done"), :stop)}
+    end)
+
+    reducer = fn
+      [{:assistant, "done"}], _ -> {:halt, :done}
+      _, acc -> {:cont, acc}
+    end
+
+    assert {:ok, :done} =
+             MemoryEngine.new([Large, %Codemode{tools: [], policies: []}], 3,
+               system_prompt: "test",
+               acc: [],
+               large_output: &Scratch.offload/2,
+               callback: &send(parent, &1)
+             )
+             |> MemoryEngine.reduce([{:user, "start"}], reducer)
+
+    # what's saved for the ui is what the model saw, with the tool's attributes intact
+    assert_receive {:tool, content, %{name: "large", attributes: %{logs: [_]}}}
+    assert content =~ "/scratch/outputs/large-"
   end
 
   test "waits to append unformatted tool results until the reducer returns them" do
@@ -255,4 +324,6 @@ defmodule Console.AI.Chat.MemoryEngineTest do
 
     Context.merge_response(context, response)
   end
+
+  defp text(%Message{content: content}), do: Enum.map_join(content, & &1.text)
 end

@@ -7,6 +7,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Slack.InviteToChannel do
   At most #{@max_users} user IDs are sent in a single call (Slack’s documented limit for `users`); larger sets are rejected.
   """
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Schema.{WorkbenchTool}
   alias Console.Schema.WorkbenchTool.{Configuration, Configuration.SlackConnection}
   alias Console.AI.Tools.Workbench.Integration.Slack.Client
@@ -28,6 +29,22 @@ defmodule Console.AI.Tools.Workbench.Integration.Slack.InviteToChannel do
       "Invite up to 100 Slack users to a channel for #{name} via conversations.invite. Use channel_id from slack_list_channels or slack_find_channel_by_name. Pass user_ids (U…) and/or usergroup_id (S… from slack_list_user_groups); groups are expanded via usergroups.users.list. More than 100 IDs after merge is an error (no batching)."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "Slack response",
+      ok: :boolean,
+      channel: OutputSchema.open(
+        "Slack channel",
+        id: :string,
+        name: :string,
+        is_private: :boolean,
+        is_archived: :boolean,
+        num_members: :integer,
+        topic: OutputSchema.open("Topic", value: :string)
+      )
+    )
+  end
 
   def changeset(%__MODULE__{} = model, attrs) do
     model

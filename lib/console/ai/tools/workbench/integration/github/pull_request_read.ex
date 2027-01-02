@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.PullRequestRead do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   import EctoEnum
 
@@ -40,6 +41,55 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.PullRequestRead do
     do: "Read pull request details, diff, checks, files, or comments (#{n}) via GitHub REST."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.any_of(
+      [
+        OutputSchema.open(
+          "method get: the pull request",
+          number: :integer,
+          title: :string,
+          state: :string,
+          draft: :boolean,
+          html_url: :string,
+          body: :string,
+          user: OutputSchema.open("GitHub user", login: :string),
+          head: OutputSchema.open("Branch", ref: :string, sha: :string),
+          base: OutputSchema.open("Branch", ref: :string, sha: :string),
+          created_at: :string,
+          updated_at: :string,
+          merged_at: :string
+        ),
+        OutputSchema.object([diff: :string], "method get_diff"),
+        OutputSchema.open(
+          "method get_status: the combined commit status",
+          state: :string,
+          statuses: OutputSchema.list(
+            OutputSchema.open("Status", context: :string, state: :string, description: :string)
+          )
+        ),
+        OutputSchema.open(
+          "methods get_files, get_review_comments, get_reviews and get_comments",
+          items: OutputSchema.list(OutputSchema.open("GitHub file, comment or review")),
+          pagination: OutputSchema.object(
+            has_next_page: :boolean,
+            next_page: :string,
+            per_page: :string,
+            next_url: :string,
+            link: :string
+          )
+        ),
+        OutputSchema.open(
+          "method get_check_runs",
+          total_count: :integer,
+          check_runs: OutputSchema.list(
+            OutputSchema.open("Check run", name: :string, status: :string, conclusion: :string, html_url: :string)
+          )
+        )
+      ],
+      "Depends on the method"
+    )
+  end
 
   def changeset(m, attrs) do
     m

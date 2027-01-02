@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.IssueRead do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   import EctoEnum
   import Tentacat
@@ -37,6 +38,43 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.IssueRead do
     do: "Read issue details, comments, labels, or sub-issues (#{n}) via GitHub REST."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.any_of(
+      [
+        OutputSchema.open(
+          "The issue",
+          number: :integer,
+          title: :string,
+          state: :string,
+          html_url: :string,
+          body: :string,
+          user: OutputSchema.open("GitHub user", login: :string),
+          labels: OutputSchema.list(OutputSchema.open("Label", name: :string)),
+          comments: :integer,
+          created_at: :string,
+          updated_at: :string,
+          closed_at: :string
+        ),
+        OutputSchema.open(
+          "Anything listed for the issue",
+          items: OutputSchema.list(OutputSchema.open("GitHub comment or issue")),
+          pagination: OutputSchema.object(
+            has_next_page: :boolean,
+            next_page: :string,
+            per_page: :string,
+            next_url: :string,
+            link: :string
+          )
+        ),
+        OutputSchema.open(
+          "The labels of the issue",
+          labels: OutputSchema.list(OutputSchema.open("Label", name: :string))
+        )
+      ],
+      "Depends on the method"
+    )
+  end
 
   def changeset(m, attrs) do
     m

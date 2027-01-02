@@ -109,6 +109,12 @@ defmodule Console.AI.Workbench.EnvironmentTest do
   end
 
   describe "engine_opts/1" do
+    test "agents save large tool outputs to scratch" do
+      env = Environment.new(insert(:workbench_job), [], [])
+      offload = Environment.engine_opts(env)[:large_output]
+      assert offload.("pod_logs", String.duplicate("a", 100_000)) =~ "/scratch/outputs/pod_logs-"
+    end
+
     test "includes the workbench's cached compiled policies" do
       workbench = insert(:workbench)
       policy = insert(:policy)

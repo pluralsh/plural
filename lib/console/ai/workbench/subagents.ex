@@ -1,5 +1,5 @@
 defmodule Console.AI.Workbench.Subagents do
-  alias Console.AI.Tool
+  alias Console.AI.Tools.Workbench.Codemode
   alias Console.AI.Workbench.Environment
   alias Console.AI.Workbench.Subagents.{
     History,
@@ -34,7 +34,7 @@ defmodule Console.AI.Workbench.Subagents do
   defp resolve_tool_names(subagent, environment) do
     subagent
     |> tools(environment)
-    |> Enum.map(&Tool.name/1)
+    |> Enum.flat_map(&Codemode.tool_names/1)
     |> Enum.uniq()
     |> Enum.sort()
   end

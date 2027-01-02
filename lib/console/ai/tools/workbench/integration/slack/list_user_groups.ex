@@ -4,6 +4,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Slack.ListUserGroups do
   Pagination uses `cursor` / `response_metadata.next_cursor` like other Slack list methods.
   """
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Schema.{WorkbenchTool}
   alias Console.Schema.WorkbenchTool.{Configuration, Configuration.SlackConnection}
   alias Console.AI.Tools.Workbench.Integration.Slack.Client
@@ -24,6 +25,16 @@ defmodule Console.AI.Tools.Workbench.Integration.Slack.ListUserGroups do
       "List Slack user groups (subteams) for #{name} via usergroups.list. Each entry includes id and handle for <!subteam^ID|handle> mentions. Next page: response_metadata.next_cursor."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "Slack response",
+      ok: :boolean,
+      usergroups: OutputSchema.list(
+        OutputSchema.open("Slack user group", id: :string, name: :string, handle: :string, description: :string)
+      )
+    )
+  end
 
   def changeset(%__MODULE__{} = model, attrs) do
     model

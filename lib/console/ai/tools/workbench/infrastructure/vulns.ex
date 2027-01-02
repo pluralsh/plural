@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Infrastructure.Vulns do
   use Console.AI.Tools.Agent.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Repo
   alias Console.Schema.{VulnerabilityReport, Vulnerability}
 
@@ -9,6 +10,26 @@ defmodule Console.AI.Tools.Workbench.Infrastructure.Vulns do
   end
 
   @valid ~w(report_id)a
+
+  def output_schema(_) do
+    OutputSchema.list(
+      resource: :string,
+      fixed_version: :string,
+      installed_version: :string,
+      severity: :string,
+      score: :number,
+      title: :string,
+      description: :string,
+      primary_link: :string,
+      links: OutputSchema.list(:string),
+      target: :string,
+      package_type: :string,
+      pkg_path: :string,
+      published_date: :string,
+      last_modified_date: :string,
+      repository_url: :string
+    )
+  end
 
   def changeset(model, attrs) do
     model

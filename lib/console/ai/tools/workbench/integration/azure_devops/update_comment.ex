@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.AzureDevops.UpdateComment do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   import EctoEnum
 
@@ -34,6 +35,8 @@ defmodule Console.AI.Tools.Workbench.Integration.AzureDevops.UpdateComment do
     do: "Edit an Azure DevOps pull request thread or work item comment (#{n}) via REST."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_), do: OutputSchema.open("The updated Azure DevOps comment", id: :integer)
 
   def changeset(m, attrs) do
     m

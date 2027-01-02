@@ -53,5 +53,37 @@ defmodule Console.AI.Workbench.MCPTest do
     assert {:error, message} = MCP.invoke(exa, "web_search_exa", %{"query" => "elixir"})
     assert message =~ "authorization_required"
     refute message =~ "exa-secret"
+    assert {:error, message} = MCP.invoke_structured(exa, "web_search_exa", %{"query" => "elixir"})
+    refute message =~ "exa-secret"
+  end
+
+  describe "tools with an output schema" do
+    setup do
+      stub(MCP.Clients, :ensure_started, fn _ -> {:ok, self()} end)
+      stub(Anubis.Client, :await_ready, fn _, _ -> :ok end)
+      schema = %{"type" => "object", "properties" => %{"temp" => %{"type" => "number"}}}
+      mcp_tool = Console.AI.MCP.Tool.new(%{"name" => "weather", "inputSchema" => %{}, "outputSchema" => schema})
+      {:ok, schema: schema, tool: %Console.AI.Tools.Workbench.MCP{tool: %WorkbenchTool{id: "id", tool: :mcp, name: "wx"}, mcp_tool: mcp_tool, input: %{}}}
+    end
+
+    test "are structured, unlike those without one", %{schema: schema, tool: tool} do
+      assert Console.AI.Tool.output_schema(tool) == schema
+      refute Console.AI.Tool.structured?(put_in(tool.mcp_tool.output_schema, nil))
+    end
+
+    test "return their structured content", %{tool: tool} do
+      expect(Anubis.Client, :call_tool, fn _, "weather", _ ->
+        {:ok, %Anubis.MCP.Response{result: %{"content" => [%{"type" => "text", "text" => "warm"}], "structuredContent" => %{"temp" => 21}}}}
+      end)
+      assert Console.AI.Tool.implement(tool, tool) == {:ok, ~s({"temp":21})}
+    end
+
+    test "return errors as errors", %{tool: tool} do
+      expect(Anubis.Client, :call_tool, fn _, _, _ ->
+        {:ok, %Anubis.MCP.Response{result: %{"isError" => true, "content" => [%{"type" => "text", "text" => "no such city"}]}, is_error: true}}
+      end)
+      assert {:error, message} = Console.AI.Tool.implement(tool, tool)
+      assert message =~ "no such city"
+    end
   end
 end

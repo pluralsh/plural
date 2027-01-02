@@ -18,12 +18,18 @@ defmodule Console.AI.Tools.Workbench.MCP do
 
   def json_schema(%__MODULE__{mcp_tool: %Tool{input_schema: input_schema}}), do: input_schema
 
+  # servers only declare an output schema for tools that return structured content
+  def output_schema(%__MODULE__{mcp_tool: %Tool{output_schema: %{} = schema}}), do: schema
+  def output_schema(_), do: nil
+
   def changeset(%__MODULE__{} = model, input) do
     model
     |> cast(%{input: input}, [:input])
     |> validate_required([:input])
   end
 
+  def implement(%__MODULE__{tool: t, mcp_tool: %Tool{name: name, output_schema: %{}}, input: input}),
+    do: MCP.invoke_structured(t, name, input)
   def implement(%__MODULE__{tool: t, mcp_tool: %Tool{name: name}, input: input}),
     do: MCP.invoke(t, name, input)
 end

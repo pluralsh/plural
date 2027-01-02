@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.BitbucketDatacenter.IssueRead d
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.Schema.WorkbenchTool
   alias Console.Schema.WorkbenchTool.{Configuration, Configuration.BitbucketDatacenterConnection}
@@ -25,6 +26,33 @@ defmodule Console.AI.Tools.Workbench.Integration.BitbucketDatacenter.IssueRead d
       "Fetch a Bitbucket Data Center repository issue by numeric id (#{n}); optionally include paged comments. Requires the repository issue tracker to be enabled."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.any_of(
+      [
+        OutputSchema.open("Bitbucket issue", id: :integer, title: :string, state: :string),
+        OutputSchema.object(
+          [
+            issue: OutputSchema.open("Bitbucket issue, as above"),
+            comments: OutputSchema.open(
+              "A page of comments",
+              values: OutputSchema.list(
+                OutputSchema.open(
+                  "Comment",
+                  id: :integer,
+                  version: :integer,
+                  text: :string,
+                  author: OutputSchema.open("User", name: :string, displayName: :string),
+                  createdDate: {:integer, "Unix milliseconds"}
+                )
+              )
+            )
+          ],
+          "With comments included"
+        )
+      ]
+    )
+  end
 
   def changeset(m, attrs) do
     m

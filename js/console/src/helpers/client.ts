@@ -21,7 +21,11 @@ import {
   mergeInstanceInteractions,
   mergeInteractionState,
 } from 'components/workbenches/workbench/devboxes/devboxInteractions'
-import { isDocumentHidden, onReturnToTab } from 'utils/visibility'
+import {
+  isDocumentHidden,
+  onReturnToTab,
+  RETURN_TO_TAB_MIN_HIDDEN_MS,
+} from 'utils/visibility'
 
 import fragments from '../generated/fragments.json'
 import { fetchToken, REFRESH_COOKIE_HEADERS } from './auth'
@@ -40,7 +44,6 @@ import customFetch from './uploadLink'
 const GQL_URL = '/gql'
 const WS_URI = '/socket'
 const GQL_WS_URI = '/socket/gql-ws'
-const RETURN_TO_TAB_MIN_HIDDEN_MS = 5_000
 
 export const authlessCacheConfig: InMemoryCacheConfig = {
   typePolicies: {

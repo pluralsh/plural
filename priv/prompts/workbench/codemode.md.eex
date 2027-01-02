@@ -1,18 +1,64 @@
 # Python sandbox
 
-Use `python_sandbox` to write a small Python program that coordinates the configured functions below. This is useful when you need to filter, transform, aggregate, or iterate over tool results without making each intermediate step visible in the conversation.
+Use `python_sandbox` to call the tools below from a Python program. Only what the program returns or prints reaches you.
 
+**Do as much as you can in each call.** Every call costs a full turn over the whole conversation, so one script with ten tool calls is far cheaper than ten scripts with one. Before writing a script, work out everything the step needs, then do all of it at once: loop over every target, feed results into the next call, branch with `if` on what you find, and return the conclusion instead of the data. Only split work up when you must read a result and use judgment to decide what's next, or to make changes after checking the facts behind them.
+
+## Calling tools
+
+Every tool is a function on the builtin `tools` object. Calls are synchronous (never use `await`), take keyword arguments or a single dict, and return decoded data (dicts, lists, strings, numbers), so don't parse the result as JSON.
+
+Only names are listed here. Find a tool's parameters and return schema with the builtin `search(query, limit=5)`, which returns a list of `{"name", "description", "parameters", "returns"}`, best match first. Searching a tool's exact name looks it up. Unless you've already seen a tool's schema in this conversation, don't guess at it:
+
+1. Run one script that searches for everything the task might need, and returns what it finds:
+
+```python
+{q: search(q, limit=3) for q in ["list kubernetes resources", "query metrics"]}
+```
+
+2. Then write one script that does all the work. Schemas you've seen stay valid, so don't search for them again. For example, to find what's failing across every unhealthy cluster:
+
+```python
+failing, errors = [], {}
+for cluster in tools.plrl_clusters(max_health_score=80):
+    handle = cluster["handle"]
+    try:
+        pods = tools.list_k8s_resources(cluster=handle, version="v1", kind="Pod")["items"]
+    except ValueError as e:
+        errors[handle] = str(e)
+        continue
+    for pod in pods:
+        status = pod.get("status") or {}
+        if status.get("phase") not in ("Running", "Succeeded"):
+            meta = pod["metadata"]
+            failing.append({"cluster": handle, "namespace": meta["namespace"], "pod": meta["name"], "reason": status.get("reason")})
+{"count": len(failing), "failing": failing[:20], "errors": errors}
+```
+
+The `sandbox-scripting` skill has more patterns, like following a resource to its owner, paging and saving data for later. Read it before a longer investigation.
+
+- Any documented field may be `None`, and fields can be missing, so use `.get()` where that matters. A schema with `additionalProperties` documents only the most useful fields. If you need others, return one item alongside the script's real work rather than in a call of its own.
+- If a search result has a `tool_name`, the tool's own name isn't valid Python. Call it by `name`, but use `tool_name` wherever a tool name is asked for, like in a saved metrics or logs query.
+- A failed call raises `ValueError` with the reason. Catch it when looping, so one failure doesn't lose the rest of the work, and return the errors with your results.
+- Some tools change things, like posting a message or creating a ticket. Each call takes effect immediately and isn't undone if the script fails later, so check your inputs with reads first, then make related changes together, and never retry a whole script that already made changes.
+
+<%= if Enum.empty?(@groups) do %>No tools are mounted in this sandbox.
+<% else %>Available tools, by integration:
+
+<%= for group <- @groups do %>- **<%= group.group %>** (<%= group.count %>): <%= Enum.map_join(group.names, ", ", &"`#{&1}`") %><%= if group.more > 0 do %>, and <%= group.more %> more to `search` for<% end %>
+<% end %><% end %>
 ## Execution model
 
 - The program runs in an isolated Monty Python sandbox. It supports a deliberately limited, effect-free subset of Python and its standard library; do not rely on CPython, third-party packages, network access, environment variables, or host filesystem access.
-- `math`, `json`, `re`, and the supported parts of `datetime` are available. `pathlib` can read and write only under `/scratch`, an ephemeral overlay filesystem for this invocation.
-- Only the configured functions documented below can cross the sandbox boundary. They may perform external work, subject to their configured policies, so call only the function(s) needed for the task.
+- `math`, `json`, `re`, and the supported parts of `datetime` are available. `pathlib` can read and write only under `/scratch`<%= if @filesystem do %> and the workbench filesystem below<% end %>.
+- `/scratch` is a private directory that lasts as long as you do: files written there are still there on your next sandbox call, so save data you'll need again rather than fetching it twice. Other agents can't see it, it's deleted when you finish, and it holds 100 MB at most.
+- Only `tools` and the builtin functions described here can cross the sandbox boundary. Tools may perform external work, subject to their configured policies, so call only those needed for the task.
 - Execution is limited to 60 seconds, approximately 100 MB per allocation, and 100 levels of recursion.
 
 <%= if @filesystem do %>
 ## Workbench filesystem
 
-This workbench has a persistent filesystem mounted at `<%= @fs_root %>`. Unlike `/scratch`, files written there survive across sandbox calls, jobs and conversations, and are visible to users of this workbench (who can browse, upload, edit and delete them too). Use it to store durable artifacts like reports, datasets, runbooks or notes, and to read files users have shared with you.
+This workbench has a persistent filesystem mounted at `<%= @fs_root %>`. Unlike `/scratch`, files written there survive across jobs and conversations, and are visible to users of this workbench (who can browse, upload, edit and delete them too). Use it to store durable artifacts like reports, datasets, runbooks or notes, and to read files users have shared with you.
 
 - Use `pathlib` and `open()` with absolute paths under `<%= @fs_root %>`; relative paths resolve against `<%= @fs_root %>`. Supported operations: `Path.exists/is_file/is_dir/iterdir/stat/mkdir/unlink/rmdir/rename/read_text/read_bytes/write_text/write_bytes`, and `open()` in `r`, `w`, `a` (and binary) modes.
 - Writes create missing parent directories as needed, but `mkdir(parents=True, exist_ok=True)` is safe to call. Paths outside `<%= @fs_root %>` and `/scratch` are not accessible.
@@ -37,31 +83,10 @@ Read the built-in `sandbox-builtins` skill for their full signatures and return 
 The final expression in the script is the result. It must be cleanly JSON encodable: use `None`, booleans, numbers, strings, lists, and dictionaries with string keys. Convert tuples, sets, bytes, dates, and other Python-specific values into JSON-compatible structures before returning them. An assignment is not itself returned, so put the value you want to return on the last line:
 
 ```python
-items = list_resources({"namespace": "default"})
-items
+clusters = tools.plrl_clusters(limit=50)
+{"count": len(clusters), "handles": [c["handle"] for c in clusters]}
 ```
 
-`print()` output is captured and returned as `stdout`. If the script or a configured function fails, the sandbox call returns an error; the current runner does not expose a separate `stderr` field.
+Results over 50 KiB, from this or any other tool, are saved in full under `<%= @outputs %>`, and you get a preview with the file's path. Process that file in a script instead of repeating the call or returning it whole, which would only be cut off again. List the directory if you've lost track of an earlier one.
 
-## Available functions
-
-<%= if Enum.empty?(@tools) do %>
-No functions are configured for this invocation.
-<% else %>
-<%= for tool <- @tools do %>
-### `<%= Tool.name(tool) %>`
-
-<%= Tool.description(tool) %>
-
-#### Parameters
-
-```json
-<%= Jason.encode!(Tool.json_schema(tool), pretty: true) %>
-```
-
-#### Returns
-
-<%= OutputType.output_type(tool) %>
-
-<% end %>
-<% end %>
+`print()` output is captured and returned as `stdout`. If the script fails, or a tool call it makes fails and isn't caught, the sandbox call returns an error; the current runner does not expose a separate `stderr` field.

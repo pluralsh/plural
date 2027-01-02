@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Infrastructure.RawCloudQuery do
   use Console.AI.Tools.Agent.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Schema.{CloudConnection, WorkbenchTool}
   alias Cloudquery.{QueryInput, QueryResult}
 
@@ -10,6 +11,13 @@ defmodule Console.AI.Tools.Workbench.Infrastructure.RawCloudQuery do
 
   @valid ~w(query)a
   @json_schema Console.priv_file!("tools/workbench/infrastructure/cloud_query.json") |> Jason.decode!()
+
+  def output_schema(_) do
+    OutputSchema.list(
+      OutputSchema.map(:any),
+      "Rows keyed by selected column.  Value types follow the table's sql schema, run the query with LIMIT 1 to check"
+    )
+  end
 
   def changeset(model, attrs) do
     model

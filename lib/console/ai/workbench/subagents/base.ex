@@ -1,10 +1,10 @@
 defmodule Console.AI.Workbench.Subagents.Base do
   alias Console.Repo
   alias Console.AI.VectorStore
-  alias Console.AI.Workbench.{Activity, Environment, MCP, Tools}
+  alias Console.AI.Workbench.{Activity, Environment, MCP, Skills.Builtins, Tools}
   alias Console.Deployments.Workbenches
   alias Console.Schema.{AgentRun, WorkbenchJobThought, WorkbenchJob, WorkbenchJobActivity, WorkbenchTool}
-  alias Console.AI.Tools.Workbench.{Context, Skills, Skill, ListKnowledge, Knowledge, KnowledgeUsed}
+  alias Console.AI.Tools.Workbench.{Codemode, Context, Skills, Skill, ListKnowledge, Knowledge, KnowledgeUsed}
   require Logger
 
   defmacro __using__(_) do
@@ -107,6 +107,9 @@ defmodule Console.AI.Workbench.Subagents.Base do
   knowledge usage.
   """
   def skill_knowledge_tools(%WorkbenchJob{} = job, skills) do
+    scripting = Builtins.sandbox_scripting()
+    skills = Map.put_new(skills, scripting.name, scripting)
+
     [
       %Context{job: job},
       %Skills{skills: skills},
@@ -129,7 +132,7 @@ defmodule Console.AI.Workbench.Subagents.Base do
   def search_tools(_, _), do: []
 
   def skill_knowledge_pre_enable do
-    [%Context{}, %Skills{}, %Skill{} | knowledge_tools([%ListKnowledge{}, %Knowledge{}, %KnowledgeUsed{}])]
+    [%Codemode{}, %Context{}, %Skills{}, %Skill{} | knowledge_tools([%ListKnowledge{}, %Knowledge{}, %KnowledgeUsed{}])]
   end
 
   @doc """

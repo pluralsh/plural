@@ -40,8 +40,8 @@ defmodule Console.AI.Workbench.Subagents.ObservabilityTest do
       expect_reqllm_completion(fn _, _ ->
         {:ok, "enabling tools", [
           %Tool{
-            name: "enable_tools",
-            arguments: %{"tools" => [metrics_tool_name]},
+            name: "python_sandbox",
+            arguments: %{"python" => ~s|search("#{metrics_tool_name}", limit=1)|},
             id: "0"
           }
         ]}
@@ -49,13 +49,16 @@ defmodule Console.AI.Workbench.Subagents.ObservabilityTest do
       expect_reqllm_completion(fn _, _ ->
         {:ok, "querying metrics", [
           %Tool{
-            name: metrics_tool_name,
-            arguments: %{"query" => "up"},
+            name: "python_sandbox",
+            arguments: %{"python" => ~s|len(tools.#{metrics_tool_name}(query="up")["series"])|},
             id: "1"
           }
         ]}
       end)
-      expect(Metrics, :implement, fn _input -> {:ok, "{\"metrics\":[]}"} end)
+      expect(Metrics, :implement, fn %Metrics{query: "up"} ->
+        samples = [%{timestamp: DateTime.utc_now(), value: 1.0}]
+        {:ok, %{content: ~s({"series":[{"samples":[[1, 1.0]]}]}), series: [%{name: "up", labels: %{}, samples: samples}]}}
+      end)
       expect_reqllm_completion(fn _, _ ->
         {:ok, "summarizing", [
           %Tool{
@@ -115,17 +118,17 @@ defmodule Console.AI.Workbench.Subagents.ObservabilityTest do
         |> WorkbenchJobThought.ordered()
         |> Repo.all()
 
-      metrics_thought = Enum.find(thoughts, & &1.tool_name == metrics_tool_name)
-      assert metrics_thought
-      assert metrics_thought.tool_id == tool.id
-      assert metrics_thought.tool_args == %{"query" => "up"}
+      assert [_search, metrics_thought] = Enum.filter(thoughts, & &1.tool_name == "python_sandbox")
+      assert Jason.decode!(metrics_thought.content)["result"] == 1
+      assert [%{name: "up", samples: [%{value: 1.0}]}] = metrics_thought.attributes.series
+      assert %{"python" => python} = metrics_thought.tool_args
+      assert python =~ metrics_tool_name
       assert metrics_thought.tool_call.call_id == "1"
-      assert metrics_thought.tool_call.name == metrics_tool_name
-      assert metrics_thought.tool_call.arguments == %{"query" => "up"}
+      assert metrics_thought.tool_call.name == "python_sandbox"
+      assert metrics_thought.tool_call.arguments == metrics_thought.tool_args
 
-      enable_thought = Enum.find(thoughts, & &1.tool_name == "enable_tools")
-      assert enable_thought
-      refute enable_thought.tool_id
+      # a script can call tools of several integrations, so its thought isn't tied to one
+      refute metrics_thought.tool_id
 
       expect_reqllm_completion(fn _, _ ->
         {:ok, "summarizing", [

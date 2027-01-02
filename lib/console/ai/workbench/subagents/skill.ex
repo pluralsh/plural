@@ -3,6 +3,7 @@ defmodule Console.AI.Workbench.Subagents.Skill do
   alias Console.Schema.{WorkbenchEval, WorkbenchEvalResult, WorkbenchJob, WorkbenchSkill, WorkbenchJobActivity, PullRequest}
   alias Console.AI.Workbench.Environment
   alias Console.AI.Tools.Workbench.{
+    Codemode,
     SkillUpdate,
     SkillCreate,
     SkillIgnore,
@@ -86,6 +87,7 @@ defmodule Console.AI.Workbench.Subagents.Skill do
       %PullRequests{job: target_job},
       SkillIgnore
     ]
+    |> Codemode.mount(target_job, environment.policies)
   end
 
   defp max_skills(%WorkbenchJob{

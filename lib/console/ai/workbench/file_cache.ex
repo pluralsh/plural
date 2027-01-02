@@ -4,8 +4,9 @@ defmodule Console.AI.Workbench.FileCache do
 
   defstruct [:table]
 
+  # public as the python sandbox calls tools from processes of their own.  the table still goes away with the agent
   def new() do
-    %__MODULE__{table: :ets.new(:file_cache, [:set, :private, read_concurrency: true])}
+    %__MODULE__{table: :ets.new(:file_cache, [:set, :public, read_concurrency: true])}
   end
 
   def fetch(%__MODULE__{table: table}, %Service{} = service, %User{} = user) do

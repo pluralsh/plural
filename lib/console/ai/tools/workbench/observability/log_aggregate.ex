@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Observability.LogAggregate do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.AI.Tools.Workbench.Observability.{TimeRange, Metrics}
   alias Console.AI.Tools.Workbench.Output
   alias Console.AI.Workbench.Conversion
@@ -44,6 +45,8 @@ defmodule Console.AI.Tools.Workbench.Observability.LogAggregate do
 
   def description(%__MODULE__{tool: %{name: name} = tool}),
     do: String.trim("Aggregate log counts from the #{name} observability connection. Leave the query empty to aggregate logs without a text filter. #{Metrics.provider_hint(tool)}#{query_hint(tool)}#{facet_hint(tool)}")
+
+  def output_schema(_), do: OutputSchema.list(timestamp: :string, count: :integer)
 
   def changeset(model, attrs) do
     model

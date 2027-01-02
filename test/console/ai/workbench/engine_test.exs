@@ -544,7 +544,9 @@ defmodule Console.AI.Workbench.EngineTest do
       expect_reqllm_completion(fn _, opts ->
         names = Enum.map(opts[:plural], &Tool.name/1)
         assert "workbench_coding_agent" in names
-        assert "pull_requests" in names
+        refute "pull_requests" in names
+        sandbox = Enum.find(opts[:plural], &(Tool.name(&1) == "python_sandbox"))
+        assert "pull_requests" in Console.AI.Tools.Workbench.Codemode.tool_names(sandbox)
 
         subagent_tool = Enum.find(opts[:plural], &(Tool.name(&1) == "workbench_subagent"))
         refute :coding in get_in(Tool.json_schema(subagent_tool), ["properties", "subagent", "enum"])

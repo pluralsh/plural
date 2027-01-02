@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.SearchRepositories do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.Schema.WorkbenchTool
   alias Console.Schema.WorkbenchTool.{Configuration, Configuration.GithubConnection}
@@ -26,6 +27,33 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.SearchRepositories do
     do: "Search repositories (#{n}) via GitHub REST."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "GitHub search results",
+      total_count: :integer,
+      incomplete_results: :boolean,
+      items: OutputSchema.list(
+        OutputSchema.open(
+          "GitHub repository",
+          full_name: :string,
+          description: :string,
+          html_url: :string,
+          default_branch: :string,
+          language: :string,
+          stargazers_count: :integer,
+          archived: :boolean
+        )
+      ),
+      pagination: OutputSchema.object(
+        has_next_page: :boolean,
+        next_page: :string,
+        per_page: :string,
+        next_url: :string,
+        link: :string
+      )
+    )
+  end
 
   def changeset(m, attrs) do
     m

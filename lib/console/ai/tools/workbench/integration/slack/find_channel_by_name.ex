@@ -5,6 +5,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Slack.FindChannelByName do
   API for ordinary bot installs—this scans list results until a match or pages are exhausted.
   """
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Schema.{WorkbenchTool}
   alias Console.Schema.WorkbenchTool.{Configuration, Configuration.SlackConnection}
   alias Console.AI.Tools.Workbench.Integration.Slack.Client
@@ -27,6 +28,21 @@ defmodule Console.AI.Tools.Workbench.Integration.Slack.FindChannelByName do
     do: "Resolve a Slack channel id for #{tool_name} by channel name (e.g. general). Matches the workspace channel `name` field (omit #), case-insensitive."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.object(
+      ok: :boolean,
+      channel: OutputSchema.open(
+        "Slack channel",
+        id: :string,
+        name: :string,
+        is_private: :boolean,
+        is_archived: :boolean,
+        num_members: :integer,
+        topic: OutputSchema.open("Topic", value: :string)
+      )
+    )
+  end
 
   def changeset(%__MODULE__{} = model, attrs) do
     model

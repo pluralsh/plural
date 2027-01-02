@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Jira.SaveIssue do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.AI.Tools.Workbench.Integration.Jira.Client
   alias Console.Schema.WorkbenchTool
@@ -25,6 +26,15 @@ defmodule Console.AI.Tools.Workbench.Integration.Jira.SaveIssue do
       "Create or update a Jira issue using the #{name} connection. Omit issue_id to create an issue."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.any_of(
+      [
+        OutputSchema.open("A created issue", id: :string, key: :string, self: :string),
+        OutputSchema.open("An updated issue", issueId: :string, updated: :boolean)
+      ]
+    )
+  end
 
   def changeset(model, attrs) do
     model

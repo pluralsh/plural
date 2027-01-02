@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Sentinel.ListSentinelRunJobs do
   use Console.AI.Tools.Agent.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   import Console.Deployments.Policies, only: [allow: 3]
   alias Console.Repo
   alias Console.Deployments.Sentinels
@@ -17,6 +18,20 @@ defmodule Console.AI.Tools.Workbench.Sentinel.ListSentinelRunJobs do
   end
 
   @valid ~w(sentinel_run_id status check cluster limit)a
+
+  def output_schema(_) do
+    OutputSchema.list(
+      id: :string,
+      check: :string,
+      status: :string,
+      format: :string,
+      completed_at: :string,
+      inserted_at: :string,
+      cluster: OutputSchema.object(id: :string, handle: :string, distro: :string),
+      error: {:string, "Shortened, fetch the job for all of it"},
+      k8s_job: OutputSchema.object(namespace: :string, name: :string)
+    )
+  end
 
   def changeset(model, attrs) do
     model

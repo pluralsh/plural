@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Infrastructure.Manifests do
   use Console.AI.Tools.Agent.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   import Console.AI.Tools.Workbench.Base
   import Piazza.Ecto.Schema, only: [validate_one_present: 2]
   alias Console.Deployments.{Services, Stacks}
@@ -27,6 +28,14 @@ defmodule Console.AI.Tools.Workbench.Infrastructure.Manifests do
   end
 
   @valid ~w(service_id stack_id glob grep read)a
+
+  def output_schema(_) do
+    OutputSchema.object(
+      glob: OutputSchema.list(:string, "Matching paths, if glob was given"),
+      grep: OutputSchema.list([file: :string, results: {:any, "The matches in the file"}], "If grep was given"),
+      read: OutputSchema.open("If read was given", path: :string, content: :string)
+    )
+  end
 
   def changeset(model, attrs) do
     model

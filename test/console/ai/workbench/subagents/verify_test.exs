@@ -3,6 +3,7 @@ defmodule Console.AI.Workbench.Subagents.VerifyTest do
   use Mimic
   alias Console.AI.Workbench.{Environment, Subagents}
   alias Console.AI.Tool
+  alias Console.AI.Tools.Workbench.Codemode
 
   setup :set_mimic_global
 
@@ -26,7 +27,7 @@ defmodule Console.AI.Workbench.Subagents.VerifyTest do
 
         tool_names =
           Keyword.fetch!(opts, :plural)
-          |> Enum.map(&Tool.name/1)
+          |> Enum.flat_map(&Codemode.tool_names/1)
 
         assert "subagent_result" in tool_names
         assert "plrl_cluster_services" in tool_names

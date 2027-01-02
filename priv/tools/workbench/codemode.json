@@ -3,7 +3,7 @@
   "properties": {
     "python": {
       "type": "string",
-      "description": "Python code to execute in the sandbox. The final expression is returned as the result; use print() for diagnostic stdout."
+      "description": "Python code to execute in the sandbox. Do the whole step in one script, with as many tool calls as it needs, rather than one call per script. The final expression is returned as the result; use print() for diagnostic stdout."
     }
   },
   "required": ["python"],

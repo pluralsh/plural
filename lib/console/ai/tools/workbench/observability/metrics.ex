@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Observability.Metrics do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.AI.Tools.Workbench.Observability.TimeRange
   alias CloudQuery.Client
   alias Toolquery.ToolQuery.{Stub}
@@ -47,6 +48,17 @@ defmodule Console.AI.Tools.Workbench.Observability.Metrics do
   def name(%__MODULE__{tool: %{name: n}}), do: "workbench_observability_metrics_#{n}"
 
   def description(%__MODULE__{tool: %{name: n} = t}), do: String.trim("Gather metrics from the #{n} observability connection. #{provider_hint(t)}")
+
+  def output_schema(_) do
+    OutputSchema.object(
+      sample_format: :string,
+      series: OutputSchema.list(
+        name: {:string, "Omitted if blank"},
+        labels: OutputSchema.map(:string, "Omitted if empty"),
+        samples: OutputSchema.list(OutputSchema.list(:number), "[unix_seconds, value] pairs")
+      )
+    )
+  end
 
   def changeset(model, attrs) do
     model

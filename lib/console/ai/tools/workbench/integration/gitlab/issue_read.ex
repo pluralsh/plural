@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Gitlab.IssueRead do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.Schema.WorkbenchTool
   alias Console.Schema.WorkbenchTool.{Configuration, Configuration.GitlabConnection}
@@ -25,6 +26,39 @@ defmodule Console.AI.Tools.Workbench.Integration.Gitlab.IssueRead do
       "Fetch a GitLab issue by project and IID (#{n}); optionally include notes (comments) with pagination."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.any_of(
+      [
+        OutputSchema.open(
+          "The issue",
+          iid: :integer,
+          title: :string,
+          description: :string,
+          state: :string,
+          web_url: :string,
+          labels: OutputSchema.list(:string),
+          created_at: :string,
+          updated_at: :string
+        ),
+        OutputSchema.object(
+          [
+            issue: OutputSchema.open("The issue, as above"),
+            notes: OutputSchema.list(
+              OutputSchema.open(
+                "GitLab note",
+                id: :integer,
+                body: :string,
+                created_at: :string,
+                author: OutputSchema.open("GitLab user", username: :string)
+              )
+            )
+          ],
+          "With include_notes"
+        )
+      ]
+    )
+  end
 
   def changeset(m, attrs) do
     m

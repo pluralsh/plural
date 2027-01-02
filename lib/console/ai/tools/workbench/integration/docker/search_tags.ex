@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Docker.SearchTags do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.AI.Tools.Workbench.Integration.Docker.Client
   alias Console.OCI
@@ -23,6 +24,14 @@ defmodule Console.AI.Tools.Workbench.Integration.Docker.SearchTags do
     do: "Search tags in a Docker/OCI repository via #{name}, one page at a time (paginate with next_cursor)."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.object(
+      repository: :string,
+      tags: OutputSchema.list(:string),
+      next_cursor: {:string, "Pass as cursor for the next page, null on the last"}
+    )
+  end
 
   def changeset(model, attrs) do
     model

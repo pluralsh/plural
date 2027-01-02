@@ -1,10 +1,13 @@
 defmodule Console.AI.Tools.Agent.Catalogs do
   use Console.AI.Tools.Agent.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Repo
   alias Console.Schema.Catalog
 
   embedded_schema do
   end
+
+  def output_schema(), do: OutputSchema.list(id: :string, name: :string, description: :string, category: :string)
 
   def changeset(model, attrs) do
     model

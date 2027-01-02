@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Observability.TraceFacets do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.AI.Tools.Workbench.Observability.{TimeRange, TraceFilters}
   alias CloudQuery.Client
   alias Toolquery.ToolQuery.{Stub}
@@ -33,6 +34,10 @@ defmodule Console.AI.Tools.Workbench.Observability.TraceFacets do
   defp provider_hint(:jaeger), do: "Jaeger only lists `service.name`, and `name` once filters.service is set. "
   defp provider_hint(t) when t in [:datadog, :dynatrace], do: "Attribute names are sampled from recent spans and values carry span counts. "
   defp provider_hint(_), do: ""
+
+  def output_schema(_) do
+    OutputSchema.list(name: :string, count: {:integer, "Omitted if the provider doesn't count them"})
+  end
 
   def changeset(model, attrs) do
     model

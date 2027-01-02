@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Monitoring.DashboardUpsert do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.AI.Tools.Workbench.Monitoring
 
   defmodule Settings do
@@ -44,6 +45,19 @@ defmodule Console.AI.Tools.Workbench.Monitoring.DashboardUpsert do
   def description(_),
     do:
       "Atomically insert or replace one or more graphs in a dashboard by identifier, creating the dashboard when its name does not exist. If any graph or the resulting dashboard is invalid, no changes are saved. Optional settings update dashboard metadata and inputs. Section graphs and their children can be created together; sections are collapsible one-level containers joined by section_id. Graph layout rectangles must not overlap within the same section."
+
+  def output_schema(_) do
+    OutputSchema.object(
+      id: :string,
+      name: :string,
+      description: :string,
+      workbench_id: :string,
+      graphs: OutputSchema.list(OutputSchema.open("Graph", identifier: :string, type: :string)),
+      inputs: OutputSchema.list(OutputSchema.open("Variable input", name: :string)),
+      inserted_at: :string,
+      updated_at: :string
+    )
+  end
 
   def changeset(model, attrs) do
     model

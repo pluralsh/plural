@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Jira.GetIssue do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.AI.Tools.Workbench.Integration.Jira.Client
   alias Console.Schema.WorkbenchTool
@@ -21,6 +22,15 @@ defmodule Console.AI.Tools.Workbench.Integration.Jira.GetIssue do
     do: "Get a Jira issue by key or ID using the #{name} connection."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "Jira issue",
+      id: :string,
+      key: :string,
+      fields: OutputSchema.map(:any, "By field id, eg summary, status, assignee")
+    )
+  end
 
   def changeset(model, attrs) do
     model

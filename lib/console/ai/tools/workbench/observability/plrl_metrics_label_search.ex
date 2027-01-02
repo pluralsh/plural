@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Observability.Plrl.MetricsLabelSearch do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   import Console.AI.Tools.Workbench.Observability.Plrl.Metrics, only: [build_tool_connection: 0]
   alias Console.AI.Tools.Workbench.Observability.MetricsLabelSearch
   alias Console.AI.Tools.Workbench.Observability.TimeRange
@@ -20,6 +21,12 @@ defmodule Console.AI.Tools.Workbench.Observability.Plrl.MetricsLabelSearch do
   def json_schema(), do: @json_schema
   def name(), do: "plrl_metric_label_search"
   def description(), do: "Search metric label names or label values in the Plural observability connection"
+
+  def output_schema() do
+    OutputSchema.object(
+      results: OutputSchema.list([name: :string], "Omitted when nothing matches, so read it with .get")
+    )
+  end
 
   def changeset(model, attrs) do
     model

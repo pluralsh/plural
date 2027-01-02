@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.ServiceNow.CreateRecord do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.AI.Tools.Workbench.Integration.ServiceNow.Client
   alias Console.Schema.WorkbenchTool
@@ -23,6 +24,10 @@ defmodule Console.AI.Tools.Workbench.Integration.ServiceNow.CreateRecord do
       "Create a ServiceNow ticket (incident, change request, problem or catalog task) using the #{name} connection. Requests (REQ) and requested items (RITM) come from ordering a catalog item and cannot be created here."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open("ServiceNow response", result: OutputSchema.map(:any, "ServiceNow record, by column name"))
+  end
 
   def changeset(model, attrs) do
     model

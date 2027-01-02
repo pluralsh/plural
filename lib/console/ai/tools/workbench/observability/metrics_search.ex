@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Observability.MetricsSearch do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   import Console.AI.Tools.Workbench.Observability.Metrics, only: [azure_prom_url: 1, resource_id: 1, azure_opts: 1]
   alias CloudQuery.Client
   alias Toolquery.ToolQuery.{Stub}
@@ -31,6 +32,12 @@ defmodule Console.AI.Tools.Workbench.Observability.MetricsSearch do
   def name(%__MODULE__{tool: %{name: n}}), do: "workbench_observability_metric_search_#{n}"
 
   def description(%__MODULE__{tool: %{name: n}}), do: "Search for metric names in the #{n} observability connection"
+
+  def output_schema(_) do
+    OutputSchema.object(
+      metrics: OutputSchema.list([name: :string], "Omitted when nothing matches, so read it with .get")
+    )
+  end
 
   def changeset(model, attrs) do
     model

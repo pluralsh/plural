@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.DescribeComponent do
   use Console.AI.Tools.Agent.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Repo
   alias Console.Schema.{ServiceComponent, User}
   alias Console.Schema.ServiceComponent.Mini
@@ -11,6 +12,21 @@ defmodule Console.AI.Tools.Workbench.DescribeComponent do
   end
 
   @valid ~w(component_id)a
+
+  def output_schema() do
+    OutputSchema.object(
+      service_id: :string,
+      component_id: :string,
+      service_url: :string,
+      name: :string,
+      kind: :string,
+      namespace: :string,
+      group: :string,
+      version: :string,
+      children: OutputSchema.list(OutputSchema.open("Child resource")),
+      service: OutputSchema.open("The Plural service it belongs to")
+    )
+  end
 
   def changeset(model, attrs) do
     model

@@ -7,6 +7,7 @@ defmodule Console.AI.Tools.Workbench.Integration.ServiceNow.GetVariables do
   """
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.AI.Tools.Workbench.Integration.ServiceNow.Client
   alias Console.Schema.WorkbenchTool
@@ -41,6 +42,16 @@ defmodule Console.AI.Tools.Workbench.Integration.ServiceNow.GetVariables do
       "Get the catalog variables of a ServiceNow requested item (RITM) using the #{name} connection: the form values entered when the item was ordered, for example the parameters of something to provision. Pass the RITM number or sys_id, or a catalog task (SCTASK) to get the variables of its requested item. For a request (REQ), list its requested items first with list_records on sc_req_item and query request.number=<REQ number>. Reference variables return the sys_id of the referenced record, masked (\"(masked)\") and role-restricted (\"(restricted)\") values are hidden, and \"(hidden)\" means the integration user cannot read the variable definitions. At most #{@limit} variables are read, truncated is true when there may be more."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.object(
+      table: :string,
+      sysId: :string,
+      requestItem: :string,
+      variables: OutputSchema.list(name: :string, question: :string, value: :string),
+      truncated: :boolean
+    )
+  end
 
   def changeset(model, attrs) do
     model

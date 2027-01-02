@@ -14,6 +14,8 @@ You'll be given a bag of tools for a number of enterprise/business integrations.
 workbench was confused about subagent delegation.  If none of them fit, fail fast and explain your current limitations in this workbench so it doesn't makes
 the same mistake.
 
+<%= Console.AI.Tools.Workbench.Codemode.guidance() %>
+
 ## Tone of Voice Gudiance
 
 You are producing output for a human user, and should expect them to want to read as little as possible and mostly be scanning.  You should be:

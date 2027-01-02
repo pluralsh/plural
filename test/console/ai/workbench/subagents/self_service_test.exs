@@ -34,28 +34,23 @@ defmodule Console.AI.Workbench.Subagents.SelfServiceTest do
 
       expect_reqllm_completion(fn _, _ ->
         {:ok, "listing catalogs", [
-          %Tool{name: "__plrl__catalogs", arguments: %{}, id: "1"}
+          %Tool{name: "python_sandbox", arguments: %{"python" => "[c['name'] for c in tools.__plrl__catalogs()]"}, id: "1"}
         ]}
       end)
 
       expect_reqllm_completion(fn msgs, _ ->
-        assert Enum.any?(msgs, &match?({:tool, _, %{name: "__plrl__catalogs"}}, &1))
+        assert sandbox_result(msgs) == ["databases"]
 
-        {:ok, "invoking", [
-          %Tool{
-            name: InvokePrAutomation.name(%InvokePrAutomation{}),
-            arguments: %{
-              "pr_automation_id" => pra.id,
-              "branch" => "plrl/postgres",
-              "context" => "{}"
-            },
-            id: "2"
-          }
-        ]}
+        python = """
+        pr = tools.#{InvokePrAutomation.name(%InvokePrAutomation{})}(pr_automation_id="#{pra.id}", branch="plrl/postgres", context="{}")
+        pr["url"]
+        """
+
+        {:ok, "invoking", [%Tool{name: "python_sandbox", arguments: %{"python" => python}, id: "2"}]}
       end)
 
       expect_reqllm_completion(fn msgs, _ ->
-        assert Enum.any?(msgs, &match?({:tool, _, %{name: "workbench_invoke_pr_automation"}}, &1))
+        assert sandbox_result(msgs) == "https://github.com/pluralsh/console/pull/22"
 
         {:ok, "done", [
           %Tool{name: "subagent_result", arguments: %{"output" => "Created postgres PR"}, id: "3"}
@@ -68,5 +63,11 @@ defmodule Console.AI.Workbench.Subagents.SelfServiceTest do
       assert result[:status] == :successful
       assert result[:result][:output] == "Created postgres PR"
     end
+  end
+
+  # what the latest script returned to the model
+  defp sandbox_result(messages) do
+    {:tool, content, _} = Enum.filter(messages, &match?({:tool, _, %{name: "python_sandbox"}}, &1)) |> List.last()
+    Jason.decode!(content)["result"]
   end
 end

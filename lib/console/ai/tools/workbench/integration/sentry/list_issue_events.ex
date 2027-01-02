@@ -4,6 +4,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Sentry.ListIssueEvents do
   """
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.Schema.WorkbenchTool
   alias Console.AI.Tools.Workbench.Integration.Sentry.{Client, Connection, Query}
@@ -27,6 +28,21 @@ defmodule Console.AI.Tools.Workbench.Integration.Sentry.ListIssueEvents do
       "List error events for a Sentry issue in #{name}. Set full=true to include stack traces. Use event_id with sentry_event_read for a specific occurrence."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.list(
+      OutputSchema.open(
+        "Sentry event",
+        id: :string,
+        eventID: :string,
+        title: :string,
+        message: :string,
+        dateCreated: :string,
+        tags: OutputSchema.list(key: :string, value: :string),
+        entries: OutputSchema.list(OutputSchema.open("Entry, eg an exception with its stacktrace", type: :string))
+      )
+    )
+  end
 
   def changeset(%__MODULE__{} = model, attrs) do
     model

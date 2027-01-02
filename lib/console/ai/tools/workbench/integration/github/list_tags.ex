@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.ListTags do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   import Tentacat
 
@@ -26,6 +27,23 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.ListTags do
     do: "List tags (#{n}) via GitHub REST."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.object(
+      [
+        items: OutputSchema.list(
+          OutputSchema.open("GitHub tag", name: :string, commit: OutputSchema.open("Commit", sha: :string))
+        ),
+        pagination: OutputSchema.object(
+          has_next_page: :boolean,
+          next_page: :string,
+          per_page: :string,
+          next_url: :string,
+          link: :string
+        )
+      ]
+    )
+  end
 
   def changeset(m, attrs) do
     m

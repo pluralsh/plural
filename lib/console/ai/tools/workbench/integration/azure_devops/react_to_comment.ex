@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.AzureDevops.ReactToComment do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   import EctoEnum
 
@@ -35,6 +36,8 @@ defmodule Console.AI.Tools.Workbench.Integration.AzureDevops.ReactToComment do
       "React on an Azure DevOps comment (#{n}): like a pull request thread comment (Git likes API), or add a work item comment reaction (WIT reactions preview)."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_), do: OutputSchema.open("The created Azure DevOps reaction")
 
   def changeset(m, attrs) do
     m

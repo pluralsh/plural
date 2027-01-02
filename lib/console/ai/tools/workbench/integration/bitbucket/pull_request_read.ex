@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Bitbucket.PullRequestRead do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.Schema.WorkbenchTool
   alias Console.Schema.WorkbenchTool.{Configuration, Configuration.BitbucketConnection}
@@ -25,6 +26,43 @@ defmodule Console.AI.Tools.Workbench.Integration.Bitbucket.PullRequestRead do
       "Fetch a Bitbucket Cloud pull request by repository and id (#{n}); optionally include paged comments."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.any_of(
+      [
+        OutputSchema.open(
+          "Bitbucket pull request",
+          id: :integer,
+          title: :string,
+          description: :string,
+          state: :string,
+          source: OutputSchema.open("Source branch"),
+          destination: OutputSchema.open("Target branch"),
+          created_on: :string,
+          updated_on: :string,
+          links: OutputSchema.open("Links")
+        ),
+        OutputSchema.object(
+          [
+            pull_request: OutputSchema.open("Bitbucket pull request, as above"),
+            comments: OutputSchema.open(
+              "A page of comments",
+              values: OutputSchema.list(
+                OutputSchema.open(
+                  "Comment",
+                  id: :integer,
+                  content: OutputSchema.open("Body", raw: :string),
+                  created_on: :string,
+                  user: OutputSchema.open("User", display_name: :string)
+                )
+              )
+            )
+          ],
+          "With comments included"
+        )
+      ]
+    )
+  end
 
   def changeset(m, attrs) do
     m

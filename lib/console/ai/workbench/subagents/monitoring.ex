@@ -58,10 +58,10 @@ defmodule Console.AI.Workbench.Subagents.Monitoring do
         [
           Scratchpad,
           Result,
-          Codemode.new(job),
           %History{job: job, activities: environment.activities}
         ]
     )
+    |> Codemode.mount(job, environment.policies)
   end
 
   defp reducer(messages, _) do

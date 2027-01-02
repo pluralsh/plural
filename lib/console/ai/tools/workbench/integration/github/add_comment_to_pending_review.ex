@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.AddCommentToPendingRevie
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   import Tentacat
 
@@ -27,6 +28,17 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.AddCommentToPendingRevie
     do: "Create or extend a pending PR review (#{n}) via GitHub REST."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "The created GitHub review comment",
+      id: :integer,
+      body: :string,
+      html_url: :string,
+      created_at: :string,
+      user: OutputSchema.open("GitHub user", login: :string)
+    )
+  end
 
   def changeset(m, attrs) do
     m

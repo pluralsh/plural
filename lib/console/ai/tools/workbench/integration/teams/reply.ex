@@ -7,6 +7,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Teams.Reply do
   way to respond to a mention; application-only Microsoft Graph posting is not available for standard channels.
   """
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Schema.{WorkbenchTool, WorkbenchJob, ChatbotMessage}
   alias Console.Schema.WorkbenchTool.{Configuration, Configuration.TeamsConnection}
   alias Console.Chat.Teams.Connector
@@ -25,6 +26,8 @@ defmodule Console.AI.Tools.Workbench.Integration.Teams.Reply do
       "Reply in the Teams conversation that triggered this job for #{name}. Posts `text` as a threaded reply to the original mention via the Bot Framework connector. Use this to respond to the user - you do not need channel or message ids."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_), do: OutputSchema.open("Teams connector response", id: :string)
 
   def changeset(%__MODULE__{} = model, attrs) do
     model

@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Gitlab.AwardEmojiOnNote do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   import EctoEnum
 
@@ -31,6 +32,8 @@ defmodule Console.AI.Tools.Workbench.Integration.Gitlab.AwardEmojiOnNote do
       "Award an emoji reaction on a GitLab note (#{n}) for a merge request or issue (GitLab award emoji API); name is the emoji key (e.g. thumbs_up, eyes, rocket)."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_), do: OutputSchema.open("The created GitLab emoji award", id: :integer, name: :string)
 
   def changeset(m, attrs) do
     m

@@ -5,6 +5,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Slack.CreateChannel do
   `channels:write` (see Slack’s method reference).
   """
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Schema.{WorkbenchTool}
   alias Console.Schema.WorkbenchTool.{Configuration, Configuration.SlackConnection}
   alias Console.AI.Tools.Workbench.Integration.Slack.Client
@@ -24,6 +25,22 @@ defmodule Console.AI.Tools.Workbench.Integration.Slack.CreateChannel do
       "Create a public or private Slack channel for #{name} via conversations.create. Pass a valid channel `name` (lowercase letters, numbers, hyphens, underscores; max 80 characters per Slack). On success the response includes `channel.id` for slack_post_message."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "Slack response",
+      ok: :boolean,
+      channel: OutputSchema.open(
+        "Slack channel",
+        id: :string,
+        name: :string,
+        is_private: :boolean,
+        is_archived: :boolean,
+        num_members: :integer,
+        topic: OutputSchema.open("Topic", value: :string)
+      )
+    )
+  end
 
   def changeset(%__MODULE__{} = model, attrs) do
     model

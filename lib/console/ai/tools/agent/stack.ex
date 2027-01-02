@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Agent.Stack do
   use Console.AI.Tools.Agent.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.AI.VectorStore
   alias Console.Schema.StackState.Mini
 
@@ -8,6 +9,22 @@ defmodule Console.AI.Tools.Agent.Stack do
   end
 
   @valid ~w(query)a
+
+  def output_schema() do
+    OutputSchema.list(
+      identifier: :string,
+      resource: :string,
+      name: :string,
+      configuration: {:any, "The resource's attributes"},
+      links: OutputSchema.list(:string),
+      stack_id: :string,
+      stack_name: :string,
+      stack_url: :string,
+      git_repository_url: :string,
+      git_ref: :string,
+      stack_folder: :string
+    )
+  end
 
   def changeset(model, attrs) do
     model

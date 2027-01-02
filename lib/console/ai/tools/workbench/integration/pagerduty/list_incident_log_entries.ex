@@ -4,6 +4,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Pagerduty.ListIncidentLogEntrie
   """
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.Schema.WorkbenchTool
   alias Console.AI.Tools.Workbench.Integration.Pagerduty.{Client, Connection}
@@ -27,6 +28,18 @@ defmodule Console.AI.Tools.Workbench.Integration.Pagerduty.ListIncidentLogEntrie
       "List timeline log entries for a PagerDuty incident for #{name}. Trigger entries may include channel details with extra context from manual or integration triggers."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "PagerDuty page",
+      log_entries: OutputSchema.list(
+        OutputSchema.open("Log entry", id: :string, type: :string, summary: :string, created_at: :string)
+      ),
+      limit: :integer,
+      offset: :integer,
+      more: :boolean
+    )
+  end
 
   def changeset(%__MODULE__{} = model, attrs) do
     model

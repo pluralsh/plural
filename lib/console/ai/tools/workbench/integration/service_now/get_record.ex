@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.ServiceNow.GetRecord do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.AI.Tools.Workbench.Integration.ServiceNow.Client
   alias Console.Schema.WorkbenchTool
@@ -23,6 +24,10 @@ defmodule Console.AI.Tools.Workbench.Integration.ServiceNow.GetRecord do
       "Get a ServiceNow ticket by sys_id or number (for example INC0010001 or RITM0010001) using the #{name} connection. Catalog variables (the form values entered when an item was ordered) are not fields of a requested item, read them with get_variables. A request (REQ) has no variables of its own, its requested items (RITM) do."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open("ServiceNow response", result: OutputSchema.map(:any, "ServiceNow record, by column name"))
+  end
 
   def changeset(model, attrs) do
     model

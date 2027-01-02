@@ -78,6 +78,20 @@ defmodule Console.AI.Workbench.MCP do
     end
   end
 
+  @doc """
+  Invokes a tool that declares an output schema, returning its structured content as json.  Servers that only send text
+  are left as is, since the spec has them serialize the same json there too.
+  """
+  def invoke_structured(%WorkbenchTool{} = t, name, args) do
+    case call(t, &Anubis.Client.call_tool(&1, name, args)) do
+      {:ok, %Anubis.MCP.Response{result: %{"isError" => true} = result}} ->
+        {:error, "MCP Server tool #{name} for #{t.name} has error: #{concat_content(result["content"] || [])}"}
+      {:ok, %Anubis.MCP.Response{result: %{"structuredContent" => %{} = content}}} -> Jason.encode(content)
+      {:ok, %Anubis.MCP.Response{result: %{"content" => content}}} -> {:ok, concat_content(content)}
+      {:error, error} -> {:error, "MCP Server tool #{name} for #{t.name} has error: #{describe(error)}"}
+    end
+  end
+
   # a rejected request's error carries the server's url, and some servers (Exa) take their api key in its query
   defp describe(error), do: inspect(error) |> String.replace(~r/(apiKey=)[^&"\s]+/i, "\\1[redacted]")
 

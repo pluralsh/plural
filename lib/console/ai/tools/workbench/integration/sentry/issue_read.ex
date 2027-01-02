@@ -4,6 +4,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Sentry.IssueRead do
   """
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.Schema.WorkbenchTool
   alias Console.AI.Tools.Workbench.Integration.Sentry.{Client, Connection, Query}
@@ -23,6 +24,23 @@ defmodule Console.AI.Tools.Workbench.Integration.Sentry.IssueRead do
       "Read Sentry issue details for #{name}. Returns title, status, counts, and project slug; use sentry_get_latest_issue_event or sentry_list_issue_events for stack traces."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "Sentry issue",
+      id: :string,
+      shortId: :string,
+      title: :string,
+      culprit: :string,
+      level: :string,
+      status: :string,
+      count: {:string, "Event count, as a string"},
+      userCount: :integer,
+      firstSeen: :string,
+      lastSeen: :string,
+      permalink: :string
+    )
+  end
 
   def changeset(%__MODULE__{} = model, attrs) do
     model

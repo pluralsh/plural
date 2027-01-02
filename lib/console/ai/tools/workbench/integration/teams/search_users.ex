@@ -7,6 +7,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Teams.SearchUsers do
   """
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Schema.WorkbenchTool
   alias Console.AI.Tools.Workbench.Integration.Teams.{Client, Connection}
 
@@ -26,6 +27,16 @@ defmodule Console.AI.Tools.Workbench.Integration.Teams.SearchUsers do
       "Search Azure AD / Microsoft 365 users for #{name} (Graph `GET /users`). First page: `query` substring. Next pages: **`odata_next_link`** from **`@odata.nextLink`**."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "Microsoft Graph page",
+      value: OutputSchema.list(
+        OutputSchema.open("User", id: :string, displayName: :string, mail: :string, userPrincipalName: :string)
+      ),
+      "@odata.nextLink": {:string, "Pass as odata_next_link for the next page"}
+    )
+  end
 
   def changeset(%__MODULE__{} = model, attrs) do
     model

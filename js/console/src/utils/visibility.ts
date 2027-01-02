@@ -1,3 +1,6 @@
+// how long a tab must have been hidden for its data to be worth refetching
+export const RETURN_TO_TAB_MIN_HIDDEN_MS = 5_000
+
 export const isDocumentHidden = () =>
   typeof document !== 'undefined' && document.visibilityState === 'hidden'
 

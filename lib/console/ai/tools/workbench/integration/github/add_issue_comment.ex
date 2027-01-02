@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.AddIssueComment do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.Schema.WorkbenchTool
   alias Console.Schema.WorkbenchTool.{Configuration, Configuration.GithubConnection}
@@ -23,6 +24,17 @@ defmodule Console.AI.Tools.Workbench.Integration.Github.AddIssueComment do
     do: "Add a comment to an issue (#{n}) via GitHub REST."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "The created GitHub comment",
+      id: :integer,
+      body: :string,
+      html_url: :string,
+      created_at: :string,
+      user: OutputSchema.open("GitHub user", login: :string)
+    )
+  end
 
   def changeset(m, attrs) do
     m

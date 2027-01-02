@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.AzureDevops.ClosePullRequest do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.Schema.WorkbenchTool
   alias Console.Schema.WorkbenchTool.{Configuration, Configuration.AzureDevopsConnection}
@@ -23,6 +24,20 @@ defmodule Console.AI.Tools.Workbench.Integration.AzureDevops.ClosePullRequest do
     do: "Abandon an open pull request without merging it (#{n}) via Azure DevOps REST."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "The abandoned Azure DevOps pull request",
+      pullRequestId: :integer,
+      title: :string,
+      description: :string,
+      status: :string,
+      sourceRefName: :string,
+      targetRefName: :string,
+      creationDate: :string,
+      createdBy: OutputSchema.open("User", displayName: :string)
+    )
+  end
 
   def changeset(m, attrs) do
     m

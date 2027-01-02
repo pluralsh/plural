@@ -81,12 +81,25 @@ defmodule Console.AI.Tool do
   @callback description() :: binary
   @callback changeset(struct, map) :: Ecto.Changeset.t
   @callback implement(struct) :: {:ok, term} | Console.error
+  @doc """
+  The json schema of a tool's output once decoded.  Only define it for tools whose output is machine readable: it's what
+  makes a tool callable from the python sandbox (see `Console.AI.Tools.Workbench.Codemode`), where a script gets the
+  decoded value rather than text.  Like the other callbacks it takes the tool struct, or nothing for tools used as bare
+  modules.
+  """
+  @callback output_schema(struct) :: map | nil
+  @callback output_schema() :: map | nil
+  @optional_callbacks output_schema: 0, output_schema: 1
 
   @ctx {__MODULE__, :context}
 
   def context(), do: Process.get(@ctx)
 
   def context(attrs), do: Process.put(@ctx, struct(Context, attrs))
+
+  @doc "Installs a context captured with `context/0` in another process, for tools that run outside the agent's own"
+  @spec restore(Context.t | nil) :: term
+  def restore(ctx), do: Process.put(@ctx, ctx)
 
   def upsert(attrs) do
     case Process.get(@ctx) do
@@ -155,6 +168,27 @@ defmodule Console.AI.Tool do
 
   def json_schema(t) when is_atom(t), do: t.json_schema()
   def json_schema(%tool{} = t), do: tool.json_schema(t)
+
+  @doc "The json schema of a tool's decoded output, or nil if it only returns text"
+  @spec output_schema(atom | struct) :: map | nil
+  def output_schema(t) when is_atom(t) do
+    case exports?(t, 0) do
+      true -> t.output_schema()
+      false -> nil
+    end
+  end
+  def output_schema(%tool{} = t) do
+    case exports?(tool, 1) do
+      true -> tool.output_schema(t)
+      false -> nil
+    end
+  end
+
+  @doc "Whether a tool's output is machine readable, and so usable from code"
+  @spec structured?(atom | struct) :: boolean
+  def structured?(tool), do: is_map(output_schema(tool))
+
+  defp exports?(mod, arity), do: Code.ensure_loaded?(mod) and function_exported?(mod, :output_schema, arity)
 
   def policy(tool, input, [_ | _] = policies) do
     with [_ | _] = pols <- Enum.filter(policies, &Policy.matches?(&1, name(tool))) do

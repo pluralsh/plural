@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Observability.Plrl.Metrics do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Deployments.Settings
   alias Console.Schema.DeploymentSettings
   alias Console.AI.Tools.Workbench.Observability.{TimeRange, Metrics}
@@ -19,6 +20,17 @@ defmodule Console.AI.Tools.Workbench.Observability.Plrl.Metrics do
   def json_schema(), do: @json_schema
   def name(), do: "plrl_metrics"
   def description(), do: "Gather metrics from the (prometheus-compatible) Plural observability connection"
+
+  def output_schema() do
+    OutputSchema.object(
+      sample_format: :string,
+      series: OutputSchema.list(
+        name: {:string, "Omitted if blank"},
+        labels: OutputSchema.map(:string, "Omitted if empty"),
+        samples: OutputSchema.list(OutputSchema.list(:number), "[unix_seconds, value] pairs")
+      )
+    )
+  end
 
   def changeset(model, attrs) do
     model

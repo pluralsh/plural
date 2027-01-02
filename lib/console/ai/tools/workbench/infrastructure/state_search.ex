@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Infrastructure.StateSearch do
   use Console.AI.Tools.Agent.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Repo
   alias Console.Deployments.{Policies, Stacks}
   alias Console.Schema.{Stack, User, StackState}
@@ -14,6 +15,19 @@ defmodule Console.AI.Tools.Workbench.Infrastructure.StateSearch do
   end
 
   @valid ~w(stack_id query limit)a
+
+  def output_schema(_) do
+    OutputSchema.list(
+      OutputSchema.open(
+        "A resource in the stack's state",
+        identifier: :string,
+        resource: :string,
+        name: :string,
+        configuration: OutputSchema.map(:any),
+        links: OutputSchema.list(:string)
+      )
+    )
+  end
 
   def changeset(model, attrs) do
     model

@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Infrastructure.ClusterList do
   use Console.AI.Tools.Agent.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.AI.Tools.Workbench.Output
   alias Console.Deployments.Clusters
   alias Console.Repo
@@ -25,6 +26,29 @@ defmodule Console.AI.Tools.Workbench.Infrastructure.ClusterList do
   end
 
   @valid ~w(q project distro max_health_score limit offset)a
+
+  def output_schema(_) do
+    OutputSchema.list(
+      id: :string,
+      handle: :string,
+      name: :string,
+      distro: :string,
+      self: :boolean,
+      virtual: :boolean,
+      installed: :boolean,
+      health_score: :integer,
+      current_version: :string,
+      version: :string,
+      upgrade_plan: OutputSchema.object(
+        kubernetes_component_compatibilities_satisfied: :boolean,
+        cloud_upgrade_insights_satisfied: :boolean,
+        no_kubelet_skew: :boolean
+      ),
+      extended_support: OutputSchema.object(extended: :boolean, extended_from: :string),
+      project: OutputSchema.object(id: :string, name: :string),
+      tags: OutputSchema.list(name: :string, value: :string)
+    )
+  end
 
   def changeset(model, attrs) do
     model

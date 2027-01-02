@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Monitoring.DashboardGraphDelete do
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.AI.Tools.Workbench.Monitoring
 
   embedded_schema do
@@ -17,6 +18,19 @@ defmodule Console.AI.Tools.Workbench.Monitoring.DashboardGraphDelete do
 
   def description(_),
     do: "Delete one graph, identified by its unique identifier, from a named workbench dashboard."
+
+  def output_schema(_) do
+    OutputSchema.object(
+      id: :string,
+      name: :string,
+      description: :string,
+      workbench_id: :string,
+      graphs: OutputSchema.list(OutputSchema.open("Graph", identifier: :string, type: :string)),
+      inputs: OutputSchema.list(OutputSchema.open("Variable input", name: :string)),
+      inserted_at: :string,
+      updated_at: :string
+    )
+  end
 
   def changeset(model, attrs) do
     model

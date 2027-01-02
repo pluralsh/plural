@@ -4,6 +4,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Pagerduty.GetIncident do
   """
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.Schema.WorkbenchTool
   alias Console.AI.Tools.Workbench.Integration.Pagerduty.{Client, Connection}
@@ -22,6 +23,24 @@ defmodule Console.AI.Tools.Workbench.Integration.Pagerduty.GetIncident do
       "Get full PagerDuty incident details for #{name}, including title, status, urgency, priority, service, assignments, and body.details (the UI description). Use incident id from webhooks or pagerduty_list_incidents."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "PagerDuty response",
+      incident: OutputSchema.open(
+        "Incident",
+        id: :string,
+        incident_number: :integer,
+        title: :string,
+        status: :string,
+        urgency: :string,
+        created_at: :string,
+        html_url: :string,
+        service: OutputSchema.open("Service", id: :string, summary: :string),
+        assignments: OutputSchema.list(OutputSchema.open("Assignment"))
+      )
+    )
+  end
 
   def changeset(%__MODULE__{} = model, attrs) do
     model

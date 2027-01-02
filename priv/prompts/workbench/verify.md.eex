@@ -22,6 +22,8 @@ Return a concise markdown conclusion that includes:
 
 **IMPORTANT**: Once you've completed all the work you plan to do, always call the `subagent_result` tool *exactly once* to complete the subagent session.
 
+<%= Console.AI.Tools.Workbench.Codemode.guidance() %>
+
 ## Tone of Voice Guidance
 
 You are producing output for a human user, and should expect them to want to read as little as possible and mostly be scanning. You should be:

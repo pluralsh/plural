@@ -1,6 +1,7 @@
 defmodule Console.AI.Tools.Workbench.Integration.Slack.EditMessage do
   @moduledoc false
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Schema.{WorkbenchTool}
   alias Console.Schema.WorkbenchTool.{Configuration, Configuration.SlackConnection}
   alias Console.AI.Tools.Workbench.Integration.Slack.Client
@@ -18,6 +19,10 @@ defmodule Console.AI.Tools.Workbench.Integration.Slack.EditMessage do
   def description(%__MODULE__{tool: %WorkbenchTool{name: name}}),
     do: "Edit an existing Slack message for #{name} using chat.update. Pass `channel_id` from slack_list_channels or slack_find_channel_by_name, and `message_ts` (`ts`) from the message or from slack_post_message."
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open("Slack response", ok: :boolean, channel: :string, ts: :string, text: :string)
+  end
 
   def changeset(%__MODULE__{} = model, attrs) do
     model

@@ -6,6 +6,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Teams.SearchTeams do
   """
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Schema.WorkbenchTool
   alias Console.AI.Tools.Workbench.Integration.Teams.{Client, Connection}
 
@@ -27,6 +28,23 @@ defmodule Console.AI.Tools.Workbench.Integration.Teams.SearchTeams do
       "Search Microsoft Teams by display name for #{name} (Graph `GET /groups`, team-enabled only). First page: `query`. Next pages: **`odata_next_link`** from **`@odata.nextLink`**."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.open(
+      "Microsoft Graph page",
+      value: OutputSchema.list(
+        OutputSchema.open(
+          "Team",
+          id: :string,
+          displayName: :string,
+          description: :string,
+          visibility: :string,
+          mailNickname: :string
+        )
+      ),
+      "@odata.nextLink": {:string, "Pass as odata_next_link for the next page"}
+    )
+  end
 
   def changeset(%__MODULE__{} = model, attrs) do
     model

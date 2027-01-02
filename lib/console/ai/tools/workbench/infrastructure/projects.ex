@@ -1,5 +1,6 @@
 defmodule Console.AI.Tools.Workbench.Infrastructure.Projects do
   use Console.AI.Tools.Agent.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
   alias Console.Repo
   alias Console.Schema.{Project, User}
 
@@ -9,6 +10,8 @@ defmodule Console.AI.Tools.Workbench.Infrastructure.Projects do
   end
 
   @valid ~w(q)a
+
+  def output_schema(_), do: OutputSchema.list(id: :string, name: :string)
 
   def changeset(model, attrs) do
     model

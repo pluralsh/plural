@@ -2,6 +2,7 @@ defmodule Console.AI.Tools.Workbench.Integration.Docker.FetchManifest do
   @moduledoc false
 
   use Console.AI.Tools.Workbench.Base
+  alias Console.AI.Tools.Workbench.OutputSchema
 
   alias Console.AI.Tools.Workbench.Integration.Docker.Client
   alias Console.Schema.WorkbenchTool
@@ -20,6 +21,10 @@ defmodule Console.AI.Tools.Workbench.Integration.Docker.FetchManifest do
     do: "Fetch a Docker/OCI image manifest by repository slug and tag via #{name}."
 
   def json_schema(%__MODULE__{}), do: @json_schema
+
+  def output_schema(_) do
+    OutputSchema.object(repository: :string, tag: :string, manifest: OutputSchema.open("OCI manifest or index"))
+  end
 
   def changeset(model, attrs) do
     model

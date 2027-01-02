@@ -11,6 +11,8 @@ on:
       - 'static/versions.yml'
       - 'static/extended/**'
 
+  workflow_dispatch: # can be run manually, e.g. to resync after a failed run
+
 permissions:
   id-token: write
   contents: read
